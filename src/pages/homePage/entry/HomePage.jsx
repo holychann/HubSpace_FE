@@ -6,6 +6,7 @@ import Header from '../../../components/header/Header'
 import ThemeSwitch from '../../../components/themeSwitch/ThemeSwitch'
 import HomeOrbit from '../component/HomeOrbit'
 import HomeProblem from '../component/HomeProblem'
+import HomeSilent from '../component/HomeSilent'
 import HomeSteps from '../component/HomeSteps'
 import HomeMethods from '../component/HomeMethods'
 import hubspaceLogo from '../../../assets/default/hubspace-logo.png'
@@ -106,6 +107,8 @@ export default function HomePage() {
         </section>
 
         <HomeProblem />
+
+        <HomeSilent />
 
         <HomeSteps />
 

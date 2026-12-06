@@ -1,48 +1,53 @@
 import { useEffect, useRef, useState } from 'react'
+import { useEnteredOnce } from '../utils/enteredOnce'
+import { fitChatViewport } from './chatViewport'
 
-// 같은 '신청 확인' 질문이 사람마다 따로 쌓인 채팅 목록 (예시). 머리글의 '안 읽은 대화' 수가 이 목록의 길이이고,
-// 대화마다 안 읽은 메시지는 1~2개다. 고정된 스크롤 거리(--pin-distance) 동안 목록 끝까지 넘어가므로,
-// 목록 길이를 바꾸면 그 거리도 함께 바꿔야 넘어가는 속도가 그대로다.
+// 운영진에게 온 문의 (예시) 12건. 대화마다 안 읽은 메시지는 1~2개다.
+// 고정된 스크롤 거리(--pin-distance) 동안 목록 끝까지 넘어가므로, 목록 길이를 바꾸면 그 거리도 함께 바꿔야 넘어가는 속도가 그대로다.
 const CHATS = [
   { name: '김*진', preview: '저 신청 됐는지 확인해주실 수 있나요?', unread: 2 },
   { name: '이*우', preview: '미리배움터 신청했는데 명단에 있나요?', unread: 1 },
   { name: '박*연', preview: '혹시 제 신청 확인됐을까요?', unread: 2 },
   { name: '최*호', preview: '신청 완료됐는지 궁금해요!', unread: 1 },
-  { name: '정*아', preview: '저도 확인 부탁드려요', unread: 1 },
-  { name: '한*민', preview: '신청 확인 좀 해주실 수 있을까요?', unread: 2 },
-  { name: '윤*서', preview: '신청서 제출했는데 접수됐나요?', unread: 1 },
-  { name: '강*훈', preview: '제 이름 명단에 있는지 봐주세요', unread: 1 },
-  { name: '조*린', preview: '신청한 것 같은데 확인이 안 돼요', unread: 2 },
-  { name: '임*준', preview: '혹시 저 신청 누락된 건 아니죠?', unread: 1 },
-  { name: '오*은', preview: '신청 내역 확인 가능할까요?', unread: 1 },
-  { name: '서*율', preview: '친구랑 같이 신청했는데 둘 다 됐나요?', unread: 2 },
-  { name: '신*혁', preview: '혹시 저도 명단에 있을까요?', unread: 1 },
-  { name: '권*희', preview: '확인 부탁드립니다!', unread: 1 },
-  { name: '황*우', preview: '신청 확인 부탁드려요', unread: 2 },
-  { name: '송*아', preview: '저 신청 잘 됐는지 한 번만 봐주세요', unread: 1 },
   { name: '안*현', preview: '어제 신청했는데 반영됐을까요?', unread: 1 },
   { name: '전*빈', preview: '명단 확인 가능할까요?', unread: 2 },
   { name: '홍*수', preview: '신청 마감 전에 넣었는데 됐나요?', unread: 1 },
-  { name: '유*나', preview: '혹시 제 이름 있나요?', unread: 1 },]
+  { name: '유*나', preview: '혹시 제 이름 있나요?', unread: 1 },
+  { name: '오*은', preview: '신청 내역 확인 가능할까요?', unread: 1 },
+  { name: '서*율', preview: '친구랑 같이 신청했는데 둘 다 됐나요?', unread: 2 },
+  { name: '신*영', preview: '제출하고 화면을 바로 닫았는데 들어갔을까요?', unread: 1 },
+  { name: '배*준', preview: '신청 확인 부탁드려요!', unread: 2 },
+]
 // 아바타 색 이름. 실제 색은 라이트·다크 테마별로 HomePage.css 에 있다.
-const AVATAR_TONES = ['sky', 'mint', 'lavender', 'pink', 'peach']
+const AVATAR_TONES = ['sky', 'mint', 'lavender', 'pink']
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 // 모바일은 화면이 좁아 고정 스크롤을 쓰지 않고, 목록 앞부분만 그대로 보인다.
 const MOBILE_QUERY = '(max-width: 767px)'
-// 채팅 창 높이. 화면이 낮으면(브라우저 주소창·도구막대 등) 창을 줄여 구간 전체가 한 화면에 들어가게 한다.
-const CHAT_VIEWPORT_MAX = 432
-const CHAT_VIEWPORT_MIN = 204
 // 고정된 화면에서 구간 위아래로 남길 여유
 const STAGE_MARGIN = 48
+// 등장: 문구는 화면 아래에서 15%, 채팅 창은 25% 올라왔을 때 나타난다.
+const COPY_ENTER = { rootMargin: '0px 0px -15% 0px' }
+const CHAT_ENTER = { rootMargin: '0px 0px -25% 0px' }
+// 대화가 한 줄씩 도착하는 차례는 처음 보이는 여섯 줄(0~5번째)까지만 둔다. 그 아래 줄은 여섯째 줄과 함께 나타난다.
+const LAST_STAGGERED_ROW = 5
 
+// 문의 구간: 문구와 채팅 창은 그대로 있고, 화면이 고정된 동안 채팅 목록만 지나간다.
 export default function HomeProblem() {
   const sectionRef = useRef(null)
   const innerRef = useRef(null)
+  const copyRef = useRef(null)
+  const chatRef = useRef(null)
   const viewportRef = useRef(null)
   const rowsRef = useRef(null)
   const [pinned, setPinned] = useState(false)
+
+  // 등장은 화면에 처음 들어올 때 한 번만 재생한다(움직임은 HomePage.css 의 --waiting 규칙).
+  // 문구와 채팅 창이 나란히 있으면 채팅 창이 먼저 화면에 들어오므로, 그때 문구도 함께 나타나 문구, 채팅 창 순서로 이어진다.
+  // 위아래로 쌓인 폭에서는 위에 있는 문구가 먼저 들어와 따로 나타난다.
+  const chatEntered = useEnteredOnce(chatRef, CHAT_ENTER)
+  const copyEntered = useEnteredOnce(copyRef, COPY_ENTER) || chatEntered
 
   // 모바일이 아니고, 구간이 한 화면에 들어가고, 동작 줄이기 설정이 아닐 때만 화면을 고정한다.
   // 화면 높이는 window.innerHeight 대신 .home 의 높이(100svh, 도구막대가 다 보일 때의 높이)로 잰다.
@@ -61,13 +66,15 @@ export default function HomeProblem() {
 
       const headerHeight = parseFloat(getComputedStyle(section).getPropertyValue('--home-header-h')) || 0
       const available = scroller.clientHeight - headerHeight - STAGE_MARGIN
-      // 채팅 창을 뺀 나머지(문구·채팅 머리글 등) 높이만큼을 빼고 남는 높이를 채팅 창에 준다.
+      // 목록 창을 뺀 나머지(문구·채팅 머리글 등) 높이만큼을 빼고 남는 높이를 목록 창에 준다.
       const rest = innerRef.current.offsetHeight - viewportRef.current.offsetHeight
-      const viewportHeight = clamp(available - rest, CHAT_VIEWPORT_MIN, CHAT_VIEWPORT_MAX)
-      section.style.setProperty('--chat-viewport-h', `${viewportHeight}px`)
+      const height = fitChatViewport(available, rest)
+      const pin = height !== null && !reduceMotion.matches
+      // 고정하지 않을 때는 목록 창을 줄이지 않고 기본 높이로 둔다.
+      if (pin) section.style.setProperty('--chat-viewport-h', `${height}px`)
+      else section.style.removeProperty('--chat-viewport-h')
 
-      const fits = rest + viewportHeight <= available
-      setPinned(fits && !reduceMotion.matches)
+      setPinned(pin)
       section.style.setProperty(
         '--chat-shift',
         `${rowsRef.current.scrollHeight - viewportRef.current.clientHeight}px`,
@@ -83,7 +90,7 @@ export default function HomeProblem() {
     }
   }, [])
 
-  // 고정된 동안의 스크롤 진행도(0~1)만큼 목록을 내린다.
+  // 고정된 동안의 스크롤 진행도(0~1)만큼 채팅 목록을 넘긴다.
   useEffect(() => {
     const section = sectionRef.current
     const setProgress = (progress) => {
@@ -125,24 +132,32 @@ export default function HomeProblem() {
     >
       <div className='home-problem__stage'>
         <div ref={innerRef} className='home-container home-problem__inner'>
-          <div className='home-problem__copy'>
+          <div
+            ref={copyRef}
+            className={`home-problem__copy${copyEntered ? '' : ' home-problem__copy--waiting'}`}
+          >
             <h2 id='home-problem-title' className='home-problem__title'>
-              <span className='home-problem__title-line'>조회 문의,</span>{' '}
+              <span className='home-problem__title-line home-problem__title-context'>조회 문의,</span>{' '}
               <span className='home-problem__title-line'>아직 직접 응대하시나요?</span>
             </h2>
-            <p className='home-problem__lead'>신청이 됐는지 묻는 메시지가 끝없이 쌓여요.</p>
+            <p className='home-problem__lead'>신청이 됐는지 묻는 메시지가 행사마다 와요.</p>
           </div>
 
-          {/* 예시 그림이라 화면 낭독기에서는 숨긴다. 뜻은 제목과 설명이 전한다. */}
-          <div className='home-chat' aria-hidden='true'>
-            <div className='home-chat__header'>
-              <span className='home-chat__title'>채팅</span>
-              <span className='home-chat__total'>안 읽은 대화 {CHATS.length}개</span>
-            </div>
+          {/* 예시 그림이라 화면 낭독기에서는 숨긴다. 뜻은 제목과 위 문장이 전한다. */}
+          <div
+            ref={chatRef}
+            className={`home-chat${chatEntered ? '' : ' home-chat--waiting'}`}
+            aria-hidden='true'
+          >
+            <div className='home-chat__header'>채팅</div>
             <div ref={viewportRef} className='home-chat__viewport'>
               <ul ref={rowsRef} className='home-chat__rows'>
                 {CHATS.map((chat, index) => (
-                  <li key={chat.name} className='home-chat__row'>
+                  <li
+                    key={chat.name}
+                    className='home-chat__row'
+                    style={{ '--chat-row-index': Math.min(index, LAST_STAGGERED_ROW) }}
+                  >
                     <span
                       className={`home-chat__avatar home-chat__avatar--${AVATAR_TONES[index % AVATAR_TONES.length]}`}
                     />
