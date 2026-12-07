@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useEnteredOnce } from '../utils/enteredOnce'
-import { fitChatViewport } from './chatViewport'
+import { fitChatViewport, fitHeroPeek } from './chatViewport'
 
 // 운영진에게 온 문의 (예시) 12건. 대화마다 안 읽은 메시지는 1~2개다.
 // 고정된 스크롤 거리(--pin-distance) 동안 목록 끝까지 넘어가므로, 목록 길이를 바꾸면 그 거리도 함께 바꿔야 넘어가는 속도가 그대로다.
@@ -27,11 +27,8 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 const MOBILE_QUERY = '(max-width: 767px)'
 // 고정된 화면에서 구간 위아래로 남길 여유
 const STAGE_MARGIN = 48
-// 등장: 문구는 화면 아래에서 15%, 채팅 창은 25% 올라왔을 때 나타난다.
-const COPY_ENTER = { rootMargin: '0px 0px -15% 0px' }
-const CHAT_ENTER = { rootMargin: '0px 0px -25% 0px' }
-// 대화가 한 줄씩 도착하는 차례는 처음 보이는 여섯 줄(0~5번째)까지만 둔다. 그 아래 줄은 여섯째 줄과 함께 나타난다.
-const LAST_STAGGERED_ROW = 5
+// 등장: 문구와 채팅 창은 화면 아래에서 10% 올라왔을 때 나타난다. 늦게 시작하면 빨리 스크롤할 때 보이기 전에 지나간다.
+const ENTER = { rootMargin: '0px 0px -10% 0px' }
 
 // 문의 구간: 문구와 채팅 창은 그대로 있고, 화면이 고정된 동안 채팅 목록만 지나간다.
 export default function HomeProblem() {
@@ -42,12 +39,14 @@ export default function HomeProblem() {
   const viewportRef = useRef(null)
   const rowsRef = useRef(null)
   const [pinned, setPinned] = useState(false)
+  // 화면을 고정할 때 구간이 첫 화면 아래쪽에 겹쳐 올라가는 높이
+  const [heroPeek, setHeroPeek] = useState(0)
 
   // 등장은 화면에 처음 들어올 때 한 번만 재생한다(움직임은 HomePage.css 의 --waiting 규칙).
-  // 문구와 채팅 창이 나란히 있으면 채팅 창이 먼저 화면에 들어오므로, 그때 문구도 함께 나타나 문구, 채팅 창 순서로 이어진다.
+  // 문구와 채팅 창이 나란히 있으면 채팅 창이 먼저 화면에 들어오므로, 그때 문구도 함께 나타난다.
   // 위아래로 쌓인 폭에서는 위에 있는 문구가 먼저 들어와 따로 나타난다.
-  const chatEntered = useEnteredOnce(chatRef, CHAT_ENTER)
-  const copyEntered = useEnteredOnce(copyRef, COPY_ENTER) || chatEntered
+  const chatEntered = useEnteredOnce(chatRef, ENTER)
+  const copyEntered = useEnteredOnce(copyRef, ENTER) || chatEntered
 
   // 모바일이 아니고, 구간이 한 화면에 들어가고, 동작 줄이기 설정이 아닐 때만 화면을 고정한다.
   // 화면 높이는 window.innerHeight 대신 .home 의 높이(100svh, 도구막대가 다 보일 때의 높이)로 잰다.
@@ -61,18 +60,21 @@ export default function HomeProblem() {
       if (window.matchMedia(MOBILE_QUERY).matches) {
         section.style.removeProperty('--chat-viewport-h')
         setPinned(false)
+        setHeroPeek(0)
         return
       }
 
       const headerHeight = parseFloat(getComputedStyle(section).getPropertyValue('--home-header-h')) || 0
-      const available = scroller.clientHeight - headerHeight - STAGE_MARGIN
+      const stageHeight = scroller.clientHeight - headerHeight
+      const available = stageHeight - STAGE_MARGIN
       // 목록 창을 뺀 나머지(문구·채팅 머리글 등) 높이만큼을 빼고 남는 높이를 목록 창에 준다.
       const rest = innerRef.current.offsetHeight - viewportRef.current.offsetHeight
       const height = fitChatViewport(available, rest)
       const pin = height !== null && !reduceMotion.matches
-      // 고정하지 않을 때는 목록 창을 줄이지 않고 기본 높이로 둔다.
+      // 고정하지 않을 때는 목록 창을 줄이지 않고 기본 높이로 두고, 첫 화면에 겹치지도 않는다.
       if (pin) section.style.setProperty('--chat-viewport-h', `${height}px`)
       else section.style.removeProperty('--chat-viewport-h')
+      setHeroPeek(pin ? fitHeroPeek(stageHeight, rest + height) : 0)
 
       setPinned(pin)
       section.style.setProperty(
@@ -89,6 +91,21 @@ export default function HomeProblem() {
       reduceMotion.removeEventListener('change', update)
     }
   }, [])
+
+  // 고정하는 동안 첫 화면의 궤도 그림도 아래쪽이 보인 채 함께 머문다(HomePage.css 의 .home-orbit, .home-hero::after).
+  // 첫 화면은 이 구간 밖에 있으므로 값을 .home 에 둔다. 구간의 고정 클래스와 같은 화면 갱신에 넣어야
+  // 구간과 첫 화면이 한 프레임도 어긋나지 않아서 useLayoutEffect 를 쓴다.
+  useLayoutEffect(() => {
+    if (!pinned) return undefined
+
+    const scroller = sectionRef.current.closest('.home')
+    scroller.style.setProperty('--problem-pinned', '1')
+    scroller.style.setProperty('--hero-peek', `${heroPeek}px`)
+    return () => {
+      scroller.style.removeProperty('--problem-pinned')
+      scroller.style.removeProperty('--hero-peek')
+    }
+  }, [pinned, heroPeek])
 
   // 고정된 동안의 스크롤 진행도(0~1)만큼 채팅 목록을 넘긴다.
   useEffect(() => {
@@ -153,11 +170,7 @@ export default function HomeProblem() {
             <div ref={viewportRef} className='home-chat__viewport'>
               <ul ref={rowsRef} className='home-chat__rows'>
                 {CHATS.map((chat, index) => (
-                  <li
-                    key={chat.name}
-                    className='home-chat__row'
-                    style={{ '--chat-row-index': Math.min(index, LAST_STAGGERED_ROW) }}
-                  >
+                  <li key={chat.name} className='home-chat__row'>
                     <span
                       className={`home-chat__avatar home-chat__avatar--${AVATAR_TONES[index % AVATAR_TONES.length]}`}
                     />
