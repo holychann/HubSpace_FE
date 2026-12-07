@@ -1,0 +1,77 @@
+/* 이벤트 생성 중 화면 전체를 덮는 막. 헤더(100) 위, 확인 모달(1000) 아래에 둔다. 배경은 생성 화면의 파일 끌어다 놓기 막과 같다. */
+.createLoading {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(240, 244, 255, 0.68);
+  backdrop-filter: blur(4px);
+  animation: createLoadingFadeIn 0.2s ease-out;
+}
+
+[data-theme='dark'] .createLoading {
+  background: rgb(16 21 34 / 0.72);
+}
+
+.createLoading__animation {
+  width: 320px;
+  height: 320px;
+  max-width: 100%;
+}
+
+.createLoading__animation--hidden {
+  display: none;
+}
+
+.createLoading__spinner {
+  margin: 0;
+}
+
+/* 애니메이션을 불러오지 못했을 때만 보이는 문구 */
+.createLoading__caption {
+  font-size: 15px;
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+}
+
+[data-theme='dark'] .createLoading__caption {
+  color: var(--home-dark-text);
+}
+
+/* 평소에는 화면 낭독기만 읽는다 */
+.createLoading__caption--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 767px) {
+  .createLoading__animation {
+    width: 260px;
+    height: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .createLoading {
+    animation: none;
+  }
+}
+
+@keyframes createLoadingFadeIn {
+  from {
+    opacity: 0;
+  }
+}
