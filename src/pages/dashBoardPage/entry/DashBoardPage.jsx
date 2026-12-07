@@ -33,7 +33,7 @@ export default function DashBoardPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  // 폼을 만들고 넘어온 직후에만 그 카드를 강조한다. { id, searchColumns }
+  // 폼을 만들고 넘어온 직후에만 그 카드를 강조한다. { formUrl, searchColumns }
   const [createdForm, setCreatedForm] = useState(() => location.state?.createdForm ?? null)
   const createButtonRef = useRef(null)
   const closeCreateModal = useCallback(() => setIsModalOpen(false), [])
@@ -114,7 +114,9 @@ export default function DashBoardPage() {
               onDeleted={removeEventLocally}
               onClosed={removeEventLocally}
               createdSearchColumns={
-                String(event.id) === createdForm?.id ? createdForm.searchColumns : null
+                createdForm && event.formUrl === createdForm.formUrl
+                  ? createdForm.searchColumns
+                  : null
               }
               onDismissCreated={() => setCreatedForm(null)}
             />
