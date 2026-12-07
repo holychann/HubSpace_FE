@@ -1,0 +1,65 @@
+// 업로드 칸에서 고른 엑셀 파일을 CSV File 로 바꾼다. 바꾼 File 은 기존 CSV 흐름(미리보기 파서, 서버 업로드)을 그대로 탄다.
+// 변환은 Web Worker 에서 한다. SheetJS 는 Worker 파일에만 묶이므로 엑셀 파일을 고를 때만 내려받는다.
+
+const LOAD_ERROR = '엑셀 파일을 읽는 도구를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.'
+const READ_ERROR = '엑셀 파일을 읽을 수 없습니다. 파일이 손상되었을 수 있으니 엑셀에서 열어 다시 저장해 주세요.'
+
+const EXCEL_FILE_NAME = /\.(xlsx|xls)$/i
+const UPLOAD_FILE_NAME = /\.(xlsx|xls|csv|tsv)$/i
+
+// 업로드 칸의 accept 값. 엑셀을 가장 앞에 둔다.
+export const UPLOAD_ACCEPT = '.xlsx,.xls,.csv,.tsv'
+
+export const isExcelFileName = (name) => EXCEL_FILE_NAME.test(name)
+
+export const isUploadFileName = (name) => UPLOAD_FILE_NAME.test(name)
+
+/** 데이터가 있는 시트가 둘 이상이면 어느 시트를 읽었는지 알리는 문구, 아니면 null */
+export const sheetNotice = ({ sheetName, dataSheetNames }) =>
+  dataSheetNames.length > 1
+    ? `시트 ${dataSheetNames.length}개 중 첫 번째 시트 '${sheetName}'만 읽었어요`
+    : null
+
+// 파일마다 Worker 를 새로 띄우고 결과를 받으면 닫는다. buffer 는 복사하지 않고 Worker 로 넘긴다.
+const convertInWorker = (buffer) =>
+  new Promise((resolve, reject) => {
+    let worker
+    try {
+      worker = new Worker(new URL('./excelToCsv.worker.js', import.meta.url), { type: 'module' })
+    } catch {
+      reject(new Error(LOAD_ERROR))
+      return
+    }
+
+    worker.onmessage = ({ data }) => {
+      worker.terminate()
+      if (data.ok) resolve(data)
+      else reject(new Error(data.message))
+    }
+    // 스크립트를 받지 못하면 message 가 없는 error 가, 변환 중 예기치 못한 오류면 message 가 있는 error 가 온다.
+    worker.onerror = (event) => {
+      event.preventDefault()
+      worker.terminate()
+      reject(new Error(event.message ? READ_ERROR : LOAD_ERROR))
+    }
+    worker.postMessage(buffer, [buffer])
+  })
+
+/**
+ * 엑셀 파일을 UTF-8 CSV File 로 바꾼다. File 이름은 운영진이 올린 원래 이름(명단.xlsx)을 그대로 둔다.
+ * 서버는 .tsv 로 끝나지 않는 이름을 쉼표 구분으로 읽고, 이 이름을 '현재 파일'로 보여 준다.
+ * 읽을 수 없으면 이유를 담은 Error 를 던진다.
+ * @param {File} file 엑셀 파일
+ * @returns {Promise<{ file: File, sheetName: string, dataSheetNames: string[] }>}
+ */
+export const convertExcelFile = async (file) => {
+  let buffer
+  try {
+    buffer = await file.arrayBuffer()
+  } catch {
+    throw new Error('파일을 읽을 수 없습니다.')
+  }
+
+  const { csv, sheetName, dataSheetNames } = await convertInWorker(buffer)
+  return { file: new File([csv], file.name, { type: 'text/csv' }), sheetName, dataSheetNames }
+}

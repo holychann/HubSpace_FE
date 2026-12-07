@@ -58,7 +58,7 @@ function EventCard({ type, title }) {
         <span className='guide-badge guide-badge--active'>활성</span>
         <span className={`guide-badge guide-badge--${type}`}>{isForm ? '폼' : '파일'}</span>
       </div>
-      {!isForm && <p className='guide-event__file'>학생회비 납부자 명단.tsv</p>}
+      {!isForm && <p className='guide-event__file'>학생회비 납부자 명단.xlsx</p>}
       <p className='guide-event__meta'>{'2026.10.22  ·  조회 0회'}</p>
       <div className='guide-links'>
         <CopyLink variant='view' label='조회용 링크' url='https://hubspacekw.com/search?eventId=…' />
@@ -114,8 +114,8 @@ export function FormNewEventMockup() {
         </div>
         <div className='guide-choice guide-choice--file'>
           <img className='guide-choice__image guide-choice__image--file' src={fileIllustration} alt='' />
-          <span className='guide-choice__name'>CSV 파일</span>
-          <span className='guide-choice__description'>CSV 파일을 업로드하여 생성</span>
+          <span className='guide-choice__name'>파일 업로드</span>
+          <span className='guide-choice__description'>엑셀 · CSV · TSV 파일로 시작</span>
         </div>
       </div>
     </div>
@@ -165,7 +165,7 @@ export function FormEventCardMockup() {
 export function FileRosterMockup() {
   return (
     <div className='guide-card guide-card--compact'>
-      <p className='guide-roster__name'>학생회비 납부자 명단.tsv</p>
+      <p className='guide-roster__name'>학생회비 납부자 명단.xlsx</p>
       <div className='guide-roster'>
         <table className='guide-roster__table'>
           <colgroup>
@@ -211,7 +211,7 @@ export function FileUploadMockup() {
             <FileSheetIcon width={18} height={18} />
           </span>
           <span className='guide-upload__copy'>
-            <span className='guide-upload__file'>학생회비 납부자 명단.tsv</span>
+            <span className='guide-upload__file'>학생회비 납부자 명단.xlsx</span>
             <span className='guide-upload__status'>파일을 읽었어요</span>
           </span>
           <span className='guide-upload__action'>

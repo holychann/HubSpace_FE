@@ -14,7 +14,7 @@ const CONTACT_EMAIL = 'holy_chan@naver.com'
 const FAQS = [
   {
     question: ['Google Forms와 파일, 무엇이 다른가요?'],
-    answer: '새 응답을 계속 받을 때는 Google Forms를 사용하세요. 이미 정리된 명단이 있다면 CSV·TSV 파일을 올려 조회할 수 있어요.',
+    answer: '새 응답을 계속 받을 때는 Google Forms를 사용하세요. 이미 정리된 명단이 있다면 엑셀·CSV·TSV 파일을 올려 조회할 수 있어요.',
   },
   {
     question: ['Google 권한은 왜 필요한가요?'],
@@ -22,7 +22,7 @@ const FAQS = [
   },
   {
     question: ['어떤 파일을 올릴 수 있나요?'],
-    answer: 'UTF-8로 저장한 CSV·TSV 파일을 올릴 수 있어요. 엑셀 명단은 UTF-8 CSV로 저장한 뒤 업로드해 주세요.',
+    answer: '엑셀 파일(.xlsx, .xls)은 그대로 올리면 첫 번째 시트를 읽어요. CSV·TSV 파일은 UTF-8로 저장한 뒤 올려 주세요.',
   },
   {
     question: ['신청자도 로그인해야 하나요?'],

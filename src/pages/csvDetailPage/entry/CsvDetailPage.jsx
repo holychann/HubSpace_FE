@@ -12,6 +12,7 @@ import CurrentSettingsSkeleton from '../component/CurrentSettingsSkeleton'
 import { fetchFileEventDetail } from '../apis/fetchFileEventDetail'
 import { replaceFileDataset } from '../apis/replaceFileDataset'
 import { parseCsvDataset } from '../../../utils/csvDatasetParser'
+import { convertExcelFile, isExcelFileName, sheetNotice } from '../../../utils/excelFile'
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection'
 import { UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 
@@ -20,7 +21,7 @@ const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
 const toSearchValue = (columns) => [...columns, ...EMPTY_SEARCH_VALUE].slice(0, 3)
 
 const getBlockedReason = (event) => {
-  if (event.eventType !== 'FILE') return 'CSV로 만든 이벤트만 파일을 변경할 수 있습니다.'
+  if (event.eventType !== 'FILE') return '파일로 만든 이벤트만 파일을 변경할 수 있습니다.'
   if (event.isActive !== true) return '종료된 이벤트는 파일을 변경할 수 없습니다.'
   return null
 }
@@ -139,16 +140,25 @@ function CsvDatasetEditor({ eventId }) {
     setSubmitError((current) => (current?.needsRefresh ? current : null))
 
     try {
+      // 엑셀은 첫 번째 시트를 CSV 로 바꿔 검증하고, 서버에도 바꾼 CSV 를 보낸다. 이름은 원래 파일 이름을 둔다.
+      let dataFile = file
+      let fileNote = null
+      if (isExcelFileName(file.name)) {
+        const converted = await convertExcelFile(file)
+        dataFile = converted.file
+        fileNote = sheetNotice(converted)
+      }
+
       let buffer
       try {
-        buffer = await file.arrayBuffer()
+        buffer = await dataFile.arrayBuffer()
       } catch {
         throw new Error('파일을 읽을 수 없습니다.')
       }
       const parsed = parseCsvDataset(buffer, file.name)
       if (readRequestRef.current !== requestId) return
 
-      setDataset({ file, fileName: file.name, ...parsed })
+      setDataset({ ...parsed, file: dataFile, fileName: file.name, fileNote })
       setSelection((current) => {
         const base = current
           ? {
@@ -325,6 +335,7 @@ function CsvDatasetEditor({ eventId }) {
           isReading={isReading}
           error={fileError}
           disabled={isSubmitting}
+          fileNote={dataset?.fileNote ?? null}
           onFileSelect={handleFileSelect}
         />
 

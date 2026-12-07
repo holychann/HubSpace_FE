@@ -133,7 +133,7 @@ export default function EventCreateModal({ isOpen, onClose, anchorRef }) {
             </span>
             <span className='createModal-option__copy'>
               <span className='createModal-option__title'>파일 업로드</span>
-              <span className='createModal-option__description'>CSV · TSV 파일로 시작</span>
+              <span className='createModal-option__description'>엑셀 · CSV · TSV 파일로 시작</span>
             </span>
             <Icon name='create-event-chevron' width={20} height={20} aria-hidden='true' focusable='false' />
           </button>

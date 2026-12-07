@@ -9,13 +9,20 @@ import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import { createFileEvent } from '../apis/createFileEvent'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
+import {
+  convertExcelFile,
+  isExcelFileName,
+  isUploadFileName,
+  sheetNotice,
+} from '../../../utils/excelFile'
 
 const FileCreateGuide = lazy(() => import('../component/FileCreateGuide'))
 
 const FILE_NOTICES = [
   {
-    title: '값에 쉼표가 포함된 경우 TSV로 업로드해주세요',
-    description: '데이터 값에 쉼표(,)가 있다면 탭으로 구분된 TSV 파일을 사용해주세요.',
+    title: '엑셀 파일은 첫 번째 시트만 읽어요',
+    description:
+      '첫 번째 시트의 1행을 항목 이름으로 읽습니다. 값은 엑셀 셀에 보이는 형식(학번 앞자리 0, 날짜 등)으로 저장됩니다.',
   },
   {
     title: '선택한 항목만 서버에 저장돼요',
@@ -90,7 +97,6 @@ const parseDelimitedText = (text, delimiter) => {
 }
 
 // 확장자는 대소문자를 구분하지 않는다. 구분자 판별도 같은 기준을 쓴다.
-const isSupportedFileName = (name) => /\.(csv|tsv)$/i.test(name)
 const isTsvFileName = (name) => name.toLowerCase().endsWith('.tsv')
 
 // 텍스트·링크 드래그는 types 에 'Files' 가 없다.
@@ -103,6 +109,8 @@ export default function CsvCreatePage() {
   const [previewRows, setPreviewRows] = useState([])
   const [rowCount, setRowCount] = useState(0)
   const [uploadedFileName, setUploadedFileName] = useState('')
+  // 엑셀에서 데이터가 있는 시트가 여러 개일 때 어느 시트를 읽었는지 알리는 문구
+  const [uploadedFileNote, setUploadedFileNote] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isReading, setIsReading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
@@ -122,14 +130,15 @@ export default function CsvCreatePage() {
   const validFields = selectedFields.filter((v) => v !== '선택')
 
   /* =========================
-     CSV / TSV 파싱 (헤더 + 상위 5행)
+     엑셀 / CSV / TSV 파싱 (헤더 + 상위 5행)
      클릭 선택과 드롭이 함께 쓴다. 실패하면 기존 첨부 파일과 선택값을 그대로 둔다.
+     엑셀은 첫 번째 시트를 CSV 로 바꾼 뒤 CSV 와 같은 흐름을 타고, 서버에도 바꾼 CSV 를 보낸다.
   ========================= */
   const parseHeaderFromFile = async (file) => {
     if (isSubmitting) return
 
-    if (!isSupportedFileName(file.name)) {
-      toast.error('CSV 또는 TSV 파일만 첨부할 수 있습니다.')
+    if (!isUploadFileName(file.name)) {
+      toast.error('엑셀, CSV, TSV 파일만 첨부할 수 있습니다.')
       return
     }
 
@@ -138,9 +147,23 @@ export default function CsvCreatePage() {
     setIsReading(true)
 
     try {
+      let dataFile = file
+      let fileNote = null
+      if (isExcelFileName(file.name)) {
+        try {
+          const converted = await convertExcelFile(file)
+          dataFile = converted.file
+          fileNote = sheetNotice(converted)
+        } catch (err) {
+          if (readRequestRef.current === requestId) toast.error(err.message)
+          return
+        }
+        if (readRequestRef.current !== requestId) return
+      }
+
       let text
       try {
-        text = await file.text()
+        text = await dataFile.text()
       } catch {
         if (readRequestRef.current === requestId) toast.error('파일을 읽을 수 없습니다.')
         return
@@ -151,14 +174,14 @@ export default function CsvCreatePage() {
       const parsedRows = parseDelimitedText(text, delimiter)
 
       if (parsedRows.length < 2) {
-        toast.error('CSV 데이터가 충분하지 않습니다.')
+        toast.error('파일 데이터가 충분하지 않습니다.')
         return
       }
 
       const headers = parsedRows[0].filter((header) => header !== '')
 
       if (!headers.length) {
-        toast.error('CSV 헤더를 읽을 수 없습니다.')
+        toast.error('파일 헤더를 읽을 수 없습니다.')
         return
       }
 
@@ -170,8 +193,9 @@ export default function CsvCreatePage() {
       setColumns(headers)
       setPreviewRows(dataRows.slice(0, 5))
       setRowCount(dataRows.length)
-      setUploadedFile(file)
+      setUploadedFile(dataFile)
       setUploadedFileName(file.name)
+      setUploadedFileNote(fileNote)
       setSelectedFields(['선택', '선택', '선택'])
       setSelectedColumns([])
     } finally {
@@ -195,7 +219,7 @@ export default function CsvCreatePage() {
     }
 
     if (items?.[0]?.webkitGetAsEntry?.()?.isDirectory) {
-      toast.error('폴더는 첨부할 수 없습니다. CSV 또는 TSV 파일을 놓아주세요.')
+      toast.error('폴더는 첨부할 수 없습니다. 엑셀, CSV, TSV 파일을 놓아주세요.')
       return
     }
 
@@ -284,11 +308,11 @@ export default function CsvCreatePage() {
         displayColumns: selectedColumns.length ? selectedColumns : null,
       })
 
-      toast.success('CSV 이벤트가 생성되었습니다!')
+      toast.success('파일 이벤트가 생성되었습니다!')
       navigate('/dashboard')
     } catch (err) {
       const message =
-        err?.response?.data?.message || err?.message || 'CSV 이벤트 생성에 실패했습니다.'
+        err?.response?.data?.message || err?.message || '파일 이벤트 생성에 실패했습니다.'
       toast.error(message, { duration: 2000 })
     } finally {
       setIsSubmitting(false)
@@ -332,6 +356,7 @@ export default function CsvCreatePage() {
           isReading={isReading}
           disabled={isSubmitting}
           allowDrop
+          fileNote={uploadedFileNote}
           onFileSelect={parseHeaderFromFile}
         />
 
@@ -344,7 +369,7 @@ export default function CsvCreatePage() {
           onDisplayChange={setSelectedColumns}
         />
 
-        {/* ================= CSV Preview ================= */}
+        {/* ================= File Preview ================= */}
         <CsvPreview
           fileName={uploadedFileName}
           rowCount={rowCount}

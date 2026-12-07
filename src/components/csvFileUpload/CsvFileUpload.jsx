@@ -1,8 +1,10 @@
 import './CsvFileUpload.css'
 import { Icon } from '../icon/Icon'
+import { UPLOAD_ACCEPT } from '../../utils/excelFile'
 
 // CSV 생성·파일 변경 화면이 함께 쓰는 데이터 파일 업로드 섹션. 파일 읽기와 검증은 각 페이지가 맡는다.
 // allowDrop: 화면 전체 끌어다 놓기를 지원하는 페이지(생성 화면)만 true 로 넘겨 안내 문구에 드래그를 넣는다.
+// fileNote: 파일을 읽은 뒤 '파일을 읽었어요' 대신 보여 줄 안내(예: 엑셀의 어느 시트를 읽었는지)
 export default function CsvFileUpload({
   inputId,
   fileName = '',
@@ -10,6 +12,7 @@ export default function CsvFileUpload({
   error = null,
   disabled = false,
   allowDrop = false,
+  fileNote = null,
   onFileSelect,
 }) {
   const hasFile = fileName !== ''
@@ -42,7 +45,7 @@ export default function CsvFileUpload({
           )}
         </div>
 
-        {/*<div className='csvFileUpload__info'>CSV, TSV만 업로드 가능합니다.</div>*/}
+        {/*<div className='csvFileUpload__info'>엑셀, CSV, TSV만 업로드 가능합니다.</div>*/}
 
         {/* 상태가 바뀌어도 input 이 다시 만들어지지 않도록 label 과 input 은 하나만 둔다. */}
         <label htmlFor={inputId} className={uploadClassName}>
@@ -50,7 +53,7 @@ export default function CsvFileUpload({
             id={inputId}
             className='csvFileUpload__uploadInput'
             type='file'
-            accept='.csv,.tsv'
+            accept={UPLOAD_ACCEPT}
             onChange={handleFileChange}
             disabled={disabled}
           />
@@ -63,7 +66,11 @@ export default function CsvFileUpload({
                 <span className='csvFileUpload__fileName' title={fileName} aria-live='polite'>
                   {fileName}
                 </span>
-                <span className='csvFileUpload__fileStatus'>파일을 읽었어요</span>
+                <span
+                  className={`csvFileUpload__fileStatus${fileNote ? ' csvFileUpload__fileStatus--notice' : ''}`}
+                >
+                  {fileNote ?? '파일을 읽었어요'}
+                </span>
               </span>
               <span className='csvFileUpload__fileAction'>
                 <span className='csvFileUpload__text--desktop'>파일 변경</span>
@@ -91,7 +98,7 @@ export default function CsvFileUpload({
                 )}
               </span>
               <span className='csvFileUpload__uploadCaption'>
-                {isReading ? '잠시만 기다려 주세요.' : 'CSV, TSV'}
+                {isReading ? '잠시만 기다려 주세요.' : '엑셀, CSV, TSV'}
               </span>
             </>
           )}

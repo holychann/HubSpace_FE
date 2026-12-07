@@ -163,6 +163,14 @@
   color: #667196;
 }
 
+/* 엑셀 시트가 여러 개일 때처럼 운영진이 알아야 할 안내. 긴 시트 이름은 줄을 바꾼다. */
+.csvFileUpload__fileStatus--notice {
+  color: #2d3b86;
+  font-weight: var(--font-medium);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .csvFileUpload__fileAction {
   flex-shrink: 0;
   padding: 8px 14px;
@@ -362,7 +370,8 @@
   background-color: var(--home-dark-surface);
 }
 
-[data-theme='dark'] .csvFileUpload__fileAction {
+[data-theme='dark'] .csvFileUpload__fileAction,
+[data-theme='dark'] .csvFileUpload__fileStatus--notice {
   color: var(--home-dark-icon);
 }
 
