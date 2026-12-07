@@ -2,6 +2,7 @@ import './EventTitleEditModal.css'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { apiPatchPrivate } from '../../../utils/ApiUtil'
+import { runWork } from '../../../components/workOverlay/workOverlayStore'
 
 export default function EventTitleEditModal({ event, onClose, onUpdated }) {
   const [eventTitle, setEventTitle] = useState('')
@@ -25,7 +26,9 @@ export default function EventTitleEditModal({ event, onClose, onUpdated }) {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [event, isSubmitting, onClose])
 
-  if (!event) return null
+  // 바꾸는 동안에는 화면 전체 작업 오버레이가 진행을 보여 주므로 모달을 숨긴다.
+  // 컴포넌트는 남아 있어 입력한 이름이 유지되고, 실패해서 다시 그릴 때 입력칸의 autoFocus 로 포커스가 돌아온다.
+  if (!event || isSubmitting) return null
 
   const trimmedTitle = eventTitle.trim()
   const isValid = trimmedTitle.length > 0 && trimmedTitle !== event.eventTitle
@@ -42,9 +45,10 @@ export default function EventTitleEditModal({ event, onClose, onUpdated }) {
 
     try {
       setIsSubmitting(true)
-      const res = await apiPatchPrivate(`/v1/events/${event.id}/title`, {
-        eventTitle: trimmedTitle,
-      })
+      const res = await runWork(
+        { message: '이벤트 이름을 바꾸고 있어요', detail: trimmedTitle },
+        () => apiPatchPrivate(`/v1/events/${event.id}/title`, { eventTitle: trimmedTitle }),
+      )
       const isSuccess = res?.isSuccess ?? res?.success ?? true
 
       if (!isSuccess) {
@@ -79,7 +83,6 @@ export default function EventTitleEditModal({ event, onClose, onUpdated }) {
           className='editTitleModal-close'
           aria-label='닫기'
           onClick={handleClose}
-          disabled={isSubmitting}
         >
           ✕
         </button>
@@ -100,7 +103,6 @@ export default function EventTitleEditModal({ event, onClose, onUpdated }) {
             onChange={(e) => setEventTitle(e.target.value)}
             placeholder='이벤트 이름을 입력하세요.'
             autoFocus
-            disabled={isSubmitting}
           />
 
           <div className='editTitleModal-actions'>
@@ -108,16 +110,15 @@ export default function EventTitleEditModal({ event, onClose, onUpdated }) {
               type='button'
               className='editTitleModal-button editTitleModal-button--cancel'
               onClick={handleClose}
-              disabled={isSubmitting}
             >
               취소
             </button>
             <button
               type='submit'
               className='editTitleModal-button editTitleModal-button--submit'
-              disabled={!isValid || isSubmitting}
+              disabled={!isValid}
             >
-              {isSubmitting ? '수정 중...' : '수정'}
+              수정
             </button>
           </div>
         </form>

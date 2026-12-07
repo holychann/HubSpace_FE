@@ -136,15 +136,15 @@
 | 모달 취소 | `--color-border` 테두리, `--color-text-additional` 글자 | 이름 수정 모달 |
 | 위험 행동 | `--color-exit` 글자 | 대시보드 더보기 메뉴의 "이벤트 삭제" |
 
-비활성 버튼은 `opacity: 0.45~0.6`과 `cursor: default` 또는 `not-allowed`로 표시한다. 진행 중에는 버튼 문구를 "생성 중...", "수정 중..."처럼 바꾼다. 이벤트 생성은 여기에 더해 화면 전체를 덮는 `CreateLoadingOverlay`를 띄운다(5.6절).
+비활성 버튼은 `opacity: 0.45~0.6`과 `cursor: default` 또는 `not-allowed`로 표시한다. 이벤트 생성처럼 버튼에서 진행을 보여 주는 곳은 진행 중에 문구를 "생성 중..."처럼 바꾸고, 이벤트 생성은 여기에 더해 화면 전체를 덮는 `CreateLoadingOverlay`를 띄운다(5.6절). 이벤트 삭제·종료, 이름 수정, 파일 변경은 버튼 대신 5.6의 화면 전체 작업 오버레이가 진행을 보여 준다.
 
 ### 5.6 진행·알림
 
 - `LoadingSpinner`(`src/components/loadingSpinner`): 점 4개가 가운데로 모였다 퍼지며(1.6초) 돈다(한 바퀴 2.4초). 로고 궤도 모티프(신청자 점이 가운데 조회창으로 모인다)에서 왔다. 색은 `color` 속성, 기본은 대표 남색 `--color-text`. 동작 줄이기 설정에서는 회전·이동 없이 점 진하기만 차례로 바뀐다. 로그인 확인·로그인 처리·조회 결과·이벤트 정보 로딩 화면이 size 48로 쓴다.
-- 화면 전체 작업: 고정 오버레이 `rgba(240, 244, 255, 0.68)`(다크 `rgb(16 21 34 / 0.72)`) + `backdrop-filter: blur(4px)`, 헤더(100)·공통 푸터(200) 위·모달(1000) 아래인 z-index 300. 이벤트 생성 요청 중에 아래 `CreateLoadingOverlay`가 이 방식을 쓴다.
-- `CreateLoadingOverlay`(`src/components/createLoading`): 이벤트 생성 요청 중 화면을 덮고, 신청자 점이 모여 조회 페이지가 만들어지는 Jitter Lottie 애니메이션(320px, 767px 이하 260px)을 재생한다. 시작(0~1초) 뒤 응답이 올 때까지 반복(1~2.2초)하고, 응답이 오면 재생 중인 구간을 마저 끝낸 뒤 완성(2.2~3.2초) 장면을 보여주고 `onFinish`를 부른다. 그래서 응답이 빨라도 2초 남짓은 보인다. 문구("조회 페이지가 만들어지고 있어요" → "만들어졌어요!")는 애니메이션 안에 도형으로 들어 있어, 같은 뜻의 문구를 화면 낭독기용으로 따로 둔다(`role='status'`). 파일은 테마별로 `src/assets/animations/event-create-loading.json`(라이트)과 `event-create-loading-dark.json`(다크)이고, 원본은 Jitter "이벤트 생성 로딩 (초안)" 파일의 '(내보내기·투명)' 아트보드다. 동작 줄이기 설정에서는 빈 틀 장면에 멈춰 있다가 완성되면 마지막 장면을 0.6초 보여준다. 애니메이션을 불러오지 못하거나 lottie 오류가 나면 `LoadingSpinner`(size 48)와 15px medium 문구로 대신한다. 파일이 오지 않거나 재생이 멈춰도 갇히지 않도록, 응답 뒤 4초 안에 끝나지 않으면 막을 닫고 넘어간다. 재생 순서는 `createLoadingPlayer.js`가 맡고 테스트로 확인한다.
+- 화면 전체 작업(`WorkOverlay`, `src/components/workOverlay`): 고정 오버레이 `rgba(240, 244, 255, 0.68)` + `backdrop-filter: blur(4px)` + `LoadingSpinner`(size 48) + 15px medium 문구, 그 아래 13px `#667196` 한 줄 보조 문구(이벤트 이름, 넘치면 말줄임). 다크 화면에서는 `rgba(16, 21, 34, 0.72)` 와 `--home-dark-*` 글자색. 이벤트 삭제·종료, 이벤트 이름 수정, 파일 변경이 `runWork({ message, detail }, task)` 로 쓴다. 시작하는 즉시 클릭·키보드·스크롤을 모두 막고(`#root` 에 `inert`, 스크롤바는 숨기지 않음) 0.2초 동안 서서히 보인다. 금방 끝나도 최소 0.6초는 유지해 깜빡이지 않게 한다. 15초가 지나면 "응답이 평소보다 늦어지고 있어요. 조금만 기다려 주세요."를 덧붙인다. 성공 토스트·화면 이동은 오버레이가 걷힌 뒤에 한다.
+- `CreateLoadingOverlay`(`src/components/createLoading`): 이벤트 생성 요청 중에만 쓰는 화면 전체 막으로, `WorkOverlay`와 따로 둔다. 배경은 `WorkOverlay`와 같은 `rgba(240, 244, 255, 0.68)`(다크 `rgb(16 21 34 / 0.72)`) + `backdrop-filter: blur(4px)`이고, 헤더(100)·공통 푸터(200) 위·모달(1000) 아래인 z-index 300이다. 신청자 점이 모여 조회 페이지가 만들어지는 Jitter Lottie 애니메이션(320px, 767px 이하 260px)을 재생한다. 시작(0~1초) 뒤 응답이 올 때까지 반복(1~2.2초)하고, 응답이 오면 재생 중인 구간을 마저 끝낸 뒤 완성(2.2~3.2초) 장면을 보여주고 `onFinish`를 부른다. 그래서 응답이 빨라도 2초 남짓은 보인다. 문구("조회 페이지가 만들어지고 있어요" → "만들어졌어요!")는 애니메이션 안에 도형으로 들어 있어, 같은 뜻의 문구를 화면 낭독기용으로 따로 둔다(`role='status'`). 파일은 테마별로 `src/assets/animations/event-create-loading.json`(라이트)과 `event-create-loading-dark.json`(다크)이고, 원본은 Jitter "이벤트 생성 로딩 (초안)" 파일의 '(내보내기·투명)' 아트보드다. 동작 줄이기 설정에서는 빈 틀 장면에 멈춰 있다가 완성되면 마지막 장면을 0.6초 보여준다. 애니메이션을 불러오지 못하거나 lottie 오류가 나면 `LoadingSpinner`(size 48)와 15px medium 문구로 대신한다. 파일이 오지 않거나 재생이 멈춰도 갇히지 않도록, 응답 뒤 4초 안에 끝나지 않으면 막을 닫고 넘어간다. 재생 순서는 `createLoadingPlayer.js`가 맡고 테스트로 확인한다.
 - 데이터 조회 대기: 내용이 들어올 자리에 `Skeleton`(`src/components/skeleton`)을 실제 요소와 같은 크기로 둔다. 감싸는 요소에 `role='status'`와 `aria-label`로 불러오는 중임을 알린다. 대시보드 카드 목록(`EventItemSkeleton`), 파일 변경 화면의 '현재 설정' 카드(`CurrentSettingsSkeleton`), 헤더 닉네임, 홈 시작 버튼이 이 방식이다. 버튼처럼 화면 폭마다 크기가 달라지는 요소는 크기 클래스를 그대로 두고 `skeleton-fill` 클래스로 칠한다.
-- 확인 모달에서 시작한 작업(이벤트 삭제, 파일 변경): 별도 오버레이 없이 모달의 확인 버튼이 스피너와 "삭제 중..." 같은 문구로 진행 상태를 보여준다.
+- 확인 모달에서 시작한 작업(이벤트 삭제·종료, 파일 변경): 확인하면 모달을 닫고 화면 전체 작업 오버레이가 진행을 보여준다. 모달의 `isProcessing` 은 생성 확인처럼 모달 안에서 진행을 보여야 하는 곳만 쓴다.
 - 결과 알림: `sonner` 토스트, 상단 가운데, 기본 2초, `richColors` (`src/App.jsx`).
 - 문구 톤: 성공은 "~되었습니다!", 실패는 "~에 실패했습니다.", 요청은 "~해주세요."
 

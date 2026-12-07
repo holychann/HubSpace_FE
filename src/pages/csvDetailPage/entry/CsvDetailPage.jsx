@@ -7,6 +7,7 @@ import CsvFileUpload from '../../../components/csvFileUpload/CsvFileUpload'
 import CsvColumnSelect from '../../../components/csvColumnSelect/CsvColumnSelect'
 import CsvPreview from '../../../components/csvPreview/CsvPreview'
 import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
+import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { Icon } from '../../../components/icon/Icon'
 import CurrentSettingsSkeleton from '../component/CurrentSettingsSkeleton'
 import { fetchFileEventDetail } from '../apis/fetchFileEventDetail'
@@ -223,21 +224,25 @@ function CsvDatasetEditor({ eventId }) {
     isSubmittingRef.current = true
     setIsSubmitting(true)
     setSubmitError(null)
+    setIsConfirmOpen(false)
 
     try {
-      await replaceFileDataset({
-        eventId: event.id,
-        file: dataset.file,
-        searchColumns: validSearch,
-        displayColumns: displayValue.length ? displayValue : null,
-      })
+      await runWork(
+        { message: '명단을 새 파일로 바꾸고 있어요', detail: event.eventTitle },
+        () =>
+          replaceFileDataset({
+            eventId: event.id,
+            file: dataset.file,
+            searchColumns: validSearch,
+            displayColumns: displayValue.length ? displayValue : null,
+          }),
+      )
 
       toast.success('파일이 변경되었습니다!')
       navigate('/dashboard')
     } catch (err) {
-      // 모달을 닫고 기존 오류 영역에 보여준다. 다시 시도하면 확인을 새로 받는다.
+      // 모달은 이미 닫혔으므로 기존 오류 영역에 보여준다. 다시 시도하면 확인을 새로 받는다.
       setSubmitError(toSubmitError(err))
-      setIsConfirmOpen(false)
       isSubmittingRef.current = false
       setIsSubmitting(false)
     }
@@ -399,7 +404,7 @@ function CsvDatasetEditor({ eventId }) {
               </button>
               <EventButton
                 variant='navy'
-                text={isSubmitting ? '변경 중...' : '파일 변경'}
+                text='파일 변경'
                 onClick={handleSubmitClick}
                 disabled={!canSubmit}
               />
@@ -419,14 +424,12 @@ function CsvDatasetEditor({ eventId }) {
           confirmText='변경'
           onConfirm={handleSubmit}
           onClose={handleConfirmClose}
-          isProcessing={isSubmitting}
-          processingText='변경 중...'
         />
       </>
     )
   }
 
-  // 제출은 확인 모달에서만 시작되고, 진행 상태도 모달이 보여준다.
+  // 제출은 확인 모달에서 시작하고, 진행 상태는 화면 전체 작업 오버레이가 보여준다.
   return (
     <div className='csvDetail'>
       <div className='csvDetail-container'>
