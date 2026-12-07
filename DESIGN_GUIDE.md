@@ -136,12 +136,13 @@
 | 모달 취소 | `--color-border` 테두리, `--color-text-additional` 글자 | 이름 수정 모달 |
 | 위험 행동 | `--color-exit` 글자 | 대시보드 더보기 메뉴의 "이벤트 삭제" |
 
-비활성 버튼은 `opacity: 0.45~0.6`과 `cursor: default` 또는 `not-allowed`로 표시한다. 진행 중에는 버튼 문구를 "생성 중...", "수정 중..."처럼 바꾼다.
+비활성 버튼은 `opacity: 0.45~0.6`과 `cursor: default` 또는 `not-allowed`로 표시한다. 진행 중에는 버튼 문구를 "생성 중...", "수정 중..."처럼 바꾼다. 이벤트 생성은 여기에 더해 화면 전체를 덮는 `CreateLoadingOverlay`를 띄운다(5.6절).
 
 ### 5.6 진행·알림
 
 - `LoadingSpinner`(`src/components/loadingSpinner`): 점 4개가 가운데로 모였다 퍼지며(1.6초) 돈다(한 바퀴 2.4초). 로고 궤도 모티프(신청자 점이 가운데 조회창으로 모인다)에서 왔다. 색은 `color` 속성, 기본은 대표 남색 `--color-text`. 동작 줄이기 설정에서는 회전·이동 없이 점 진하기만 차례로 바뀐다. 로그인 확인·로그인 처리·조회 결과·이벤트 정보 로딩 화면이 size 48로 쓴다.
-- 화면 전체 작업: 고정 오버레이 `rgba(240, 244, 255, 0.68)` + `backdrop-filter: blur(4px)` + `LoadingSpinner`(size 48) + 15px medium 문구. 지금은 이 방식을 쓰는 화면이 없다.
+- 화면 전체 작업: 고정 오버레이 `rgba(240, 244, 255, 0.68)`(다크 `rgb(16 21 34 / 0.72)`) + `backdrop-filter: blur(4px)`, 헤더(100)·공통 푸터(200) 위·모달(1000) 아래인 z-index 300. 이벤트 생성 요청 중에 아래 `CreateLoadingOverlay`가 이 방식을 쓴다.
+- `CreateLoadingOverlay`(`src/components/createLoading`): 이벤트 생성 요청 중 화면을 덮고, 신청자 점이 모여 조회 페이지가 만들어지는 Jitter Lottie 애니메이션(320px, 767px 이하 260px)을 재생한다. 시작(0~1초) 뒤 응답이 올 때까지 반복(1~2.2초)하고, 응답이 오면 재생 중인 구간을 마저 끝낸 뒤 완성(2.2~3.2초) 장면을 보여주고 `onFinish`를 부른다. 그래서 응답이 빨라도 2초 남짓은 보인다. 문구("조회 페이지가 만들어지고 있어요" → "만들어졌어요!")는 애니메이션 안에 도형으로 들어 있어, 같은 뜻의 문구를 화면 낭독기용으로 따로 둔다(`role='status'`). 파일은 테마별로 `src/assets/animations/event-create-loading.json`(라이트)과 `event-create-loading-dark.json`(다크)이고, 원본은 Jitter "이벤트 생성 로딩 (초안)" 파일의 '(내보내기·투명)' 아트보드다. 동작 줄이기 설정에서는 빈 틀 장면에 멈춰 있다가 완성되면 마지막 장면을 0.6초 보여준다. 애니메이션을 불러오지 못하면 `LoadingSpinner`(size 48)와 15px medium 문구로 대신한다.
 - 데이터 조회 대기: 내용이 들어올 자리에 `Skeleton`(`src/components/skeleton`)을 실제 요소와 같은 크기로 둔다. 감싸는 요소에 `role='status'`와 `aria-label`로 불러오는 중임을 알린다. 대시보드 카드 목록(`EventItemSkeleton`), 파일 변경 화면의 '현재 설정' 카드(`CurrentSettingsSkeleton`), 헤더 닉네임, 홈 시작 버튼이 이 방식이다. 버튼처럼 화면 폭마다 크기가 달라지는 요소는 크기 클래스를 그대로 두고 `skeleton-fill` 클래스로 칠한다.
 - 확인 모달에서 시작한 작업(이벤트 삭제, 파일 변경): 별도 오버레이 없이 모달의 확인 버튼이 스피너와 "삭제 중..." 같은 문구로 진행 상태를 보여준다.
 - 결과 알림: `sonner` 토스트, 상단 가운데, 기본 2초, `richColors` (`src/App.jsx`).
@@ -153,7 +154,7 @@
 
 되돌리기 어려운 작업은 실행 전에 공통 확인 모달 `ConfirmModal`(`src/components/confirmModal`)로 확인을 받는다. 취소 버튼에 처음 포커스를 두고 Tab 이동을 모달 안에 가두며, `variant='danger'`이면 확인 버튼이 `--color-exit` 배경이 된다. API 호출과 오류 처리는 호출 화면이 맡는다. `children`(제목과 버튼 사이 본문), `cancelText`, `className`(크기·배치 덮어쓰기)을 받는다.
 
-이벤트 생성(FORM·FILE)은 하단 '이벤트 생성' 버튼이 입력값을 검사한 뒤 확인 모달 없이 바로 요청을 보내고, 진행 중에는 버튼 문구가 "생성 중..."으로 바뀐다. 실패하면 입력값을 유지해 다시 시도할 수 있다. 서비스 초기에는 생성 단계를 줄이려고 최종 확인 모달 `EventCreateConfirmModal`(`src/components/eventCreateConfirmModal`)을 쓰지 않고 코드만 남겨 두었다. 이 모달은 최대 560px, 여백 32px(모바일 20px), 모서리 16px이고 생성 정보 요약(`--color-box-default`)과 주의사항 박스를 담으며, 내용이 길면 본문만 스크롤하고 제목과 버튼은 계속 보인다. 작성 화면의 모션 그래픽 아래 안내('확인해주세요', 항목마다 앞에 대시. 첫 화면에서 입력칸이 가려지지 않게 항목 제목만 보이고, 오른쪽 '자세히 보기'로 설명을 한꺼번에 펼친다)와 모달의 '필수 확인'은 같은 `CreateNotice`(`src/components/createNotice`, `--color-box-conditional` 배경, 모서리 16px, 여백 24px·모바일 16px)를 쓴다.
+이벤트 생성(FORM·FILE)은 하단 '이벤트 생성' 버튼이 입력값을 검사한 뒤 확인 모달 없이 바로 요청을 보내고, 진행 중에는 버튼 문구가 "생성 중..."으로 바뀌고 `CreateLoadingOverlay`가 화면을 덮는다(작성 화면은 `inert`). 성공하면 완성 장면이 끝난 뒤 대시보드로 이동하고, 성공 토스트는 띄우지 않는다. 실패하면 막이 바로 닫히고 입력값을 유지해 다시 시도할 수 있다. 서비스 초기에는 생성 단계를 줄이려고 최종 확인 모달 `EventCreateConfirmModal`(`src/components/eventCreateConfirmModal`)을 쓰지 않고 코드만 남겨 두었다. 이 모달은 최대 560px, 여백 32px(모바일 20px), 모서리 16px이고 생성 정보 요약(`--color-box-default`)과 주의사항 박스를 담으며, 내용이 길면 본문만 스크롤하고 제목과 버튼은 계속 보인다. 작성 화면의 모션 그래픽 아래 안내('확인해주세요', 항목마다 앞에 대시. 첫 화면에서 입력칸이 가려지지 않게 항목 제목만 보이고, 오른쪽 '자세히 보기'로 설명을 한꺼번에 펼친다)와 모달의 '필수 확인'은 같은 `CreateNotice`(`src/components/createNotice`, `--color-box-conditional` 배경, 모서리 16px, 여백 24px·모바일 16px)를 쓴다.
 
 ## 6. 접근성과 상호작용
 

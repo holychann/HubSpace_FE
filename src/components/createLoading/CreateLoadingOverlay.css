@@ -1,8 +1,9 @@
-/* 이벤트 생성 중 화면 전체를 덮는 막. 헤더(100) 위, 확인 모달(1000) 아래에 둔다. 배경은 생성 화면의 파일 끌어다 놓기 막과 같다. */
+/* 이벤트 생성 중 화면 전체를 덮는 막. 헤더(100)와 떠 있는 공통 푸터(200) 위, 모달(1000) 아래에 둔다.
+   배경은 생성 화면의 파일 끌어다 놓기 막과 같다. */
 .createLoading {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 300;
   display: flex;
   flex-direction: column;
   align-items: center;

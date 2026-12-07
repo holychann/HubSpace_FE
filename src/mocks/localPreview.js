@@ -190,8 +190,22 @@ export const getLocalPreviewPrivateGet = (url) => {
   return Promise.reject(new Error(`로컬 미리보기 응답이 없는 요청입니다: ${url}`))
 }
 
-// 대시보드 이벤트 종료 확인용. 샘플 데이터는 바꾸지 않아, 새로고침하면 종료한 카드가 다시 보인다.
-export const getLocalPreviewPrivatePost = (url) => {
+// 이벤트 생성 로딩 애니메이션의 반복 구간이 한 번은 보이는 길이
+export const LOCAL_PREVIEW_CREATE_DELAY_MS = 1500
+
+// 이벤트 생성 응답. FORM 은 첫 샘플 이벤트의 폼 주소를 돌려줘 대시보드가 그 카드를 강조한다.
+const previewCreateResponses = {
+  '/v1/events/file': { success: true, data: {} },
+  '/v1/events/form': { success: true, data: { formUrl: previewEvents[0].formUrl } },
+}
+
+// 대시보드 이벤트 종료와 이벤트 생성 확인용. 샘플 데이터는 바꾸지 않아, 새로고침하면 처음 상태로 돌아간다.
+export const getLocalPreviewPrivatePost = (url, { delayMs = LOCAL_PREVIEW_CREATE_DELAY_MS } = {}) => {
+  const createResponse = previewCreateResponses[url]
+  if (createResponse) {
+    return new Promise((resolve) => setTimeout(() => resolve(structuredClone(createResponse)), delayMs))
+  }
+
   const match = url.match(/^\/v1\/events\/([^/]+)\/close$/)
   if (match && previewEvents.some((event) => event.id === match[1])) {
     return Promise.resolve({ success: true })

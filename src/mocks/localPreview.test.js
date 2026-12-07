@@ -78,3 +78,11 @@ test('이벤트 종료는 진행 중 샘플 이벤트에만 성공을 돌려준�
     await assert.rejects(getLocalPreviewPrivatePost(url), /로컬 미리보기 응답이 없는 요청/)
   }
 })
+
+test('로컬 미리보기에서 이벤트 생성은 서버 데이터를 바꾸지 않고 성공을 돌려준다', async () => {
+  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/file', { delayMs: 0 }), { success: true, data: {} })
+  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/form', { delayMs: 0 }), {
+    success: true,
+    data: { formUrl: 'https://forms.google.com/example-summer-seminar' },
+  })
+})

@@ -1,14 +1,15 @@
 import './FormCreatePage.css'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import EventInput from '../../../components/eventInput/EventInput'
 import EventButton from '../../../components/eventButton/EventButton'
 import { toast } from 'sonner'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import {
   createFormEvent,
   GOOGLE_PERMISSION_REQUIRED_CODE,
 } from '../apis/createFormEvent'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
+import CreateLoadingOverlay from '../../../components/createLoading/CreateLoadingOverlay'
 import GooglePermissionModal from '../component/GooglePermissionModal'
 import {
   consumeGoogleConsentDraft,
@@ -37,9 +38,15 @@ export default function FormCreatePage() {
   const [selectedFields, setSelectedFields] = useState(['', '', ''])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false)
+  // 생성 중 막: 'idle'(없음) → 'creating'(요청 중) → 'created'(완성 장면 재생 후 이동)
+  const [loadingStatus, setLoadingStatus] = useState('idle')
+  // 완성 장면이 끝난 뒤 할 이동
+  const finishCreateRef = useRef(null)
 
   const navigate = useNavigate()
   const location = useLocation()
+  // 테마는 AdminLayout 이 Outlet 으로 넘긴다. 그 밖에서 그리면 라이트로 둔다.
+  const theme = useOutletContext()?.theme === 'dark' ? 'dark' : 'light'
 
   useEffect(() => {
     const savedDraft = consumeGoogleConsentDraft()
@@ -96,8 +103,11 @@ export default function FormCreatePage() {
       return
     }
 
+    // 성공하면 완성 장면 뒤 화면을 옮기므로 버튼을 되돌리지 않는다.
+    let created = false
     try {
       setIsSubmitting(true)
+      setLoadingStatus('creating')
 
       const response = await createFormEvent({
         eventTitle: trimmedTitle,
@@ -106,17 +116,18 @@ export default function FormCreatePage() {
       // 응답의 eventId 는 JS 숫자로 다 담기지 않는 큰 값이라 끝자리가 달라진다. 카드는 폼 주소로 찾는다.
       const createdFormUrl = response?.data?.formUrl
 
-      // 대시보드가 방금 만든 카드를 강조하고 안내 말풍선을 띄운다. 그 안내가 완료 토스트를 대신한다.
-      if (!createdFormUrl) {
-        toast.success('이벤트 폼이 생성되었습니다!')
-        navigate('/dashboard')
-        return
-      }
-
-      navigate('/dashboard', {
-        state: { createdForm: { formUrl: createdFormUrl, searchColumns: validFields } },
-      })
+      // 대시보드가 방금 만든 카드를 강조하고 안내 말풍선을 띄운다. 완성 장면의 "만들어졌어요!"와 그 안내가 완료 토스트를 대신한다.
+      created = true
+      finishCreateRef.current = createdFormUrl
+        ? () =>
+            navigate('/dashboard', {
+              state: { createdForm: { formUrl: createdFormUrl, searchColumns: validFields } },
+            })
+        : () => navigate('/dashboard')
+      setLoadingStatus('created')
     } catch (err) {
+      setLoadingStatus('idle')
+
       if (err?.errorCode === GOOGLE_PERMISSION_REQUIRED_CODE) {
         setIsPermissionModalOpen(true)
         return
@@ -125,7 +136,7 @@ export default function FormCreatePage() {
       const message = err?.message || '이벤트 생성에 실패했습니다.'
       toast.error(message, { duration: 2000 })
     } finally {
-      setIsSubmitting(false)
+      if (!created) setIsSubmitting(false)
     }
   }
 
@@ -136,7 +147,12 @@ export default function FormCreatePage() {
 
   return (
     <div className='formCreate'>
-      <div className='formCreate-container'>
+      <CreateLoadingOverlay
+        status={loadingStatus}
+        theme={theme}
+        onFinish={() => finishCreateRef.current?.()}
+      />
+      <div className='formCreate-container' inert={loadingStatus !== 'idle'}>
         <div className='formCreate-header'>
           <div className='formCreate-title'>새 이벤트 생성 - FORM</div>
           <p className='formCreate-description'>

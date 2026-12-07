@@ -6,9 +6,10 @@ import CsvFileUpload from '../../../components/csvFileUpload/CsvFileUpload'
 import CsvColumnSelect from '../../../components/csvColumnSelect/CsvColumnSelect'
 import CsvPreview from '../../../components/csvPreview/CsvPreview'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import { createFileEvent } from '../apis/createFileEvent'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
+import CreateLoadingOverlay from '../../../components/createLoading/CreateLoadingOverlay'
 import {
   convertExcelFile,
   isExcelFileName,
@@ -115,6 +116,10 @@ export default function CsvCreatePage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isReading, setIsReading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  // 생성 중 막: 'idle'(없음) → 'creating'(요청 중) → 'created'(완성 장면 재생 후 이동)
+  const [loadingStatus, setLoadingStatus] = useState('idle')
+  // 완성 장면이 끝난 뒤 할 이동
+  const finishCreateRef = useRef(null)
   // 연속으로 파일을 첨부하면 마지막 파일의 읽기 결과만 반영한다.
   const readRequestRef = useRef(0)
 
@@ -125,6 +130,8 @@ export default function CsvCreatePage() {
   const [selectedColumns, setSelectedColumns] = useState([])
 
   const navigate = useNavigate()
+  // 테마는 AdminLayout 이 Outlet 으로 넘긴다. 그 밖에서 그리면 라이트로 둔다.
+  const theme = useOutletContext()?.theme === 'dark' ? 'dark' : 'light'
   const trimmedTitle = eventTitle.trim()
 
   // 실제 선택된 필드만
@@ -298,8 +305,11 @@ export default function CsvCreatePage() {
       return
     }
 
+    // 성공하면 완성 장면 뒤 화면을 옮기므로 버튼을 되돌리지 않는다.
+    let created = false
     try {
       setIsSubmitting(true)
+      setLoadingStatus('creating')
 
       await createFileEvent({
         file: uploadedFile,
@@ -309,14 +319,17 @@ export default function CsvCreatePage() {
         displayColumns: selectedColumns.length ? selectedColumns : null,
       })
 
-      toast.success('파일 이벤트가 생성되었습니다!')
-      navigate('/dashboard')
+      // 완성 장면의 "만들어졌어요!"가 완료 토스트를 대신한다.
+      created = true
+      finishCreateRef.current = () => navigate('/dashboard')
+      setLoadingStatus('created')
     } catch (err) {
+      setLoadingStatus('idle')
       const message =
         err?.response?.data?.message || err?.message || '파일 이벤트 생성에 실패했습니다.'
       toast.error(message, { duration: 2000 })
     } finally {
-      setIsSubmitting(false)
+      if (!created) setIsSubmitting(false)
     }
   }
 
@@ -327,7 +340,12 @@ export default function CsvCreatePage() {
           <span className='csvCreate-dropOverlay__plus' />
         </div>
       )}
-      <div className='csvCreate-container'>
+      <CreateLoadingOverlay
+        status={loadingStatus}
+        theme={theme}
+        onFinish={() => finishCreateRef.current?.()}
+      />
+      <div className='csvCreate-container' inert={loadingStatus !== 'idle'}>
         {/* ================= Header ================= */}
         <div className='csvCreate-header'>
           <div className='csvCreate-title'>새 이벤트 생성 - FILE</div>
