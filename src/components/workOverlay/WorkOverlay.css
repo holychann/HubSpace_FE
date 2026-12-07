@@ -1,0 +1,74 @@
+/* 화면 전체 작업 오버레이. 규격은 DESIGN_GUIDE 5.6 '화면 전체 작업'이다.
+   보이기 전(0.3초)에도 클릭은 막아야 하므로 투명도만 0 으로 두고 요소는 그대로 덮는다. */
+.workOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(240, 244, 255, 0.68);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: var(--color-text);
+  text-align: center;
+  cursor: progress;
+  opacity: 0;
+  outline: none;
+}
+
+.workOverlay[data-visible='true'] {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+/* LoadingSpinner 의 기본 바깥 여백(100px auto)을 덮어쓴다. */
+.workOverlay .workOverlay__spinner {
+  margin: 0 0 16px;
+}
+
+.workOverlay__message {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.workOverlay__detail,
+.workOverlay__slow {
+  max-width: min(360px, 100%);
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #667196;
+}
+
+/* 이벤트 이름은 길어도 한 줄로 두고 넘치면 말줄임한다. */
+.workOverlay__detail {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workOverlay__slow {
+  word-break: keep-all;
+}
+
+/* 다크 화면(대시보드·종료된 이벤트·파일 변경)에서는 홈과 같은 다크 색을 쓴다. 색은 palette.css 의 --home-dark-* 다. */
+body:has(.adminLayout[data-theme='dark']) .workOverlay {
+  background: rgba(16, 21, 34, 0.72);
+  color: var(--home-dark-text-strong);
+}
+
+body:has(.adminLayout[data-theme='dark']) .workOverlay__detail,
+body:has(.adminLayout[data-theme='dark']) .workOverlay__slow {
+  color: var(--home-dark-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workOverlay[data-visible='true'] {
+    transition: none;
+  }
+}

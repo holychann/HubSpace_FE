@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router-dom'
 import { AppRouter } from './components/AppRouter'
 import styles from './App.module.css'
 import { Toaster } from 'sonner'
+import WorkOverlay from './components/workOverlay/WorkOverlay'
 import { getAccessToken, getAuthEventName, getRefreshDelay, isExchangePath } from './utils/authStorage'
 import { authRefresher, handleAuthFailure } from './apis/ApiClient'
 
@@ -95,6 +96,7 @@ function App() {
   return (
     <div className={styles.app} data-font-status={fontStatus}>
       <RouterProvider router={AppRouter} />
+      <WorkOverlay />
       <Toaster
         className={styles.toaster}
         position='top-center'

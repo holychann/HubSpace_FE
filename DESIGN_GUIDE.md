@@ -141,7 +141,7 @@
 ### 5.6 진행·알림
 
 - `LoadingSpinner`(`src/components/loadingSpinner`): 점 4개가 가운데로 모였다 퍼지며(1.6초) 돈다(한 바퀴 2.4초). 로고 궤도 모티프(신청자 점이 가운데 조회창으로 모인다)에서 왔다. 색은 `color` 속성, 기본은 대표 남색 `--color-text`. 동작 줄이기 설정에서는 회전·이동 없이 점 진하기만 차례로 바뀐다. 로그인 확인·로그인 처리·조회 결과·이벤트 정보 로딩 화면이 size 48로 쓴다.
-- 화면 전체 작업: 고정 오버레이 `rgba(240, 244, 255, 0.68)` + `backdrop-filter: blur(4px)` + `LoadingSpinner`(size 48) + 15px medium 문구. 지금은 이 방식을 쓰는 화면이 없다.
+- 화면 전체 작업(`WorkOverlay`, `src/components/workOverlay`): 고정 오버레이 `rgba(240, 244, 255, 0.68)` + `backdrop-filter: blur(4px)` + `LoadingSpinner`(size 48) + 15px medium 문구, 그 아래 13px `#667196` 한 줄 보조 문구(이벤트 이름, 넘치면 말줄임). 다크 화면에서는 `rgba(16, 21, 34, 0.72)` 와 `--home-dark-*` 글자색. 이벤트 삭제·종료, 이벤트 이름 수정, 파일 변경이 `runWork({ message, detail }, task)` 로 쓴다. 시작하는 즉시 클릭·키보드·스크롤을 모두 막고(`#root` 에 `inert`, 스크롤바는 숨기지 않음), 0.3초 안에 끝나면 아무것도 보이지 않는다. 0.3초가 지나면 0.2초 동안 서서히 보이고, 한 번 보이면 최소 0.6초 유지한다. 15초가 지나면 "응답이 평소보다 늦어지고 있어요. 조금만 기다려 주세요."를 덧붙인다. 성공 토스트·화면 이동은 오버레이가 걷힌 뒤에 한다.
 - 데이터 조회 대기: 내용이 들어올 자리에 `Skeleton`(`src/components/skeleton`)을 실제 요소와 같은 크기로 둔다. 감싸는 요소에 `role='status'`와 `aria-label`로 불러오는 중임을 알린다. 대시보드 카드 목록(`EventItemSkeleton`), 파일 변경 화면의 '현재 설정' 카드(`CurrentSettingsSkeleton`), 헤더 닉네임, 홈 시작 버튼이 이 방식이다. 버튼처럼 화면 폭마다 크기가 달라지는 요소는 크기 클래스를 그대로 두고 `skeleton-fill` 클래스로 칠한다.
 - 확인 모달에서 시작한 작업(이벤트 삭제, 파일 변경): 별도 오버레이 없이 모달의 확인 버튼이 스피너와 "삭제 중..." 같은 문구로 진행 상태를 보여준다.
 - 결과 알림: `sonner` 토스트, 상단 가운데, 기본 2초, `richColors` (`src/App.jsx`).
