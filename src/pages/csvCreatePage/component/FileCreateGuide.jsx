@@ -75,7 +75,7 @@ export default function FileCreateGuide() {
       ref={containerRef}
       className='csvCreate-guide'
       role='img'
-      aria-label='엑셀, CSV, TSV 파일을 업로드하고 조회 정보와 표시할 항목을 선택한 뒤 이벤트를 생성하는 과정을 보여줍니다.'
+      aria-label='엑셀 파일을 업로드하고 조회 정보와 표시할 항목을 선택한 뒤 이벤트를 생성하는 과정을 보여줍니다.'
     />
   )
 }

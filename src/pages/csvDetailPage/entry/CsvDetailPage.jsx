@@ -12,7 +12,13 @@ import CurrentSettingsSkeleton from '../component/CurrentSettingsSkeleton'
 import { fetchFileEventDetail } from '../apis/fetchFileEventDetail'
 import { replaceFileDataset } from '../apis/replaceFileDataset'
 import { parseCsvDataset } from '../../../utils/csvDatasetParser'
-import { convertExcelFile, isExcelFileName, sheetNotice } from '../../../utils/excelFile'
+import {
+  convertExcelFile,
+  isExcelFileName,
+  isUploadFileName,
+  sheetNotice,
+  UPLOAD_TYPE_ERROR,
+} from '../../../utils/excelFile'
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection'
 import { UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 
@@ -140,6 +146,9 @@ function CsvDatasetEditor({ eventId }) {
     setSubmitError((current) => (current?.needsRefresh ? current : null))
 
     try {
+      // 파일 선택 창에서 '모든 파일'을 골라 엑셀이 아닌 파일을 올릴 수 있으므로 여기서도 막는다.
+      if (!isUploadFileName(file.name)) throw new Error(UPLOAD_TYPE_ERROR)
+
       // 엑셀은 첫 번째 시트를 CSV 로 바꿔 검증하고, 서버에도 바꾼 CSV 를 보낸다. 이름은 원래 파일 이름을 둔다.
       let dataFile = file
       let fileNote = null

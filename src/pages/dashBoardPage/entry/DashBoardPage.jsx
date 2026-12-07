@@ -25,7 +25,7 @@ const CREATE_METHODS = [
     path: '/newcsv',
     icon: 'create-event-upload',
     title: '파일 업로드',
-    description: '엑셀 · CSV · TSV 파일로 시작',
+    description: '엑셀 파일로 시작',
   },
 ]
 

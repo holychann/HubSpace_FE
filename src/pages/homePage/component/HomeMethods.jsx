@@ -40,7 +40,7 @@ const METHODS = [
     Icon: FileIcon,
     steps: ['파일 올리기', '조회 항목 고르기', '조회 화면 완성'],
     animationLabel:
-      '엑셀·CSV 명단 파일을 올리고 조회 항목을 고르면, 신청자가 쓸 조회 화면이 만들어지는 과정을 보여줍니다.',
+      '엑셀 명단 파일을 올리고 조회 항목을 고르면, 신청자가 쓸 조회 화면이 만들어지는 과정을 보여줍니다.',
     desktop: {
       load: {
         light: () => import('../../../assets/animations/file-create-guide.json'),

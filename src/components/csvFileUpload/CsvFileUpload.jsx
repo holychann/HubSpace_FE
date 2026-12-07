@@ -45,7 +45,7 @@ export default function CsvFileUpload({
           )}
         </div>
 
-        {/*<div className='csvFileUpload__info'>엑셀, CSV, TSV만 업로드 가능합니다.</div>*/}
+        {/*<div className='csvFileUpload__info'>엑셀 파일만 업로드 가능합니다.</div>*/}
 
         {/* 상태가 바뀌어도 input 이 다시 만들어지지 않도록 label 과 input 은 하나만 둔다. */}
         <label htmlFor={inputId} className={uploadClassName}>
@@ -98,7 +98,7 @@ export default function CsvFileUpload({
                 )}
               </span>
               <span className='csvFileUpload__uploadCaption'>
-                {isReading ? '잠시만 기다려 주세요.' : '엑셀, CSV, TSV'}
+                {isReading ? '잠시만 기다려 주세요.' : '엑셀 파일(.xlsx, .xls)'}
               </span>
             </>
           )}

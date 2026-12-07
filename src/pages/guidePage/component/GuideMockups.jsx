@@ -115,7 +115,7 @@ export function FormNewEventMockup() {
         <div className='guide-choice guide-choice--file'>
           <img className='guide-choice__image guide-choice__image--file' src={fileIllustration} alt='' />
           <span className='guide-choice__name'>파일 업로드</span>
-          <span className='guide-choice__description'>엑셀 · CSV · TSV 파일로 시작</span>
+          <span className='guide-choice__description'>엑셀 파일로 시작</span>
         </div>
       </div>
     </div>

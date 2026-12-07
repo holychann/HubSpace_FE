@@ -5,10 +5,16 @@ const LOAD_ERROR = '엑셀 파일을 읽는 도구를 불러오지 못했습니�
 const READ_ERROR = '엑셀 파일을 읽을 수 없습니다. 파일이 손상되었을 수 있으니 엑셀에서 열어 다시 저장해 주세요.'
 
 const EXCEL_FILE_NAME = /\.(xlsx|xls)$/i
-const UPLOAD_FILE_NAME = /\.(xlsx|xls|csv|tsv)$/i
+// 올릴 수 있는 파일은 엑셀뿐이다. CSV·TSV 는 엑셀로 일원화하면서 막아 두었다.
+// 다시 받으려면 이 값과 UPLOAD_ACCEPT 에 csv, tsv 를 더한다. 읽는 흐름(구분자 판별, 파서)은 그대로 남아 있다.
+const UPLOAD_FILE_NAME = EXCEL_FILE_NAME
 
-// 업로드 칸의 accept 값. 엑셀을 가장 앞에 둔다.
-export const UPLOAD_ACCEPT = '.xlsx,.xls,.csv,.tsv'
+// 업로드 칸의 accept 값
+export const UPLOAD_ACCEPT = '.xlsx,.xls'
+
+// 올릴 수 없는 형식을 골랐을 때 알리는 문구. CSV·TSV 를 가진 운영진이 바로 바꿀 수 있게 방법을 함께 적는다.
+export const UPLOAD_TYPE_ERROR =
+  '엑셀 파일(.xlsx, .xls)만 첨부할 수 있습니다. CSV·TSV 파일은 엑셀에서 열어 Excel 통합 문서(.xlsx)로 저장해 주세요.'
 
 export const isExcelFileName = (name) => EXCEL_FILE_NAME.test(name)
 

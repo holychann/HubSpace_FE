@@ -11,9 +11,9 @@ test('엑셀 파일 이름은 .xlsx, .xls 로 끝난다 (대소문자 무시)', 
   assert.equal(isExcelFileName('명단.xlsm'), false)
 })
 
-test('올릴 수 있는 파일은 엑셀, CSV, TSV 다', () => {
-  for (const name of ['a.xlsx', 'a.xls', 'a.csv', 'a.TSV']) assert.equal(isUploadFileName(name), true)
-  for (const name of ['a.txt', 'a.numbers', 'xlsx']) assert.equal(isUploadFileName(name), false)
+test('올릴 수 있는 파일은 엑셀뿐이고 CSV, TSV 는 막는다', () => {
+  for (const name of ['a.xlsx', 'a.XLS']) assert.equal(isUploadFileName(name), true)
+  for (const name of ['a.csv', 'a.TSV', 'a.txt', 'a.numbers', 'xlsx']) assert.equal(isUploadFileName(name), false)
 })
 
 test('데이터가 있는 시트가 둘 이상일 때만 어느 시트를 읽었는지 알린다', () => {

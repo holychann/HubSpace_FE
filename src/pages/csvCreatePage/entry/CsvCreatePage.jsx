@@ -14,6 +14,7 @@ import {
   isExcelFileName,
   isUploadFileName,
   sheetNotice,
+  UPLOAD_TYPE_ERROR,
 } from '../../../utils/excelFile'
 
 const FileCreateGuide = lazy(() => import('../component/FileCreateGuide'))
@@ -130,7 +131,7 @@ export default function CsvCreatePage() {
   const validFields = selectedFields.filter((v) => v !== '선택')
 
   /* =========================
-     엑셀 / CSV / TSV 파싱 (헤더 + 상위 5행)
+     엑셀 파싱 (헤더 + 상위 5행)
      클릭 선택과 드롭이 함께 쓴다. 실패하면 기존 첨부 파일과 선택값을 그대로 둔다.
      엑셀은 첫 번째 시트를 CSV 로 바꾼 뒤 CSV 와 같은 흐름을 타고, 서버에도 바꾼 CSV 를 보낸다.
   ========================= */
@@ -138,7 +139,7 @@ export default function CsvCreatePage() {
     if (isSubmitting) return
 
     if (!isUploadFileName(file.name)) {
-      toast.error('엑셀, CSV, TSV 파일만 첨부할 수 있습니다.')
+      toast.error(UPLOAD_TYPE_ERROR)
       return
     }
 
@@ -219,7 +220,7 @@ export default function CsvCreatePage() {
     }
 
     if (items?.[0]?.webkitGetAsEntry?.()?.isDirectory) {
-      toast.error('폴더는 첨부할 수 없습니다. 엑셀, CSV, TSV 파일을 놓아주세요.')
+      toast.error('폴더는 첨부할 수 없습니다. 엑셀 파일을 놓아주세요.')
       return
     }
 
