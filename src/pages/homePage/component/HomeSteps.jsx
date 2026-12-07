@@ -3,14 +3,11 @@ import UploadIcon from '../../../assets/home/home-upload.svg?react'
 import ListChecksIcon from '../../../assets/home/home-list-checks.svg?react'
 import LinkIcon from '../../../assets/home/home-link.svg?react'
 
+// 단계마다 번호, 아이콘, 이름만 둔다. 자세한 설명은 바로 아래 '두 가지 방법' 구간이 맡는다.
 const STEPS = [
-  { title: '명단 준비', description: '파일을 올리거나 Google Form을 만들어요', Icon: UploadIcon },
-  {
-    title: '조회 항목 선택',
-    description: '이름, 학번처럼 확인에 쓸 항목을 골라요',
-    Icon: ListChecksIcon,
-  },
-  { title: '링크 공유', description: '신청자가 링크에서 결과를 확인해요', Icon: LinkIcon },
+  { title: '명단 준비', Icon: UploadIcon },
+  { title: '조회 항목 선택', Icon: ListChecksIcon },
+  { title: '링크 공유', Icon: LinkIcon },
 ]
 
 // 구간이 처음 보일 때 한 번만: 번호를 잇는 선이 그려지고, 선이 닿는 순서대로 단계가 나타난다.
@@ -65,7 +62,6 @@ export default function HomeSteps() {
                   단계 {index + 1}
                 </span>
                 <h3 className='home-step__title'>{step.title}</h3>
-                <p className='home-step__description'>{step.description}</p>
               </div>
             </li>
           ))}
