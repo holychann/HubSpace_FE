@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Icon } from '../../../components/icon/Icon'
 import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
+import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { apiDeletePrivate } from '../../../utils/ApiUtil'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 import { formatDuration, formatEndDate } from '../utils/closedEventDate'
@@ -13,7 +14,6 @@ const EMPTY_VALUE = '-'
 export default function ClosedEventRow({ event, onDeleted }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
   // 확인 버튼을 연속으로 눌러도 삭제 요청은 한 번만 보낸다.
   const isDeletingRef = useRef(false)
   const actionsRef = useRef(null)
@@ -47,21 +47,22 @@ export default function ClosedEventRow({ event, onDeleted }) {
     setIsDeleteConfirmOpen(true)
   }
 
-  // 실패하면 모달을 닫아, 다시 시도할 때 확인을 새로 받게 한다.
+  // 확인하면 모달을 닫고 진행은 화면 전체 작업 오버레이가 보여준다. 실패하면 다시 시도할 때 확인을 새로 받는다.
   const finishDeleteWithError = (message) => {
     toast.error(message, { duration: 2000 })
     isDeletingRef.current = false
-    setIsDeleting(false)
-    setIsDeleteConfirmOpen(false)
   }
 
   const handleDelete = async () => {
     if (isDeletingRef.current) return
+    isDeletingRef.current = true
+    setIsDeleteConfirmOpen(false)
 
     try {
-      isDeletingRef.current = true
-      setIsDeleting(true)
-      const res = await apiDeletePrivate(`/v1/events/${event.id}`)
+      const res = await runWork(
+        { message: '이벤트를 삭제하고 있어요', detail: event.eventTitle },
+        () => apiDeletePrivate(`/v1/events/${event.id}`),
+      )
       const isSuccess = res?.isSuccess ?? res?.success ?? false
 
       if (!isSuccess) {
@@ -70,7 +71,6 @@ export default function ClosedEventRow({ event, onDeleted }) {
       }
 
       toast.success('이벤트가 삭제되었습니다!', { duration: 1000 })
-      setIsDeleteConfirmOpen(false)
       onDeleted(event.id)
     } catch (err) {
       console.error('이벤트 삭제 실패:', err)
@@ -122,7 +122,6 @@ export default function ClosedEventRow({ event, onDeleted }) {
             aria-haspopup='menu'
             aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen((open) => !open)}
-            disabled={isDeleting}
           >
             <Icon name='button-more' width={3} aria-hidden='true' />
           </button>
@@ -150,8 +149,6 @@ export default function ClosedEventRow({ event, onDeleted }) {
           confirmText='삭제'
           onConfirm={handleDelete}
           onClose={() => setIsDeleteConfirmOpen(false)}
-          isProcessing={isDeleting}
-          processingText='삭제 중...'
           variant='danger'
         />
       </td>
