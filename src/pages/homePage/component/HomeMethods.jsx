@@ -7,6 +7,7 @@ import MethodTabs from './MethodTabs'
 // 첫 번째 방식이 기본 선택이다. description 은 모바일에서 줄을 바꿀 자리마다 나눠 둔다.
 // boundaries 는 단계가 바뀌는 프레임, lastFrame 은 영상의 마지막 프레임(JSON 의 op - 1)이다.
 // 영상을 프레임별로 확인해 정했으므로 영상을 바꾸면 함께 고친다.
+// load 는 테마별 영상이다. 다크 영상은 라이트를 복제해 색만 바꾼 Jitter 파일에서 뽑아 프레임 구성이 같다.
 const METHODS = [
   {
     type: 'form',
@@ -16,12 +17,18 @@ const METHODS = [
     steps: ['질문 적기', '이벤트 생성', '신청 폼 완성'],
     animationLabel: '받을 질문을 적고 이벤트를 만들면, Google Form 신청서가 자동으로 만들어지는 과정을 보여줍니다.',
     desktop: {
-      load: () => import('../../../assets/animations/form-create-guide.json'),
+      load: {
+        light: () => import('../../../assets/animations/form-create-guide.json'),
+        dark: () => import('../../../assets/animations/form-create-guide-dark.json'),
+      },
       boundaries: [240, 330],
       lastFrame: 479,
     },
     mobile: {
-      load: () => import('../../../assets/animations/form-create-guide-mobile.json'),
+      load: {
+        light: () => import('../../../assets/animations/form-create-guide-mobile.json'),
+        dark: () => import('../../../assets/animations/form-create-guide-mobile-dark.json'),
+      },
       boundaries: [270, 330],
       lastFrame: 539,
     },
@@ -35,12 +42,18 @@ const METHODS = [
     animationLabel:
       'CSV 명단 파일을 올리고 조회 항목을 고르면, 신청자가 쓸 조회 화면이 만들어지는 과정을 보여줍니다.',
     desktop: {
-      load: () => import('../../../assets/animations/file-create-guide.json'),
+      load: {
+        light: () => import('../../../assets/animations/file-create-guide.json'),
+        dark: () => import('../../../assets/animations/file-create-guide-dark.json'),
+      },
       boundaries: [200, 490],
       lastFrame: 779,
     },
     mobile: {
-      load: () => import('../../../assets/animations/file-create-guide-mobile.json'),
+      load: {
+        light: () => import('../../../assets/animations/file-create-guide-mobile.json'),
+        dark: () => import('../../../assets/animations/file-create-guide-mobile-dark.json'),
+      },
       boundaries: [200, 490],
       lastFrame: 779,
     },
@@ -55,7 +68,7 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 // 동작 줄이기 설정이면 마지막 장면에 멈춰 둔다.
 const START_RATIO = 0.35
 
-export default function HomeMethods() {
+export default function HomeMethods({ theme = 'light' }) {
   const sectionRef = useRef(null)
   const animationRef = useRef(null)
   const playerRef = useRef(null)
@@ -131,7 +144,7 @@ export default function HomeMethods() {
     const loadAnimation = async () => {
       const [{ default: lottie }, { default: animationData }] = await Promise.all([
         import('lottie-web/build/player/lottie_svg'),
-        clip.load(),
+        clip.load[theme === 'dark' ? 'dark' : 'light'](),
       ])
       if (cancelled) return
 
@@ -165,7 +178,7 @@ export default function HomeMethods() {
       animation?.destroy()
       playerRef.current = null
     }
-  }, [isVisible, activeIndex, isMobile])
+  }, [isVisible, activeIndex, isMobile, theme])
 
   const selectMethod = (index) => {
     if (index === activeIndex) return

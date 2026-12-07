@@ -239,7 +239,7 @@
   color: var(--home-dark-text);
 }
 
-/* 만드는 과정 안내 영상(lottie)은 라이트 그림 그대로 두고 틀만 어둡게 한다. */
+/* 만드는 과정 안내 영상(lottie)은 FileCreateGuide 가 다크용 그림을 불러오고, 여기서는 틀을 어둡게 한다. */
 [data-theme='dark'] .csvCreate-preview {
   border-color: var(--home-dark-border-soft);
   background-color: var(--home-dark-section);

@@ -112,7 +112,7 @@ export default function HomePage() {
 
         <HomeSteps />
 
-        <HomeMethods />
+        <HomeMethods theme={theme} />
 
         <section className='home-closing' aria-labelledby='home-closing-title'>
           <div className='home-container'>
