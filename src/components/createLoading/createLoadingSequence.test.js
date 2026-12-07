@@ -1,7 +1,12 @@
 // node --test 로 실행한다.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CREATE_LOADING_SEGMENTS_MS, getNextSegment, toFrameSegment } from './createLoadingSequence.js'
+import {
+  CREATE_LOADING_FINISH_DEADLINE_MS,
+  CREATE_LOADING_SEGMENTS_MS,
+  getNextSegment,
+  toFrameSegment,
+} from './createLoadingSequence.js'
 
 test('시작 구간이 끝났을 때 아직 응답이 없으면 반복 구간으로 간다', () => {
   assert.equal(getNextSegment('intro', false), 'loop')
@@ -28,4 +33,10 @@ test('60fps 파일의 구간 프레임', () => {
 
 test('프레임 수는 파일의 fr 을 따른다', () => {
   assert.deepEqual(toFrameSegment(CREATE_LOADING_SEGMENTS_MS.loop, 30), [30, 66])
+})
+
+test('완성 뒤 마감 시간은 가장 긴 정상 재생(반복 한 번 + 완성 구간)보다 길다', () => {
+  const length = ([start, end]) => end - start
+  const longestAfterCreated = length(CREATE_LOADING_SEGMENTS_MS.loop) + length(CREATE_LOADING_SEGMENTS_MS.outro)
+  assert.ok(CREATE_LOADING_FINISH_DEADLINE_MS > longestAfterCreated)
 })
