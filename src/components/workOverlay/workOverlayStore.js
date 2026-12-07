@@ -2,15 +2,13 @@
 // sonner 의 toast() 처럼 어디서나 runWork 로 부르고, App 에 한 번 둔 <WorkOverlay /> 가 이 상태를 그린다.
 // 부르는 컴포넌트(삭제되는 카드, 떠나는 페이지)가 사라져도 최소 표시 시간을 지킬 수 있게 컴포넌트 밖에 둔다.
 
-// 이보다 빨리 끝나는 작업은 막기만 하고 화면에는 아무것도 보이지 않는다(번쩍임 방지).
-export const SHOW_DELAY_MS = 300
-// 한 번 보였으면 이만큼은 유지해 깜빡이듯 사라지지 않게 한다.
+// 시작하자마자 보이고, 금방 끝나도 이만큼은 유지해 깜빡이듯 사라지지 않게 한다.
 export const MIN_VISIBLE_MS = 600
 // API 에 응답 시간 제한이 없으므로, 이만큼 지나면 늦어지고 있다고 덧붙인다.
 export const SLOW_NOTICE_MS = 15000
 export const SLOW_NOTICE = '응답이 평소보다 늦어지고 있어요. 조금만 기다려 주세요.'
 
-const IDLE_STATE = Object.freeze({ active: false, visible: false, slow: false, message: '', detail: null })
+const IDLE_STATE = Object.freeze({ active: false, slow: false, message: '', detail: null })
 
 /**
  * @param {{ setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout, now?: () => number }} [deps]
@@ -42,22 +40,15 @@ export const createWorkOverlayStore = ({
     // 오버레이가 화면을 막고 있으므로 겹쳐 부르는 일은 없어야 한다. 생기면 상태가 꼬이지 않게 거절한다.
     if (state.active) throw new Error('이미 처리 중인 작업이 있습니다.')
 
-    let shownAt = null
-    setState({ active: true, visible: false, slow: false, message, detail })
-    const showTimer = setTimer(() => {
-      shownAt = now()
-      setState({ visible: true })
-    }, SHOW_DELAY_MS)
+    const startedAt = now()
+    setState({ active: true, slow: false, message, detail })
     const slowTimer = setTimer(() => setState({ slow: true }), SLOW_NOTICE_MS)
 
     try {
       return await task()
     } finally {
-      clearTimer(showTimer)
-      if (shownAt !== null) {
-        const remaining = MIN_VISIBLE_MS - (now() - shownAt)
-        if (remaining > 0) await wait(remaining)
-      }
+      const remaining = MIN_VISIBLE_MS - (now() - startedAt)
+      if (remaining > 0) await wait(remaining)
       clearTimer(slowTimer)
       setState(IDLE_STATE)
     }

@@ -1,5 +1,13 @@
-/* 화면 전체 작업 오버레이. 규격은 DESIGN_GUIDE 5.6 '화면 전체 작업'이다.
-   보이기 전(0.3초)에도 클릭은 막아야 하므로 투명도만 0 으로 두고 요소는 그대로 덮는다. */
+/* 화면 전체 작업 오버레이. 규격은 DESIGN_GUIDE 5.6 '화면 전체 작업'이다. */
+@keyframes workOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .workOverlay {
   position: fixed;
   inset: 0;
@@ -15,13 +23,8 @@
   color: var(--color-text);
   text-align: center;
   cursor: progress;
-  opacity: 0;
   outline: none;
-}
-
-.workOverlay[data-visible='true'] {
-  opacity: 1;
-  transition: opacity 0.2s ease;
+  animation: workOverlayIn 0.2s ease;
 }
 
 /* LoadingSpinner 의 기본 바깥 여백(100px auto)을 덮어쓴다. */
@@ -68,7 +71,7 @@ body:has(.adminLayout[data-theme='dark']) .workOverlay__slow {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workOverlay[data-visible='true'] {
-    transition: none;
+  .workOverlay {
+    animation: none;
   }
 }

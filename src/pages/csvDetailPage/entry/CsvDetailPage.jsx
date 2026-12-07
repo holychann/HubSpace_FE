@@ -404,7 +404,7 @@ function CsvDatasetEditor({ eventId }) {
               </button>
               <EventButton
                 variant='navy'
-                text={isSubmitting ? '변경 중...' : '파일 변경'}
+                text='파일 변경'
                 onClick={handleSubmitClick}
                 disabled={!canSubmit}
               />

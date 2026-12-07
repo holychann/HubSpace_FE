@@ -5,13 +5,12 @@ import {
   createWorkOverlayStore,
   MIN_VISIBLE_MS,
   runWork,
-  SHOW_DELAY_MS,
   SLOW_NOTICE,
   SLOW_NOTICE_MS,
   workOverlay,
 } from './workOverlayStore.js'
 
-const START = { active: false, visible: false, slow: false, message: '', detail: null }
+const START = { active: false, slow: false, message: '', detail: null }
 const OPTIONS = { message: '이벤트를 삭제하고 있어요', detail: '간식행사' }
 
 // 대기 중인 Promise 콜백이 모두 실행될 때까지 기다린다.
@@ -76,38 +75,31 @@ const track = (promise) => {
   return result
 }
 
-test('0.3초 안에 끝나면 막기만 하고 보이지 않는다', async () => {
-  const { clock, store, seen } = setup()
-  const run = track(store.run(OPTIONS, settleAfter(clock, 200, { value: 'ok' })))
+test('시작하자마자 보인다', () => {
+  const { clock, store } = setup()
+  track(store.run(OPTIONS, settleAfter(clock, 1000, { value: 'ok' })))
 
   assert.deepEqual(store.getState(), { ...START, active: true, ...OPTIONS })
-
-  await clock.advanceTo(200)
-  assert.equal(run.settled, true)
-  assert.equal(run.value, 'ok')
-  assert.deepEqual(store.getState(), START)
-  assert.ok(seen.every((state) => !state.visible))
 })
 
-test('0.3초가 지나면 보이고, 보인 뒤 최소 0.6초 유지한다', async () => {
+test('금방 끝나도 0.6초까지는 유지하고 결과를 돌려준다', async () => {
   const { clock, store } = setup()
-  const run = track(store.run(OPTIONS, settleAfter(clock, 400, { value: 'ok' })))
+  const run = track(store.run(OPTIONS, settleAfter(clock, 200, { value: 'ok' })))
 
-  await clock.advanceTo(299)
-  assert.equal(store.getState().visible, false)
-  await clock.advanceTo(300)
-  assert.equal(store.getState().visible, true)
-
-  await clock.advanceTo(899)
+  await clock.advanceTo(200)
   assert.equal(store.getState().active, true)
   assert.equal(run.settled, false)
 
-  await clock.advanceTo(900)
-  assert.equal(store.getState().active, false)
+  await clock.advanceTo(599)
+  assert.equal(store.getState().active, true)
+  assert.equal(run.settled, false)
+
+  await clock.advanceTo(600)
+  assert.deepEqual(store.getState(), START)
   assert.equal(run.value, 'ok')
 })
 
-test('보인 지 0.6초가 넘은 작업은 끝나는 즉시 걷힌다', async () => {
+test('0.6초가 넘게 걸리면 끝나는 즉시 걷힌다', async () => {
   const { clock, store } = setup()
   const run = track(store.run({ message: '이벤트를 종료하고 있어요' }, settleAfter(clock, 2000, { value: 'ok' })))
 
@@ -121,29 +113,31 @@ test('보인 지 0.6초가 넘은 작업은 끝나는 즉시 걷힌다', async (
   assert.deepEqual(store.getState(), START)
 })
 
-test('늦게 실패해도 최소 시간 뒤 걷히고 오류를 그대로 던진다', async () => {
+test('금방 실패해도 0.6초까지 유지하고 오류를 그대로 던진다', async () => {
   const { clock, store } = setup()
-  const error = new Error('이벤트 삭제에 실패했습니다.')
-  const run = track(store.run(OPTIONS, settleAfter(clock, 500, { error })))
+  const error = new Error('로컬 미리보기 모드에서는 서버 데이터를 생성하거나 삭제할 수 없습니다.')
+  const run = track(store.run(OPTIONS, settleAfter(clock, 50, { error })))
 
-  await clock.advanceTo(899)
+  await clock.advanceTo(599)
   assert.equal(store.getState().active, true)
   assert.equal(run.settled, false)
 
-  await clock.advanceTo(900)
+  await clock.advanceTo(600)
   assert.deepEqual(store.getState(), START)
   assert.equal(run.error, error)
 })
 
-test('빠르게 실패하면 보이지 않고 오류를 그대로 던진다', async () => {
-  const { clock, store, seen } = setup()
-  const error = new Error('로컬 미리보기 모드에서는 서버 데이터를 생성하거나 삭제할 수 없습니다.')
-  const run = track(store.run(OPTIONS, settleAfter(clock, 50, { error })))
+test('늦게 실패하면 끝나는 즉시 걷히고 오류를 그대로 던진다', async () => {
+  const { clock, store } = setup()
+  const error = new Error('이벤트 삭제에 실패했습니다.')
+  const run = track(store.run(OPTIONS, settleAfter(clock, 1000, { error })))
 
-  await clock.advanceTo(50)
-  assert.equal(run.error, error)
+  await clock.advanceTo(999)
+  assert.equal(store.getState().active, true)
+
+  await clock.advanceTo(1000)
   assert.deepEqual(store.getState(), START)
-  assert.ok(seen.every((state) => !state.visible))
+  assert.equal(run.error, error)
 })
 
 test('15초가 지나면 늦어짐을 알리고, 끝나면 되돌린다', async () => {
@@ -179,7 +173,6 @@ test('작업 중에 또 부르면 거절한다', async () => {
 })
 
 test('기본 저장소와 runWork 를 내보낸다', () => {
-  assert.equal(SHOW_DELAY_MS, 300)
   assert.equal(MIN_VISIBLE_MS, 600)
   assert.equal(SLOW_NOTICE_MS, 15000)
   assert.equal(SLOW_NOTICE, '응답이 평소보다 늦어지고 있어요. 조금만 기다려 주세요.')

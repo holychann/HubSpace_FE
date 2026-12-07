@@ -21,9 +21,9 @@ const BLOCKED_KEYS = new Set([
 const preventDefault = (e) => e.preventDefault()
 
 // runWork 로 시작한 작업이 끝날 때까지 화면 전체를 막는다. App 에 한 번만 둔다.
-// 막기는 작업을 시작하는 즉시 하고, 화면은 0.3초가 지나야 보인다(시간 규칙은 workOverlayStore).
+// 작업을 시작하는 즉시 막고 보인다. 최소 표시 시간은 workOverlayStore 가 지킨다.
 export default function WorkOverlay() {
-  const { active, visible, slow, message, detail } = useSyncExternalStore(
+  const { active, slow, message, detail } = useSyncExternalStore(
     workOverlay.subscribe,
     workOverlay.getState,
   )
@@ -66,7 +66,6 @@ export default function WorkOverlay() {
     <div
       ref={overlayRef}
       className='workOverlay'
-      data-visible={visible ? 'true' : 'false'}
       role='status'
       aria-live='polite'
       aria-busy='true'
