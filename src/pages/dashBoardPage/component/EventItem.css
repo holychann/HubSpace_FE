@@ -89,6 +89,8 @@
 }
 
 .eventItem-apply {
+  /* 방금 만든 카드의 안내 말풍선이 이 상자를 기준으로 뜬다. */
+  position: relative;
   background-color: var(--color-box-apply);
   color: var(--color-action-apply);
 }
@@ -186,6 +188,91 @@
   cursor: default;
 }
 
+/* 방금 만든 FORM 카드 (Figma '14 · 폼 생성 직후 안내').
+   테두리를 폼 색 2px로 보이게 하되 카드 크기가 바뀌지 않도록, 안쪽 1px는 그림자로 그린다. */
+.eventItem--created {
+  border-color: var(--color-action-apply);
+  box-shadow:
+    inset 0 0 0 1px var(--color-action-apply),
+    0 6px 20px rgba(57, 74, 138, 0.04),
+    0 0 18px rgb(126 34 206 / 0.3);
+}
+
+/* 폼 링크 상자 아래에 떠서 다음 카드를 조금 가린다. 더보기 메뉴(z-index 30)보다는 아래에 둔다. */
+.eventItem-createdTip {
+  --created-tip-bg: var(--color-action-apply);
+  --created-tip-text: var(--color-white);
+
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(420px, 100%);
+  padding: 16px 18px;
+  border-radius: 12px;
+  background-color: var(--created-tip-bg);
+  color: var(--created-tip-text);
+  box-shadow:
+    0 12px 28px rgb(5 0 99 / 0.2),
+    0 2px 6px rgb(5 0 99 / 0.08);
+  box-sizing: border-box;
+}
+
+/* 폼 링크 라벨을 가리키는 꼬리. 말풍선과 1px 겹쳐 이음매가 보이지 않게 한다. */
+.eventItem-createdTip::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 24px;
+  border-right: 8px solid transparent;
+  border-bottom: 9px solid var(--created-tip-bg);
+  border-left: 8px solid transparent;
+}
+
+.eventItem-createdTip__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.eventItem-createdTip__title {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.eventItem-createdTip__description {
+  font-size: 13px;
+  font-weight: var(--font-regular);
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+/* 줄이 나뉠 때 이 구절은 한 덩어리로 다음 줄에 내려가게 한다. */
+.eventItem-createdTip__keep {
+  white-space: nowrap;
+}
+
+/* 글자만 보이되 누르는 영역은 넓힌다. */
+.eventItem-createdTip__confirm {
+  flex-shrink: 0;
+  margin: -8px;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  color: inherit;
+}
+
+.eventItem-createdTip__confirm:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
 @media (max-width: 960px) {
   .eventItem-links {
     flex-direction: column;
@@ -221,6 +308,16 @@
 
   .eventItem-actions {
     flex-shrink: 0;
+  }
+
+  .eventItem-createdTip {
+    top: calc(100% + 10px);
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .eventItem-createdTip::before {
+    left: 20px;
   }
 }
 
@@ -304,6 +401,24 @@
 
 [data-theme='dark'] .eventItem-link__copy path {
   stroke: currentColor;
+}
+
+/* 방금 만든 FORM 카드와 안내 말풍선 */
+[data-theme='dark'] .eventItem--created {
+  border-color: var(--home-dark-card-apply-link);
+  box-shadow:
+    inset 0 0 0 1px var(--home-dark-card-apply-link),
+    0 6px 20px var(--home-dark-shadow),
+    0 0 18px rgb(205 185 255 / 0.3);
+}
+
+[data-theme='dark'] .eventItem-createdTip {
+  --created-tip-bg: var(--home-dark-card-apply-link);
+  --created-tip-text: var(--home-dark-surface);
+
+  box-shadow:
+    0 12px 28px rgb(0 0 0 / 0.55),
+    0 2px 6px rgb(0 0 0 / 0.3);
 }
 
 /* 더보기 메뉴 */

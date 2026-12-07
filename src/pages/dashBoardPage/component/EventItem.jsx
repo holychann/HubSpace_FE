@@ -9,7 +9,15 @@ import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 import EventQrModal from './EventQrModal'
 
-export default function EventItem({ event, onEditTitle, onDeleted, onClosed }) {
+export default function EventItem({
+  event,
+  onEditTitle,
+  onDeleted,
+  onClosed,
+  // 방금 만든 FORM 카드일 때만 조회 항목 이름 배열이 온다. 그 밖에는 null.
+  createdSearchColumns = null,
+  onDismissCreated,
+}) {
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
@@ -24,6 +32,7 @@ export default function EventItem({ event, onEditTitle, onDeleted, onClosed }) {
   const navigate = useNavigate()
   const canEditDataset = event.eventType === 'FILE' && event.isActive === true
   const fileNameLabel = toFileNameLabel(event.fileName)
+  const isJustCreated = event.eventType === 'FORM' && Array.isArray(createdSearchColumns)
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -145,7 +154,7 @@ export default function EventItem({ event, onEditTitle, onDeleted, onClosed }) {
   }
 
   return (
-    <div className='eventItem'>
+    <div className={`eventItem ${isJustCreated ? 'eventItem--created' : ''}`}>
       <div className='eventItem-header'>
         <div className='eventItem-header__header'>
           <div className='eventItem-title'>
@@ -260,6 +269,24 @@ export default function EventItem({ event, onEditTitle, onDeleted, onClosed }) {
               className='eventItem-link__copy'
               onClick={() => handleCopyUrl(event.formUrl)}
             />
+            {isJustCreated && (
+              <div className='eventItem-createdTip' role='status'>
+                <div className='eventItem-createdTip__copy'>
+                  <div className='eventItem-createdTip__title'>신청서는 자유롭게 고쳐도 돼요</div>
+                  <div className='eventItem-createdTip__description'>
+                    {createdSearchColumns.map((column) => `‘${column}’`).join(', ')} 질문의{' '}
+                    <span className='eventItem-createdTip__keep'>이름만 그대로 두세요.</span>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  className='eventItem-createdTip__confirm'
+                  onClick={onDismissCreated}
+                >
+                  확인
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

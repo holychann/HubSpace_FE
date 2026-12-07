@@ -1,6 +1,6 @@
 import './DashBoardPage.css'
 import EventItem from '../component/EventItem'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import EventCreateModal from '../component/EventCreateModal'
 import EventTitleEditModal from '../component/EventTitleEditModal'
 import EventButton from '../../../components/eventButton/EventButton'
@@ -8,7 +8,7 @@ import { useFetchEvents } from '../apis/fetchEvents'
 import EventItemSkeleton from '../component/EventItemSkeleton'
 import Skeleton from '../../../components/skeleton/Skeleton'
 import { Icon } from '../../../components/icon/Icon'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 const SKELETON_COUNT = 2
 
@@ -31,12 +31,22 @@ const CREATE_METHODS = [
 
 export default function DashBoardPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [isModalOpen, setIsModalOpen] = useState(false)
+  // 폼을 만들고 넘어온 직후에만 그 카드를 강조한다. { id, searchColumns }
+  const [createdForm, setCreatedForm] = useState(() => location.state?.createdForm ?? null)
   const createButtonRef = useRef(null)
   const closeCreateModal = useCallback(() => setIsModalOpen(false), [])
   const [editingEvent, setEditingEvent] = useState(null)
   const { events, count, loading, error, updateEventTitleLocally, removeEventLocally } =
     useFetchEvents()
+
+  // 새로고침하거나 뒤로 돌아왔을 때 안내가 다시 뜨지 않도록, 넘겨받은 값은 주소 기록에서 바로 지운다.
+  useEffect(() => {
+    if (location.state?.createdForm) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location, navigate])
 
   return (
     <div className='dashBoard'>
@@ -103,6 +113,10 @@ export default function DashBoardPage() {
               onEditTitle={setEditingEvent}
               onDeleted={removeEventLocally}
               onClosed={removeEventLocally}
+              createdSearchColumns={
+                String(event.id) === createdForm?.id ? createdForm.searchColumns : null
+              }
+              onDismissCreated={() => setCreatedForm(null)}
             />
           ))}
       </div>

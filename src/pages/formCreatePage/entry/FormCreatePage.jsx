@@ -103,9 +103,18 @@ export default function FormCreatePage() {
         eventTitle: trimmedTitle,
         searchColumns: validFields,
       })
+      const createdEventId = response?.data?.eventId
 
-      toast.success('이벤트 폼이 생성되었습니다!')
-      navigate('/dashboard')
+      // 대시보드가 방금 만든 카드를 강조하고 안내 말풍선을 띄운다. 그 안내가 완료 토스트를 대신한다.
+      if (createdEventId == null) {
+        toast.success('이벤트 폼이 생성되었습니다!')
+        navigate('/dashboard')
+        return
+      }
+
+      navigate('/dashboard', {
+        state: { createdForm: { id: String(createdEventId), searchColumns: validFields } },
+      })
     } catch (err) {
       if (err?.errorCode === GOOGLE_PERMISSION_REQUIRED_CODE) {
         setIsPermissionModalOpen(true)
