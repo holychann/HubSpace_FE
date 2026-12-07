@@ -13,7 +13,7 @@ export function fitChatViewport(available, rest) {
 // 화면을 고정할 때 구간이 첫 화면 아래쪽에 겹쳐 올라가는 높이. 겹친 만큼 구간 내용 위 빈 곳에 첫 화면의 궤도 그림이 보인다.
 // 궤도 그림과 구간 내용 사이에 HERO_PEEK_GAP 을 남기고, 화면이 높아도 HERO_PEEK_MAX 까지만 겹친다.
 const HERO_PEEK_MAX = 160
-const HERO_PEEK_GAP = 48
+const HERO_PEEK_GAP = 80
 
 // stage: 헤더를 뺀 화면 높이, content: 구간 내용(문구와 채팅 창)의 높이
 export function fitHeroPeek(stage, content) {

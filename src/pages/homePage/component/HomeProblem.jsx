@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useEnteredOnce } from '../utils/enteredOnce'
 import { fitChatViewport, fitHeroPeek } from './chatViewport'
 
-// 운영진에게 온 문의 (예시) 12건. 대화마다 안 읽은 메시지는 1~2개다.
+// 운영진에게 온 문의 (예시) 14건. 대화마다 안 읽은 메시지는 1~2개다.
 // 고정된 스크롤 거리(--pin-distance) 동안 목록 끝까지 넘어가므로, 목록 길이를 바꾸면 그 거리도 함께 바꿔야 넘어가는 속도가 그대로다.
 const CHATS = [
   { name: '김*진', preview: '저 신청 됐는지 확인해주실 수 있나요?', unread: 2 },
@@ -17,6 +17,8 @@ const CHATS = [
   { name: '서*율', preview: '친구랑 같이 신청했는데 둘 다 됐나요?', unread: 2 },
   { name: '신*영', preview: '제출하고 화면을 바로 닫았는데 들어갔을까요?', unread: 1 },
   { name: '배*준', preview: '신청 확인 부탁드려요!', unread: 2 },
+  { name: '문*혁', preview: '구글 폼 제출했는데 접수됐을까요?', unread: 1 },
+  { name: '황*지', preview: '신청자 명단은 언제 올라오나요?', unread: 2 },
 ]
 // 아바타 색 이름. 실제 색은 라이트·다크 테마별로 HomePage.css 에 있다.
 const AVATAR_TONES = ['sky', 'mint', 'lavender', 'pink']
