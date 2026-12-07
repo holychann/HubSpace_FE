@@ -109,8 +109,8 @@ export function FormNewEventMockup() {
       <div className='guide-choices'>
         <div className='guide-choice guide-choice--form'>
           <img className='guide-choice__image guide-choice__image--form' src={formIllustration} alt='' />
-          <span className='guide-choice__name'>Google Form</span>
-          <span className='guide-choice__description'>구글폼 연동하여 생성</span>
+          <span className='guide-choice__name'>신청서 새로 만들기</span>
+          <span className='guide-choice__description'>Google Form으로 신청 받기</span>
         </div>
         <div className='guide-choice guide-choice--file'>
           <img className='guide-choice__image guide-choice__image--file' src={fileIllustration} alt='' />
@@ -127,10 +127,10 @@ export function FormFieldsMockup() {
     <>
       <EventNameCard value='컴공 미리배움터 신청' />
       <div className='guide-card'>
-        <p className='guide-card__title'>폼 생성 필드</p>
+        <p className='guide-card__title'>신청자에게 받을 정보</p>
         <p className='guide-card__required'>2개 이상 입력 필수</p>
         <div className='guide-notice'>
-          <p>신청자가 조회 시 입력할 정보 필드를 설정하세요.</p>
+          <p>여기 적은 항목이 신청서의 필수 질문이 돼요.</p>
           <p className='guide-notice__warning'>생성 후 항목명을 유지해주세요.</p>
         </div>
         <div className='guide-fields'>
@@ -147,7 +147,7 @@ export function FormCreateMockup() {
   return (
     <>
       <div className='guide-card'>
-        <p className='guide-card__title'>폼 생성 필드</p>
+        <p className='guide-card__title'>신청자에게 받을 정보</p>
         <Field label='정보 1' value='이름' />
         <Field label='정보 2' value='생년월일(8자리)' />
       </div>

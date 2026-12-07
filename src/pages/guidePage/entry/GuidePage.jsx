@@ -31,7 +31,7 @@ const METHODS = [
     steps: [
       {
         title: '새 이벤트를 만드세요',
-        body: '대시보드의 ‘새 이벤트’에서 Google Form을 선택하세요.',
+        body: '대시보드의 ‘새 이벤트’에서 ‘신청서 새로 만들기’를 선택하세요.',
         note: 'HubSpace에서 새 Google Form을 만들어요.',
         Mockup: FormNewEventMockup,
       },

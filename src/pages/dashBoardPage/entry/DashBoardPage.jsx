@@ -17,8 +17,8 @@ const CREATE_METHODS = [
     type: 'form',
     path: '/newform',
     icon: 'create-event-link',
-    title: 'Google Forms 생성',
-    description: '구글폼 응답으로 시작',
+    title: '신청서 새로 만들기',
+    description: 'Google Form으로 신청 받기',
   },
   {
     type: 'file',

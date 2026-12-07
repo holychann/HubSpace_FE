@@ -10,11 +10,14 @@
   color: var(--color-text);
 }
 
+/* 제목 바로 아래에 붙는 도움말. 제목과는 6px, 입력칸과는 12px 떨어지도록 위쪽 간격만 줄인다. */
 .eventInput-info {
-  font-size: 12px;
-  font-weight: var(--font-light);
+  margin-top: -6px;
+  font-size: 13px;
+  font-weight: var(--font-regular);
+  line-height: 1.55;
+  word-break: keep-all;
   color: var(--color-text-additional);
-  padding-bottom: 8px;
 }
 
 .eventInput-input {

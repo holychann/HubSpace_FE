@@ -19,7 +19,7 @@ const FormCreateGuide = lazy(() => import('../component/FormCreateGuide'))
 
 const FORM_NOTICES = [
   {
-    title: '폼 생성 후에도 조회 항목의 이름을 유지해주세요',
+    title: '신청서를 만든 뒤에도 이 질문들의 이름은 그대로 두세요',
     description: '자동 생성된 조회 항목의 이름을 폼에서 바꾸면 정상적으로 조회되지 않을 수 있습니다.',
   },
   {
@@ -90,14 +90,16 @@ export default function FormCreatePage() {
     if (isSubmitting) return
 
     if (!isValid) {
-      toast.error('이벤트 관리명과 필드를 2개 이상, 중복 없이 입력해주세요.', { duration: 2000 })
+      toast.error('이벤트 이름과 신청자에게 받을 정보 2개 이상을 중복 없이 입력해주세요.', {
+        duration: 2000,
+      })
       return
     }
 
     try {
       setIsSubmitting(true)
 
-      await createFormEvent({
+      const response = await createFormEvent({
         eventTitle: trimmedTitle,
         searchColumns: validFields,
       })
@@ -127,6 +129,10 @@ export default function FormCreatePage() {
       <div className='formCreate-container'>
         <div className='formCreate-header'>
           <div className='formCreate-title'>새 이벤트 생성 - FORM</div>
+          <p className='formCreate-description'>
+            이벤트를 만들면 내 Google 드라이브에 신청서(Google Form)가 새로 생겨요. 신청자는 신청서를 낸
+            뒤 조회 링크에서 신청됐는지 확인해요.
+          </p>
         </div>
 
         <section className='formCreate-preview' aria-labelledby='formCreate-preview-title'>
@@ -144,25 +150,26 @@ export default function FormCreatePage() {
           <CreateNotice title='확인해주세요' items={FORM_NOTICES} />
         </div>
 
-        <h2 className='formCreate-inputDivider'>Form Info</h2>
+        <h2 className='formCreate-inputDivider'>Form 정보</h2>
 
         <div className={`formCreate-name ${trimmedTitle ? 'formCreate-name--filled' : ''}`}>
-          <EventInput value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} />
+          <EventInput
+            value={eventTitle}
+            onChange={(e) => setEventTitle(e.target.value)}
+            info='신청서 제목으로도 쓰여요. 제목은 나중에 Google Forms에서 바꿀 수 있어요.'
+          />
         </div>
 
         <div className='formCreate-field'>
           <div className='formCreate-field__header'>
             <div className='formCreate-field__title'>
-              <div className='formCreate-field__title--title'>폼 생성 필드</div>
+              <div className='formCreate-field__title--title'>신청자에게 받을 정보</div>
               <div className='formCreate-field__title--notice'>2개 이상 입력 필수</div>
             </div>
 
             <div className='formCreate-field__infoBox'>
               <div className='formCreate-field__info'>
-                신청자가 조회 시 입력할 정보 필드를 설정하세요.
-              </div>
-              <div className='formCreate-field__info--notice'>
-                폼 생성 후 항목명을 변경하시면 의도하지 않은 데이터가 집계될 수 있습니다.
+                여기 적은 항목이 신청서의 필수 질문이 돼요. 신청자는 조회할 때 같은 값을 입력해요.
               </div>
             </div>
 

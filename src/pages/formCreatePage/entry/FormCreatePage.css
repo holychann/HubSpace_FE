@@ -33,6 +33,14 @@
   color: var(--color-text);
 }
 
+.formCreate-description {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+  color: var(--color-text-additional);
+}
+
 .formCreate-preview {
   display: block;
   padding: 0;
@@ -139,18 +147,9 @@
 
 .formCreate-field__info {
   font-size: 13px;
-  color: var(--color-text-additional);
-}
-
-.formCreate-field__info--notice {
-  font-size: 13px;
-  font-weight: var(--font-medium);
-  color: var(--color-exit);
-}
-
-.formCreate-field__info,
-.formCreate-field__info--notice {
   line-height: 1.55;
+  word-break: keep-all;
+  color: var(--color-text-additional);
 }
 
 .formCreate-field__field {
@@ -320,8 +319,7 @@
     font-size: 16px;
   }
 
-  .formCreate-field__info,
-  .formCreate-field__info--notice {
+  .formCreate-field__info {
     line-height: 1.5;
   }
 
@@ -349,6 +347,10 @@
    색은 palette.css 의 --home-dark-* 다. */
 [data-theme='dark'] .formCreate-title {
   color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .formCreate-description {
+  color: var(--home-dark-text-secondary);
 }
 
 /* 만드는 과정 안내 영상(lottie)은 FormCreateGuide 가 다크용 그림을 불러오고, 여기서는 틀을 어둡게 한다. */
@@ -395,8 +397,7 @@
   background-color: var(--home-dark-surface);
 }
 
-[data-theme='dark'] .formCreate-field__title--notice,
-[data-theme='dark'] .formCreate-field__info--notice {
+[data-theme='dark'] .formCreate-field__title--notice {
   color: var(--home-dark-danger);
 }
 
