@@ -198,6 +198,41 @@
     0 0 18px rgb(126 34 206 / 0.3);
 }
 
+/* 테두리 바깥의 빛이 천천히 밝아졌다 가라앉아, 가만히 있는 테두리보다 눈에 띄게 한다.
+   그림자 자체를 움직이면 매 프레임 다시 칠하므로, 더 밝은 빛을 한 겹 얹고 투명도만 바꾼다. */
+.eventItem--created::after {
+  --created-pulse-color: 126 34 206;
+
+  content: '';
+  position: absolute;
+  /* 카드 테두리 바깥선에 맞춘다. */
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px rgb(var(--created-pulse-color) / 0.07),
+    0 0 22px rgb(var(--created-pulse-color) / 0.18);
+  opacity: 0;
+  pointer-events: none;
+  animation: eventItemCreatedPulse 3s ease-in-out infinite;
+}
+
+@keyframes eventItemCreatedPulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eventItem--created::after {
+    animation: none;
+  }
+}
+
 /* 폼 링크 상자 아래에 떠서 다음 카드를 조금 가린다. 더보기 메뉴(z-index 30)보다는 아래에 둔다. */
 .eventItem-createdTip {
   --created-tip-bg: var(--color-action-apply);
@@ -410,6 +445,10 @@
     inset 0 0 0 1px var(--home-dark-card-apply-link),
     0 6px 20px var(--home-dark-shadow),
     0 0 18px rgb(205 185 255 / 0.3);
+}
+
+[data-theme='dark'] .eventItem--created::after {
+  --created-pulse-color: 205 185 255;
 }
 
 [data-theme='dark'] .eventItem-createdTip {
