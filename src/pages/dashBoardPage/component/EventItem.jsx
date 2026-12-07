@@ -10,6 +10,9 @@ import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 import EventQrModal from './EventQrModal'
 
+// 방금 만든 카드의 강조가 사라지는 데 걸리는 시간. EventItem.css의 강조 사라짐 애니메이션 중 가장 긴 것과 맞춘다.
+const CREATED_EXIT_MS = 240
+
 export default function EventItem({
   event,
   onEditTitle,
@@ -23,6 +26,8 @@ export default function EventItem({
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
   const [isCloseConfirmOpen, setIsCloseConfirmOpen] = useState(false)
   const [isQrOpen, setIsQrOpen] = useState(false)
+  // 안내의 '확인'을 누르면 강조가 사라지는 애니메이션을 먼저 보여주고, 끝난 뒤에 강조 상태를 지운다.
+  const [isCreatedLeaving, setIsCreatedLeaving] = useState(false)
   // 확인 버튼을 연속으로 눌러도 삭제·종료 요청은 한 번만 보낸다.
   const isDeletingRef = useRef(false)
   const isClosingRef = useRef(false)
@@ -42,6 +47,16 @@ export default function EventItem({
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  const handleDismissCreated = () => {
+    if (isCreatedLeaving) return
+    setIsCreatedLeaving(true)
+    // 카드가 그사이 다시 그려져도 닫기는 마저 끝나야 하므로 타이머를 지우지 않는다.
+    setTimeout(() => {
+      setIsCreatedLeaving(false)
+      onDismissCreated()
+    }, CREATED_EXIT_MS)
+  }
 
   const handleMoreClick = () => setIsActionMenuOpen((prev) => !prev)
 
@@ -152,7 +167,8 @@ export default function EventItem({
   }
 
   return (
-    <div className={`eventItem ${isJustCreated ? 'eventItem--created' : ''}`}>
+    <div className={`eventItem ${isJustCreated && isCreatedLeaving ? 'eventItem--createdLeaving' : ''}`}>
+      {isJustCreated && <span className='eventItem-createdRing' aria-hidden='true' />}
       <div className='eventItem-header'>
         <div className='eventItem-header__header'>
           <div className='eventItem-title'>
@@ -275,7 +291,7 @@ export default function EventItem({
                 <button
                   type='button'
                   className='eventItem-createdTip__confirm'
-                  onClick={onDismissCreated}
+                  onClick={handleDismissCreated}
                 >
                   확인
                 </button>

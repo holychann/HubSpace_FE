@@ -189,31 +189,53 @@
 }
 
 /* 방금 만든 FORM 카드 (Figma '14 · 폼 생성 직후 안내').
-   테두리를 폼 색 2px로 보이게 하되 카드 크기가 바뀌지 않도록, 안쪽 1px는 그림자로 그린다. */
-.eventItem--created {
-  border-color: var(--color-action-apply);
-  box-shadow:
-    inset 0 0 0 1px var(--color-action-apply),
-    0 6px 20px rgba(57, 74, 138, 0.04),
-    0 0 18px rgb(126 34 206 / 0.3);
-}
+   테두리를 폼 색 2px로 보이게 하되 카드 크기가 바뀌지 않도록, 카드 위에 얹은 층이 원래 1px 테두리와
+   그 안쪽 1px를 칠한다. 카드 대신 이 층에 그려서, 나타나고 사라질 때 투명도만 바꾼다. */
+.eventItem-createdRing {
+  --created-ring-color: var(--color-action-apply);
+  --created-glow-color: 126 34 206;
 
-/* 테두리 바깥의 빛이 천천히 밝아졌다 가라앉아, 가만히 있는 테두리보다 눈에 띄게 한다.
-   그림자 자체를 움직이면 매 프레임 다시 칠하므로, 더 밝은 빛을 한 겹 얹고 투명도만 바꾼다. */
-.eventItem--created::after {
-  --created-pulse-color: 126 34 206;
-
-  content: '';
   position: absolute;
   /* 카드 테두리 바깥선에 맞춘다. */
   inset: -1px;
   border-radius: inherit;
   box-shadow:
-    0 0 0 2px rgb(var(--created-pulse-color) / 0.07),
-    0 0 22px rgb(var(--created-pulse-color) / 0.18);
-  opacity: 0;
+    inset 0 0 0 2px var(--created-ring-color),
+    0 0 18px rgb(var(--created-glow-color) / 0.3);
   pointer-events: none;
+  animation: eventItemCreatedFadeIn 0.3s ease-out both;
+}
+
+/* 테두리 바깥의 빛이 천천히 밝아졌다 가라앉아, 가만히 있는 테두리보다 눈에 띄게 한다.
+   그림자 자체를 움직이면 매 프레임 다시 칠하므로, 더 밝은 빛을 한 겹 얹고 투명도만 바꾼다. */
+.eventItem-createdRing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px rgb(var(--created-glow-color) / 0.07),
+    0 0 22px rgb(var(--created-glow-color) / 0.18);
+  opacity: 0;
   animation: eventItemCreatedPulse 3s ease-in-out infinite;
+}
+
+/* '확인'을 누르면 말풍선이 먼저 빠지고 테두리가 뒤따라 사라진다.
+   가장 긴 0.24초는 EventItem.jsx의 CREATED_EXIT_MS와 맞춘다. */
+.eventItem--createdLeaving .eventItem-createdRing {
+  animation: eventItemCreatedFadeOut 0.24s ease-out both;
+}
+
+@keyframes eventItemCreatedFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes eventItemCreatedFadeOut {
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes eventItemCreatedPulse {
@@ -227,9 +249,18 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .eventItem--created::after {
-    animation: none;
+/* 말풍선은 꼬리 쪽에서 살짝 내려오며 펴지고, 끝에서 아주 조금 넘쳤다 돌아와 딱딱하지 않게 멈춘다. */
+@keyframes eventItemCreatedTipIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+@keyframes eventItemCreatedTipOut {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
   }
 }
 
@@ -254,6 +285,28 @@
     0 12px 28px rgb(5 0 99 / 0.2),
     0 2px 6px rgb(5 0 99 / 0.08);
   box-sizing: border-box;
+  /* 꼬리 끝에서 펴진다. */
+  transform-origin: 32px 0;
+  animation: eventItemCreatedTipIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.06s both;
+}
+
+.eventItem--createdLeaving .eventItem-createdTip {
+  animation: eventItemCreatedTipOut 0.16s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* 동작 줄이기 설정에서는 빛의 맥박과 말풍선의 움직임을 빼고 투명도만 바꾼다. */
+@media (prefers-reduced-motion: reduce) {
+  .eventItem-createdRing::after {
+    animation: none;
+  }
+
+  .eventItem-createdTip {
+    animation-name: eventItemCreatedFadeIn;
+  }
+
+  .eventItem--createdLeaving .eventItem-createdTip {
+    animation-name: eventItemCreatedFadeOut;
+  }
 }
 
 /* 폼 링크 라벨을 가리키는 꼬리. 말풍선과 1px 겹쳐 이음매가 보이지 않게 한다. */
@@ -351,6 +404,10 @@
     padding: 14px 16px;
   }
 
+  .eventItem-createdTip {
+    transform-origin: 28px 0;
+  }
+
   .eventItem-createdTip::before {
     left: 20px;
   }
@@ -439,16 +496,9 @@
 }
 
 /* 방금 만든 FORM 카드와 안내 말풍선 */
-[data-theme='dark'] .eventItem--created {
-  border-color: var(--home-dark-card-apply-link);
-  box-shadow:
-    inset 0 0 0 1px var(--home-dark-card-apply-link),
-    0 6px 20px var(--home-dark-shadow),
-    0 0 18px rgb(205 185 255 / 0.3);
-}
-
-[data-theme='dark'] .eventItem--created::after {
-  --created-pulse-color: 205 185 255;
+[data-theme='dark'] .eventItem-createdRing {
+  --created-ring-color: var(--home-dark-card-apply-link);
+  --created-glow-color: 205 185 255;
 }
 
 [data-theme='dark'] .eventItem-createdTip {
