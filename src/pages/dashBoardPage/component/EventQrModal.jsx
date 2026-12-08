@@ -54,6 +54,7 @@ export default function EventQrModal({ isOpen, eventTitle, url, onCopy, onClose 
       className='eventQrModal'
       title='QR 코드'
       description={eventTitle}
+      showCloseButton
       cancelText={
         <>
           <Icon name='button-copy-search' height={14} className='eventQrModal__buttonIcon' />

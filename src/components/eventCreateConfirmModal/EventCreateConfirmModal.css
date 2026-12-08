@@ -64,7 +64,7 @@
 }
 
 .eventCreateConfirm .confirmModal-button--cancel {
-  border-color: var(--color-text);
+  border: 1px solid var(--color-text);
   background: var(--color-white);
   color: var(--color-text);
 }

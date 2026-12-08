@@ -17,6 +17,7 @@ export default function ConfirmModal({
   processingText,
   variant = 'default',
   cancelText = '취소',
+  showCloseButton = false,
   className,
   children,
 }) {
@@ -99,17 +100,25 @@ export default function ConfirmModal({
         aria-busy={isProcessing}
         tabIndex={-1}
       >
-        <button
-          type='button'
-          className='confirmModal-close'
-          aria-label='닫기'
-          onClick={handleClose}
-          disabled={isProcessing}
-        >
-          ✕
-        </button>
+        {showCloseButton && (
+          <button
+            type='button'
+            className='confirmModal-close'
+            aria-label='닫기'
+            onClick={handleClose}
+            disabled={isProcessing}
+          >
+            ✕
+          </button>
+        )}
 
-        <div className='confirmModal-header'>
+        <div
+          className={
+            showCloseButton
+              ? 'confirmModal-header confirmModal-header--hasClose'
+              : 'confirmModal-header'
+          }
+        >
           <div id={titleId} className='confirmModal-header__title'>
             {title}
           </div>

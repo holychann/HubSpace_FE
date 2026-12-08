@@ -18,9 +18,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 28px;
-  padding: 32px;
-  border-radius: 16px;
+  margin-top: 20px;
+  padding: 24px;
+  border-radius: 14px;
   background-color: var(--color-box-conditional);
 }
 
