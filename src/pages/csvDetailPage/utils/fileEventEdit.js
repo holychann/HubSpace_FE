@@ -8,6 +8,21 @@ export const getBlockedReason = (event) => {
   return null
 }
 
+// 저장하지 않은 변경 사항이 있을 때만 다른 주소로의 이동을 막는다.
+export const shouldBlockNavigation = ({
+  hasChanges,
+  allowLeave = false,
+  currentLocation,
+  nextLocation,
+}) => {
+  if (allowLeave || !hasChanges) return false
+  return (
+    currentLocation.pathname !== nextLocation.pathname ||
+    currentLocation.search !== nextLocation.search ||
+    currentLocation.hash !== nextLocation.hash
+  )
+}
+
 // 현재 이름·파일 변경 상태와 저장 가능 여부, 하단 안내 문구를 한곳에서 계산한다.
 export const getEditState = ({
   event,

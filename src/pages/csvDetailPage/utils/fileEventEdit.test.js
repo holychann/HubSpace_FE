@@ -7,6 +7,7 @@ import {
   getSuccessToastMessage,
   getWorkOverlayCopy,
   saveFileEventEdits,
+  shouldBlockNavigation,
   toSearchValue,
   toSubmitError,
 } from './fileEventEdit.js'
@@ -253,4 +254,31 @@ test('상황별 오버레이 문구·완료 토스트·오류 변환을 구분�
   assert.equal(toSubmitError({ isAxiosError: true }, { isFileChanged: false }).needsRefresh, true)
   assert.deepEqual(toSearchValue(['이름']), ['이름', '선택', '선택'])
   assert.deepEqual(EMPTY_SEARCH_VALUE, ['선택', '선택', '선택'])
+})
+
+test('저장하지 않은 변경 사항이 있을 때만 다른 주소로의 이동을 막는다', () => {
+  const currentLocation = { pathname: '/editcsv/preview-file-002', search: '', hash: '' }
+  const dashboardLocation = { pathname: '/dashboard', search: '', hash: '' }
+
+  assert.equal(
+    shouldBlockNavigation({ hasChanges: true, currentLocation, nextLocation: dashboardLocation }),
+    true,
+  )
+  assert.equal(
+    shouldBlockNavigation({ hasChanges: false, currentLocation, nextLocation: dashboardLocation }),
+    false,
+  )
+  assert.equal(
+    shouldBlockNavigation({
+      hasChanges: true,
+      allowLeave: true,
+      currentLocation,
+      nextLocation: dashboardLocation,
+    }),
+    false,
+  )
+  assert.equal(
+    shouldBlockNavigation({ hasChanges: true, currentLocation, nextLocation: { ...currentLocation } }),
+    false,
+  )
 })

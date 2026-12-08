@@ -1,6 +1,6 @@
 import './CsvDetailPage.css'
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useBlocker, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import EventButton from '../../../components/eventButton/EventButton'
 import CsvFileUpload from '../../../components/csvFileUpload/CsvFileUpload'
@@ -20,6 +20,7 @@ import {
   getSuccessToastMessage,
   getWorkOverlayCopy,
   saveFileEventEdits,
+  shouldBlockNavigation,
   toSearchValue,
   toSubmitError,
 } from '../utils/fileEventEdit'
@@ -67,6 +68,8 @@ function CsvEventEditor({ eventId }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
   const isSubmittingRef = useRef(false)
+  // 저장 성공 직후 대시보드로 이동할 때는 이탈 확인창을 띄우지 않는다.
+  const allowLeaveRef = useRef(false)
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
   useEffect(() => {
@@ -109,14 +112,45 @@ function CsvEventEditor({ eventId }) {
     isTitleChanged,
     isFileChanged,
     validSearch,
+    hasChanges,
     canSubmit,
     requiresConfirm,
     submitHint,
   } = editState
 
   const displayedTitle = editedTitle ?? event?.eventTitle ?? ''
-  const isTitleDraftModified =
-    Boolean(event) && editedTitle !== null && editedTitle !== event.eventTitle
+
+  const shouldBlockLeave = useCallback(
+    ({ currentLocation, nextLocation }) =>
+      shouldBlockNavigation({
+        hasChanges,
+        allowLeave: allowLeaveRef.current,
+        currentLocation,
+        nextLocation,
+      }),
+    [hasChanges],
+  )
+  const blocker = useBlocker(shouldBlockLeave)
+
+  useEffect(() => {
+    if (blocker.state === 'blocked' && !hasChanges) {
+      blocker.reset?.()
+    }
+  }, [blocker, hasChanges])
+
+  // 새로고침·탭 닫기처럼 라우터 밖에서 페이지를 떠날 때도 저장하지 않은 변경 사항을 지킨다.
+  useEffect(() => {
+    if (!hasChanges) return
+
+    const handleBeforeUnload = (e) => {
+      if (allowLeaveRef.current) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [hasChanges])
 
   const handleRetryLoad = async () => {
     setLoadError(null)
@@ -164,13 +198,6 @@ function CsvEventEditor({ eventId }) {
     setIsEditingTitle(false)
     setTitleInput(editedTitle ?? event?.eventTitle ?? '')
     requestAnimationFrame(() => editTitleButtonRef.current?.focus())
-  }
-
-  const handleRevertTitle = () => {
-    if (isSubmitting) return
-    setEditedTitle(null)
-    setTitleInput(event?.eventTitle ?? '')
-    setSubmitError((current) => (current?.needsRefresh ? current : null))
   }
 
   const handleTitleKeyDown = (e) => {
@@ -304,6 +331,7 @@ function CsvEventEditor({ eventId }) {
           }),
       )
 
+      allowLeaveRef.current = true
       toast.success(
         getSuccessToastMessage({ isTitleChanged: titleChanged, isFileChanged: fileChanged }),
       )
@@ -436,19 +464,6 @@ function CsvEventEditor({ eventId }) {
                   >
                     <Icon name='detail-input' height={13} />
                   </button>
-                  {isTitleDraftModified && (
-                    <>
-                      <span className='csvDetail-summary__editedBadge'>수정됨</span>
-                      <button
-                        type='button'
-                        className='csvDetail-summary__revertBtn'
-                        onClick={handleRevertTitle}
-                        disabled={isSubmitting}
-                      >
-                        되돌리기
-                      </button>
-                    </>
-                  )}
                 </dd>
               )}
             </div>
@@ -603,6 +618,17 @@ function CsvEventEditor({ eventId }) {
           confirmText={isTitleChanged ? '저장' : '변경'}
           onConfirm={() => submitChanges()}
           onClose={handleConfirmClose}
+        />
+
+        <ConfirmModal
+          isOpen={blocker.state === 'blocked'}
+          title='저장하지 않고 나갈까요?'
+          description='수정 중인 내용이 저장되지 않고 사라집니다.'
+          cancelText='계속 수정'
+          confirmText='나가기'
+          variant='danger'
+          onConfirm={() => blocker.proceed?.()}
+          onClose={() => blocker.reset?.()}
         />
       </>
     )
