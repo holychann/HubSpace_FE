@@ -214,6 +214,29 @@ export const getLocalPreviewPrivatePost = (url, { delayMs = LOCAL_PREVIEW_CREATE
   return Promise.reject(new Error(`로컬 미리보기 응답이 없는 요청입니다: ${url}`))
 }
 
+export const getLocalPreviewPrivatePatch = (url) => {
+  const match = url.match(/^\/v1\/events\/([^/]+)\/title$/)
+  if (match && previewEvents.some((event) => event.id === match[1])) {
+    return Promise.resolve({ success: true })
+  }
+
+  return Promise.reject(new Error(`로컬 미리보기 응답이 없는 요청입니다: ${url}`))
+}
+
+export const getLocalPreviewPrivatePut = (url) => {
+  const match = url.match(/^\/v1\/events\/([^/]+)\/file$/)
+  if (
+    match &&
+    previewEvents.some(
+      (event) => event.id === match[1] && event.eventType === 'FILE' && event.isActive === true,
+    )
+  ) {
+    return Promise.resolve({ success: true, data: { eventId: match[1] } })
+  }
+
+  return Promise.reject(new Error(`로컬 미리보기 응답이 없는 요청입니다: ${url}`))
+}
+
 export const getLocalPreviewPublicGet = (url) => {
   const request = new URL(url, 'http://hubspace.local')
   const match = request.pathname.match(/^\/v1\/events\/([^/]+)\/(summary|search)$/)

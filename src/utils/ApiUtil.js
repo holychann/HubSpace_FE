@@ -1,7 +1,9 @@
 import api from '../apis/ApiClient.js'
 import {
   getLocalPreviewPrivateGet,
+  getLocalPreviewPrivatePatch,
   getLocalPreviewPrivatePost,
+  getLocalPreviewPrivatePut,
   getLocalPreviewPublicGet,
   isLocalPreviewMode,
 } from '../mocks/localPreview.js'
@@ -25,8 +27,12 @@ export const apiPostPrivate = (url, data, config = {}) =>
     ? getLocalPreviewPrivatePost(url)
     : api.post(url, data, { ...config, requireAuth: true })
 export const apiPutPrivate = (url, data, config = {}) =>
-  api.put(url, data, { ...config, requireAuth: true })
+  isLocalPreviewMode && /^\/v1\/events\/preview-[^/]+\/file$/.test(url)
+    ? getLocalPreviewPrivatePut(url)
+    : api.put(url, data, { ...config, requireAuth: true })
 export const apiPatchPrivate = (url, data, config = {}) =>
-  api.patch(url, data, { ...config, requireAuth: true })
+  isLocalPreviewMode && /^\/v1\/events\/preview-[^/]+\/title$/.test(url)
+    ? getLocalPreviewPrivatePatch(url)
+    : api.patch(url, data, { ...config, requireAuth: true })
 export const apiDeletePrivate = (url, config = {}) =>
   api.delete(url, { ...config, requireAuth: true })

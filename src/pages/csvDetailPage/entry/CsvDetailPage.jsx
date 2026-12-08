@@ -12,6 +12,17 @@ import { Icon } from '../../../components/icon/Icon'
 import CurrentSettingsSkeleton from '../component/CurrentSettingsSkeleton'
 import { fetchFileEventDetail } from '../apis/fetchFileEventDetail'
 import { replaceFileDataset } from '../apis/replaceFileDataset'
+import { updateEventTitle } from '../apis/updateEventTitle'
+import {
+  EMPTY_SEARCH_VALUE,
+  getBlockedReason,
+  getEditState,
+  getSuccessToastMessage,
+  getWorkOverlayCopy,
+  saveFileEventEdits,
+  toSearchValue,
+  toSubmitError,
+} from '../utils/fileEventEdit'
 import { parseCsvDataset } from '../../../utils/csvDatasetParser'
 import {
   convertExcelFile,
@@ -23,53 +34,25 @@ import {
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection'
 import { UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 
-const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
-
-const toSearchValue = (columns) => [...columns, ...EMPTY_SEARCH_VALUE].slice(0, 3)
-
-const getBlockedReason = (event) => {
-  if (event.eventType !== 'FILE') return '파일로 만든 이벤트만 파일을 변경할 수 있습니다.'
-  if (event.isActive !== true) return '종료된 이벤트는 파일을 변경할 수 없습니다.'
-  return null
-}
-
-// 409 와 응답 없는 실패는 저장 여부를 단정할 수 없으므로 최신 정보를 다시 불러오게 한다.
-const toSubmitError = (err) => {
-  const serverMessage = err?.response?.data?.error?.errorMessage
-
-  if (err?.response?.status === 409) {
-    return {
-      needsRefresh: true,
-      message:
-        serverMessage ||
-        '다른 명단 교체가 먼저 완료되었습니다. 최신 명단을 확인한 뒤 다시 시도해 주세요.',
-    }
-  }
-  if (err?.isAxiosError && !err.response) {
-    return {
-      needsRefresh: true,
-      message:
-        '서버 응답을 받지 못해 파일이 변경되었는지 확인할 수 없습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.',
-    }
-  }
-  return {
-    needsRefresh: false,
-    message: serverMessage || err?.message || '파일 변경에 실패했습니다.',
-  }
-}
-
-// 이벤트 ID 가 바뀌면 파일·선택 상태를 모두 새로 시작한다.
+// 이벤트 ID 가 바뀌면 이름·파일·선택 상태를 모두 새로 시작한다.
 export default function CsvDetailPage() {
   const { id } = useParams()
-  return <CsvDatasetEditor key={id} eventId={id} />
+  return <CsvEventEditor key={id} eventId={id} />
 }
 
-function CsvDatasetEditor({ eventId }) {
+function CsvEventEditor({ eventId }) {
   const navigate = useNavigate()
 
   const [event, setEvent] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
+
+  // 이름 인라인 편집 상태. editedTitle 이 null 이면 서버의 현재 이벤트 이름을 따른다.
+  const [editedTitle, setEditedTitle] = useState(null)
+  const [isEditingTitle, setIsEditingTitle] = useState(false)
+  const [titleInput, setTitleInput] = useState('')
+  const titleInputRef = useRef(null)
+  const editTitleButtonRef = useRef(null)
 
   // 저장 후보. 검증을 통과한 파일만 담는다.
   const [dataset, setDataset] = useState(null)
@@ -102,13 +85,38 @@ function CsvDatasetEditor({ eventId }) {
     }
   }, [eventId])
 
+  useEffect(() => {
+    if (isEditingTitle) {
+      titleInputRef.current?.focus()
+    }
+  }, [isEditingTitle])
+
   const searchValue = selection?.searchValue ?? EMPTY_SEARCH_VALUE
   const displayValue = selection?.displayValue ?? []
-  const validSearch = searchValue.filter((value) => value !== '선택')
-  const isSearchValid =
-    validSearch.length >= 2 && validSearch.length <= 3 && new Set(validSearch).size === validSearch.length
-  const canSubmit =
-    dataset !== null && isSearchValid && !isReading && !isSubmitting && !isRefreshing
+  const editState = getEditState({
+    event,
+    editedTitle,
+    isEditingTitle,
+    titleInput,
+    dataset,
+    searchValue,
+    isReading,
+    isSubmitting,
+    isRefreshing,
+  })
+  const {
+    effectiveTitle,
+    isTitleChanged,
+    isFileChanged,
+    validSearch,
+    canSubmit,
+    requiresConfirm,
+    submitHint,
+  } = editState
+
+  const displayedTitle = editedTitle ?? event?.eventTitle ?? ''
+  const isTitleDraftModified =
+    Boolean(event) && editedTitle !== null && editedTitle !== event.eventTitle
 
   const handleRetryLoad = async () => {
     setLoadError(null)
@@ -119,19 +127,60 @@ function CsvDatasetEditor({ eventId }) {
     }
   }
 
-  // 업로드한 파일과 선택값은 그대로 두고 현재 설정 요약만 갱신한다.
+  // 업로드한 파일과 수정 중인 이름은 그대로 두고 서버의 현재 설정 요약만 갱신한다.
   const handleRefresh = async () => {
     if (isRefreshing) return
 
     setIsRefreshing(true)
     try {
-      setEvent(await fetchFileEventDetail(eventId))
+      const nextEvent = await fetchFileEventDetail(eventId)
+      setEvent(nextEvent)
+      setEditedTitle((current) => (current === nextEvent.eventTitle ? null : current))
       setSubmitError(null)
       toast.success('최신 정보를 불러왔습니다. 현재 설정을 확인한 뒤 다시 저장해 주세요.')
     } catch (err) {
       toast.error(err?.message || '최신 정보를 불러오지 못했습니다.', { duration: 2000 })
     } finally {
       setIsRefreshing(false)
+    }
+  }
+
+  const handleStartEditTitle = () => {
+    if (isSubmitting || !event) return
+    setTitleInput(editedTitle ?? event.eventTitle ?? '')
+    setIsEditingTitle(true)
+  }
+
+  const handleConfirmEditTitle = () => {
+    const trimmed = titleInput.trim()
+    if (!trimmed || !event) return
+    setEditedTitle(trimmed === event.eventTitle ? null : trimmed)
+    setIsEditingTitle(false)
+    setSubmitError((current) => (current?.needsRefresh ? current : null))
+    requestAnimationFrame(() => editTitleButtonRef.current?.focus())
+  }
+
+  const handleCancelEditTitle = () => {
+    setIsEditingTitle(false)
+    setTitleInput(editedTitle ?? event?.eventTitle ?? '')
+    requestAnimationFrame(() => editTitleButtonRef.current?.focus())
+  }
+
+  const handleRevertTitle = () => {
+    if (isSubmitting) return
+    setEditedTitle(null)
+    setTitleInput(event?.eventTitle ?? '')
+    setSubmitError((current) => (current?.needsRefresh ? current : null))
+  }
+
+  const handleTitleKeyDown = (e) => {
+    if (e.nativeEvent?.isComposing) return
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      handleConfirmEditTitle()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      handleCancelEditTitle()
     }
   }
 
@@ -187,6 +236,16 @@ function CsvDatasetEditor({ eventId }) {
     }
   }
 
+  const handleClearFile = () => {
+    if (isSubmitting) return
+    readRequestRef.current += 1
+    setDataset(null)
+    setFileError(null)
+    setIsReading(false)
+    setSelection(null)
+    setSubmitError((current) => (current?.needsRefresh ? current : null))
+  }
+
   const handleSearchChange = (nextValue) => {
     setSelection((current) => ({ displayValue: [], ...current, searchValue: nextValue }))
   }
@@ -207,14 +266,11 @@ function CsvDatasetEditor({ eventId }) {
       })
   }
 
-  const handleSubmitClick = () => {
-    if (canSubmit) setIsConfirmOpen(true)
-  }
-
-  const handleConfirmClose = () => setIsConfirmOpen(false)
-
-  // 모달을 연 뒤 상태가 바뀌었을 수 있으므로 확인 시점에 제출 가능 여부를 다시 검사한다.
-  const handleSubmit = async () => {
+  const submitChanges = async ({
+    targetTitle = effectiveTitle,
+    titleChanged = isTitleChanged,
+    fileChanged = isFileChanged,
+  } = {}) => {
     if (isSubmittingRef.current) return
     if (!canSubmit) {
       setIsConfirmOpen(false)
@@ -228,25 +284,77 @@ function CsvDatasetEditor({ eventId }) {
 
     try {
       await runWork(
-        { message: '명단을 새 파일로 바꾸고 있어요', detail: event.eventTitle },
+        getWorkOverlayCopy({
+          isTitleChanged: titleChanged,
+          isFileChanged: fileChanged,
+          eventTitle: event.eventTitle,
+          targetTitle,
+        }),
         () =>
-          replaceFileDataset({
+          saveFileEventEdits({
             eventId: event.id,
-            file: dataset.file,
-            searchColumns: validSearch,
-            displayColumns: displayValue.length ? displayValue : null,
+            isFileChanged: fileChanged,
+            isTitleChanged: titleChanged,
+            targetTitle,
+            dataset,
+            validSearch,
+            displayValue,
+            replaceFile: replaceFileDataset,
+            updateTitle: updateEventTitle,
           }),
       )
 
-      toast.success('파일이 변경되었습니다!')
+      toast.success(
+        getSuccessToastMessage({ isTitleChanged: titleChanged, isFileChanged: fileChanged }),
+      )
       navigate('/dashboard')
     } catch (err) {
-      // 모달은 이미 닫혔으므로 기존 오류 영역에 보여준다. 다시 시도하면 확인을 새로 받는다.
-      setSubmitError(toSubmitError(err))
+      if (err?.fileAlreadyReplaced) {
+        // 파일 교체는 이미 반영되었으므로 첨부 파일을 비우고 현재 설정을 최신화해 이름만 다시 저장할 수 있게 한다.
+        setDataset(null)
+        setSelection(null)
+        let refreshed = false
+        try {
+          setEvent(await fetchFileEventDetail(event.id))
+          refreshed = true
+        } catch {
+          refreshed = false
+        }
+        const errorState = toSubmitError(err, {
+          isFileChanged: fileChanged,
+          fileAlreadyReplaced: true,
+        })
+        setSubmitError({ ...errorState, needsRefresh: !refreshed })
+      } else {
+        setSubmitError(toSubmitError(err, { isFileChanged: fileChanged }))
+      }
       isSubmittingRef.current = false
       setIsSubmitting(false)
     }
   }
+
+  const handleSubmitClick = () => {
+    if (!canSubmit) return
+
+    // 인라인 이름 입력 중에 확인 버튼을 누르지 않고 바로 저장을 눌렀을 때도 현재 입력값을 반영한다.
+    if (isEditingTitle) {
+      setEditedTitle(effectiveTitle === event.eventTitle ? null : effectiveTitle)
+      setIsEditingTitle(false)
+    }
+
+    if (requiresConfirm) {
+      setIsConfirmOpen(true)
+      return
+    }
+
+    submitChanges({
+      targetTitle: effectiveTitle,
+      titleChanged: isTitleChanged,
+      fileChanged: isFileChanged,
+    })
+  }
+
+  const handleConfirmClose = () => setIsConfirmOpen(false)
 
   const goDashboard = () => navigate('/dashboard')
 
@@ -269,14 +377,11 @@ function CsvDatasetEditor({ eventId }) {
   if (loadError) {
     content = renderStatus({ title: '이벤트 정보를 불러오지 못했습니다', message: loadError })
   } else if (!event) {
-    // 변경할 수 없는 이벤트일 수도 있어 파일 선택 영역은 정보를 받은 뒤에 보여 준다.
+    // 수정할 수 없는 이벤트일 수도 있어 편집 영역은 정보를 받은 뒤에 보여 준다.
     content = <CurrentSettingsSkeleton />
   } else if (blockedReason) {
-    content = renderStatus({ title: '파일을 변경할 수 없는 이벤트입니다', message: blockedReason })
+    content = renderStatus({ title: '수정할 수 없는 이벤트입니다', message: blockedReason })
   } else {
-    const submitHint =
-      dataset && !isSearchValid ? '조회에 사용할 정보를 2개 이상 선택해주세요.' : null
-
     content = (
       <>
         {/* ================= Current Settings ================= */}
@@ -285,7 +390,67 @@ function CsvDatasetEditor({ eventId }) {
           <dl className='csvDetail-summary__list'>
             <div className='csvDetail-summary__row'>
               <dt className='csvDetail-summary__label'>이벤트 이름</dt>
-              <dd className='csvDetail-summary__value'>{event.eventTitle}</dd>
+              {isEditingTitle ? (
+                <dd className='csvDetail-summary__value csvDetail-summary__value--editing'>
+                  <input
+                    ref={titleInputRef}
+                    type='text'
+                    className='csvDetail-summary__titleInput'
+                    value={titleInput}
+                    onChange={(e) => setTitleInput(e.target.value)}
+                    onKeyDown={handleTitleKeyDown}
+                    placeholder='이벤트 이름을 입력하세요.'
+                    aria-label='이벤트 이름'
+                    disabled={isSubmitting}
+                  />
+                  <div className='csvDetail-summary__titleActions'>
+                    <button
+                      type='button'
+                      className='csvDetail-summary__titleConfirm'
+                      onClick={handleConfirmEditTitle}
+                      disabled={isSubmitting || titleInput.trim().length === 0}
+                    >
+                      확인
+                    </button>
+                    <button
+                      type='button'
+                      className='csvDetail-summary__titleCancel'
+                      onClick={handleCancelEditTitle}
+                      disabled={isSubmitting}
+                    >
+                      취소
+                    </button>
+                  </div>
+                </dd>
+              ) : (
+                <dd className='csvDetail-summary__value csvDetail-summary__value--title'>
+                  <span className='csvDetail-summary__titleText'>{displayedTitle}</span>
+                  <button
+                    ref={editTitleButtonRef}
+                    type='button'
+                    className='csvDetail-summary__editBtn'
+                    onClick={handleStartEditTitle}
+                    disabled={isSubmitting}
+                    aria-label='이벤트 이름 편집'
+                    title='이름 편집'
+                  >
+                    <Icon name='detail-input' height={13} />
+                  </button>
+                  {isTitleDraftModified && (
+                    <>
+                      <span className='csvDetail-summary__editedBadge'>수정됨</span>
+                      <button
+                        type='button'
+                        className='csvDetail-summary__revertBtn'
+                        onClick={handleRevertTitle}
+                        disabled={isSubmitting}
+                      >
+                        되돌리기
+                      </button>
+                    </>
+                  )}
+                </dd>
+              )}
             </div>
             {/* 새 파일을 골라도 저장 전까지는 서버에 저장된 파일명을 보여준다. */}
             <div className='csvDetail-summary__row'>
@@ -349,32 +514,39 @@ function CsvDatasetEditor({ eventId }) {
           isReading={isReading}
           error={fileError}
           disabled={isSubmitting}
+          optional
+          emptyTitle='눌러서 새 파일을 선택하세요'
           fileNote={dataset?.fileNote ?? null}
           onFileSelect={handleFileSelect}
+          onClear={handleClearFile}
         />
 
-        {/* ================= Form Fields ================= */}
-        <CsvColumnSelect
-          columns={dataset?.headers ?? []}
-          searchValue={searchValue}
-          onSearchChange={handleSearchChange}
-          displayValue={displayValue}
-          onDisplayChange={handleDisplayChange}
-          disabled={isSubmitting}
-        />
+        {/* 새 파일을 첨부했을 때만 컬럼 선택과 미리보기를 표시한다. */}
+        {dataset && (
+          <>
+            {/* ================= Form Fields ================= */}
+            <CsvColumnSelect
+              columns={dataset.headers}
+              searchValue={searchValue}
+              onSearchChange={handleSearchChange}
+              displayValue={displayValue}
+              onDisplayChange={handleDisplayChange}
+              disabled={isSubmitting}
+            />
 
-        {/* ================= CSV Preview ================= */}
-        <CsvPreview
-          fileName={dataset?.fileName ?? ''}
-          rowCount={dataset?.rowCount ?? 0}
-          columns={dataset?.headers ?? []}
-          previewRows={dataset?.previewRows ?? []}
-          showDescription={false}
-        />
+            {/* ================= CSV Preview ================= */}
+            <CsvPreview
+              fileName={dataset.fileName}
+              rowCount={dataset.rowCount}
+              columns={dataset.headers}
+              previewRows={dataset.previewRows}
+              showDescription={false}
+            />
+          </>
+        )}
 
         {/* ================= Submit ================= */}
         <div className='csvDetail-submit'>
-
           {submitError && (
             <div className='csvDetail-alert' role='alert'>
               <div className='csvDetail-alert__message'>{submitError.message}</div>
@@ -404,7 +576,7 @@ function CsvDatasetEditor({ eventId }) {
               </button>
               <EventButton
                 variant='navy'
-                text='파일 변경'
+                text='저장'
                 onClick={handleSubmitClick}
                 disabled={!canSubmit}
               />
@@ -414,28 +586,34 @@ function CsvDatasetEditor({ eventId }) {
 
         <ConfirmModal
           isOpen={isConfirmOpen}
-          title='파일을 변경할까요?'
+          title={isTitleChanged ? '변경 사항을 저장할까요?' : '파일을 변경할까요?'}
           description={
-            <>
-              ‘<strong>{dataset?.fileName}</strong>’으로 기존 명단 전체가 교체됩니다. 이벤트 ID와
-              조회 링크는 유지됩니다.
-            </>
+            isTitleChanged ? (
+              <>
+                이벤트 이름 변경과 함께 ‘<strong>{dataset?.fileName}</strong>’으로 기존 명단 전체가
+                교체됩니다. 이벤트 ID와 조회 링크는 유지됩니다.
+              </>
+            ) : (
+              <>
+                ‘<strong>{dataset?.fileName}</strong>’으로 기존 명단 전체가 교체됩니다. 이벤트 ID와
+                조회 링크는 유지됩니다.
+              </>
+            )
           }
-          confirmText='변경'
-          onConfirm={handleSubmit}
+          confirmText={isTitleChanged ? '저장' : '변경'}
+          onConfirm={() => submitChanges()}
           onClose={handleConfirmClose}
         />
       </>
     )
   }
 
-  // 제출은 확인 모달에서 시작하고, 진행 상태는 화면 전체 작업 오버레이가 보여준다.
   return (
     <div className='csvDetail'>
       <div className='csvDetail-container'>
         {/* ================= Header ================= */}
         <div className='csvDetail-header'>
-          <div className='csvDetail-title'>파일 변경 - FILE</div>
+          <div className='csvDetail-title'>이벤트 수정 - FILE</div>
         </div>
 
         {content}

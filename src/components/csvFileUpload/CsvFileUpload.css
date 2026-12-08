@@ -17,10 +17,21 @@
   margin-bottom: 16px;
 }
 
+.csvFileUpload__title--optionalRow {
+  align-items: baseline;
+  gap: 8px;
+}
+
 .csvFileUpload__title--title {
   font-size: 18px;
   font-weight: var(--font-medium);
   color: var(--color-text);
+}
+
+.csvFileUpload__title--optional {
+  font-size: 12px;
+  font-weight: var(--font-regular);
+  color: var(--color-disabled);
 }
 
 .csvFileUpload__title--step {
@@ -81,7 +92,15 @@
   border: 0;
 }
 
-.csvFileUpload__upload:focus-within {
+.csvFileUpload__hitArea {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.csvFileUpload__upload:has(.csvFileUpload__uploadInput:focus-visible) {
   border-color: #2d3b86;
   box-shadow: 0 0 0 3px rgba(45, 59, 134, 0.14);
 }
@@ -147,7 +166,17 @@
   min-width: 0;
 }
 
+.csvFileUpload__fileNameRow {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .csvFileUpload__fileName {
+  min-width: 0;
   overflow: hidden;
   font-size: 14px;
   font-weight: var(--font-medium);
@@ -155,6 +184,47 @@
   color: var(--color-text);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 파일명 바로 옆의 배경 없는 간결한 첨부 취소 버튼. label 오버레이 위에 올려 파일 창이 열리지 않게 한다. */
+.csvFileUpload__clearButton {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #667196;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.csvFileUpload__clearButton:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: 2px;
+}
+
+.csvFileUpload__clearButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.csvFileUpload__clearIcon {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.csvFileUpload__clearIcon path {
+  stroke: currentColor;
 }
 
 .csvFileUpload__fileStatus {
@@ -218,18 +288,24 @@
 }
 
 @media (hover: hover) {
-  .csvFileUpload__upload:hover {
+  .csvFileUpload__upload:not(.csvFileUpload__upload--selected):hover {
     border-color: #2d3b86;
     background-color: var(--color-white);
   }
 
-  .csvFileUpload__upload--selected:hover {
+  .csvFileUpload__upload--selected:hover:not(:has(.csvFileUpload__clearButton:hover)) {
     border-color: rgba(45, 59, 134, 0.32);
   }
 
-  .csvFileUpload__upload--selected:hover .csvFileUpload__fileAction {
+  .csvFileUpload__upload--selected:hover:not(:has(.csvFileUpload__clearButton:hover))
+    .csvFileUpload__fileAction {
     border-color: rgba(45, 59, 134, 0.28);
     background-color: rgba(45, 59, 134, 0.04);
+  }
+
+  .csvFileUpload__clearButton:hover:not(:disabled) {
+    background-color: var(--color-box-conditional);
+    color: var(--color-text);
   }
 }
 
@@ -292,6 +368,13 @@
     font-size: 13px;
   }
 
+  /* 모바일에서는 시각적 크기를 간결하게 두되 누르기 쉽도록 터치 영역을 넓힌다. */
+  .csvFileUpload__clearButton::after {
+    content: '';
+    position: absolute;
+    inset: -9px;
+  }
+
   .csvFileUpload__fileStatus {
     font-size: 11px;
   }
@@ -331,6 +414,10 @@
   color: var(--home-dark-icon);
 }
 
+[data-theme='dark'] .csvFileUpload__title--optional {
+  color: var(--home-dark-placeholder);
+}
+
 [data-theme='dark'] .csvFileUpload__title--notice,
 [data-theme='dark'] .csvFileUpload__error {
   color: var(--home-dark-danger);
@@ -341,8 +428,13 @@
 }
 
 [data-theme='dark'] .csvFileUpload__uploadCaption,
-[data-theme='dark'] .csvFileUpload__fileStatus {
+[data-theme='dark'] .csvFileUpload__fileStatus,
+[data-theme='dark'] .csvFileUpload__clearButton {
   color: var(--home-dark-text-muted);
+}
+
+[data-theme='dark'] .csvFileUpload__clearButton:focus-visible {
+  outline-color: var(--home-dark-accent);
 }
 
 [data-theme='dark'] .csvFileUpload__upload {
@@ -350,7 +442,7 @@
   background-color: var(--home-dark-control);
 }
 
-[data-theme='dark'] .csvFileUpload__upload:focus-within {
+[data-theme='dark'] .csvFileUpload__upload:has(.csvFileUpload__uploadInput:focus-visible) {
   border-color: var(--home-dark-icon);
   box-shadow: 0 0 0 3px rgb(173 185 244 / 0.16);
 }
@@ -381,18 +473,26 @@
 }
 
 @media (hover: hover) {
-  [data-theme='dark'] .csvFileUpload__upload:hover {
+  [data-theme='dark'] .csvFileUpload__upload:not(.csvFileUpload__upload--selected):hover {
     border-color: var(--home-dark-icon);
     background-color: var(--home-dark-control);
   }
 
-  [data-theme='dark'] .csvFileUpload__upload--selected:hover {
+  [data-theme='dark']
+    .csvFileUpload__upload--selected:hover:not(:has(.csvFileUpload__clearButton:hover)) {
     border-color: rgb(173 185 244 / 0.4);
     background-color: var(--home-dark-surface);
   }
 
-  [data-theme='dark'] .csvFileUpload__upload--selected:hover .csvFileUpload__fileAction {
+  [data-theme='dark']
+    .csvFileUpload__upload--selected:hover:not(:has(.csvFileUpload__clearButton:hover))
+    .csvFileUpload__fileAction {
     border-color: rgb(173 185 244 / 0.36);
     background-color: rgb(173 185 244 / 0.06);
+  }
+
+  [data-theme='dark'] .csvFileUpload__clearButton:hover:not(:disabled) {
+    background-color: var(--home-dark-raised);
+    color: var(--home-dark-text);
   }
 }

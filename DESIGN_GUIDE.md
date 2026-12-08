@@ -6,13 +6,13 @@
 
 | 계열 | 화면 | 특징 |
 |---|---|---|
-| 관리자 화면 | 대시보드, 종료된 이벤트, 이벤트 생성(CSV·폼), 이벤트 편집 | `AdminLayout` 안에서 회색 배경(`--color-background`) 위에 흰 카드 섹션을 쌓는다. 종료된 이벤트(`/dashboard/closed`)만 진행 중 목록과 헷갈리지 않게 카드 대신 한 장의 표를 쓰고 첫 열에 종료일을 둔다(`src/pages/closedEventsPage`, 767px 이하는 머리글 없이 종료일·제목·조회 수만 보이는 행 목록과 연도 묶음 머리). 대시보드·종료된 이벤트·이벤트 생성 화면(`/newcsv`·`/newform`)·파일 변경 화면(`/editcsv/:id`)만 홈과 같은 다크 테마를 쓰고 폼 이벤트 수정 화면은 라이트다(`AdminLayout` 이 경로를 보고 정함, 다크 색 상수는 `palette.css` 의 `--home-dark-*`, 공통 헤더 다크는 `Header.css`) |
+| 관리자 화면 | 대시보드, 종료된 이벤트, 이벤트 생성(CSV·폼), 이벤트 편집 | `AdminLayout` 안에서 회색 배경(`--color-background`) 위에 흰 카드 섹션을 쌓는다. 종료된 이벤트(`/dashboard/closed`)만 진행 중 목록과 헷갈리지 않게 카드 대신 한 장의 표를 쓰고 첫 열에 종료일을 둔다(`src/pages/closedEventsPage`, 767px 이하는 머리글 없이 종료일·제목·조회 수만 보이는 행 목록과 연도 묶음 머리). 대시보드·종료된 이벤트·이벤트 생성 화면(`/newcsv`·`/newform`)·파일 이벤트 수정 화면(`/editcsv/:id`)만 홈과 같은 다크 테마를 쓰고 폼 이벤트 수정 화면은 라이트다(`AdminLayout` 이 경로를 보고 정함, 다크 색 상수는 `palette.css` 의 `--home-dark-*`, 공통 헤더 다크는 `Header.css`) |
 | 공개 화면 | 조회(`/search`), 결과(`/result`), 약관 | `GradientLayout`의 그라데이션 SVG 배경 위에 가운데 정렬된 좁은 카드(최대 411px). 조회·결과는 홈과 같은 다크 테마를 쓴다(`GradientLayout` 이 정함, 다크 배경은 `auth-gradient-background-dark.svg`) |
 | 홈 | 홈(`/`, 로그인 버튼 포함) | 흰 바탕의 소개 화면. 공통 헤더(`src/components/header`)와 자체 푸터를 쓰고, 공통 푸터는 붙이지 않는다. 첫 화면은 궤도 그림(`HomeOrbit`), 버튼은 알약 모양(`src/pages/homePage`). 홈만 다크 테마가 있다: 기본은 기기 설정을 따르고, 푸터의 자동·라이트·다크 스위치로 고르면 저장한다(`useHomeTheme`, 색은 `HomePage.css` 끝의 다크 블록) |
 | 문의하기 | 문의하기(`/contact`) | 공통 헤더(`src/components/header`)와 흰 바탕에 FAQ·이메일 문의 영역. 아래에는 공통 푸터를 붙인다(`src/pages/contactPage`). 홈과 같은 다크 테마를 쓴다(색은 `ContactPage.css` 끝의 다크 블록, 떠 있는 공통 푸터는 `Footer.css`) |
 | 이용 방법 | 이용 방법(`/guide`) | 공통 헤더와 흰 바탕에 Google Forms·파일 업로드 탭, 단계별 설명과 화면 예시. 화면 예시는 실제 화면을 단순하게 옮긴 그림이다. 아래에는 공통 푸터를 붙인다(`src/pages/guidePage`). 홈과 같은 다크 테마를 쓴다(색은 `GuidePage.css` 끝의 다크 블록) |
 
-관리자 화면을 새로 만들 때는 `src/pages/csvCreatePage`와 `src/pages/csvDetailPage`(파일 변경)를 기준 화면으로 삼는다. 두 화면은 데이터 파일 업로드·컬럼 선택·미리보기를 공통 컴포넌트 `CsvFileUpload`, `CsvColumnSelect`, `CsvPreview`(`src/components`)로 함께 쓴다.
+관리자 화면을 새로 만들 때는 `src/pages/csvCreatePage`와 `src/pages/csvDetailPage`(파일 이벤트 수정)를 기준 화면으로 삼는다. 두 화면은 데이터 파일 업로드·컬럼 선택·미리보기를 공통 컴포넌트 `CsvFileUpload`, `CsvColumnSelect`, `CsvPreview`(`src/components`)로 함께 쓴다.
 
 ## 2. 색상
 
@@ -110,10 +110,10 @@
 
 ### 5.2 파일 업로드
 
-`<label>` 안에 시각적으로 숨긴 `<input type='file'>`을 둔다 (`CsvFileUpload`). 카드는 다른 섹션과 같은 흰 카드이고, 그라데이션과 그림자는 쓰지 않는다. 첫 단계라는 강조는 단계 안내 배지로만 한다.
+시각적으로 숨긴 `<input type='file'>`과 전체 영역 `<label>` 오버레이를 둔다 (`CsvFileUpload`). 카드는 다른 섹션과 같은 흰 카드이고, 그라데이션과 그림자는 쓰지 않는다. 첫 단계라는 강조는 단계 안내 배지로만 하고, 수정 화면처럼 선택 항목(`optional`)이면 제목 옆에 배경 없는 `선택` 글자를 둔다.
 
 - 파일 없음: 1.5px 점선(`#b1b8d6`), 모서리 12px, `--color-box-default` 배경의 넓은 영역 가운데에 흰 원 아이콘(48px, 모바일 44px), 한 줄 안내(15px medium), 형식 "엑셀 파일(.xlsx, .xls)"(13px `#667196`)를 세로로 둔다. 끌어다 놓기를 지원하는 화면(`allowDrop`)만 "끌어다 놓거나"를 안내하고, 767px 이하에서는 "눌러서 파일을 선택하세요"로 바꾼다.
-- 파일 선택됨: 같은 영역이 흰 배경 + 1px 실선 테두리의 한 줄로 바뀐다. 파일 아이콘 타일, 파일명(한 줄 말줄임)과 상태 문구, 오른쪽 "파일 변경" 버튼 모양(모바일 "변경"). 줄 전체가 눌리는 영역이다. 엑셀에서 데이터가 있는 시트가 여러 개면 상태 문구 자리에 읽은 시트를 `#2d3b86` medium 으로 알린다(`fileNote`, 다크는 `--home-dark-icon`).
+- 파일 선택됨: 같은 영역이 흰 배경 + 1px 실선 테두리의 한 줄로 바뀐다. 파일 아이콘 타일, 파일명(한 줄 말줄임)과 상태 문구, 오른쪽 "파일 변경" 버튼 모양(모바일 "변경"). 줄 전체가 눌리는 영역이다. 첨부 취소를 지원하는 화면(`onClear`)에서는 파일명 바로 옆에 배경 없는 간결한 `×` 버튼을 `<label>` 위에 올려 누를 때 파일 선택 창이 열리지 않게 한다. 엑셀에서 데이터가 있는 시트가 여러 개면 상태 문구 자리에 읽은 시트를 `#2d3b86` medium 으로 알린다(`fileNote`, 다크는 `--home-dark-icon`).
 - 오류: 점선만 빨강(`rgba(231, 0, 0, 0.45)`)으로 바꾸고, 영역 아래에 경고 아이콘 + `--color-exit` 글자로 이유를 보여준다. 배경 박스는 두지 않는다.
 
 ### 5.3 선택 입력

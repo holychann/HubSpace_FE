@@ -33,7 +33,7 @@ export default function EventItem({
   const isClosingRef = useRef(false)
   const actionMenuRef = useRef(null)
   const navigate = useNavigate()
-  const canEditDataset = event.eventType === 'FILE' && event.isActive === true
+  const canEditFileEvent = event.eventType === 'FILE' && event.isActive === true
   const fileNameLabel = toFileNameLabel(event.fileName)
   const isJustCreated = event.eventType === 'FORM' && Array.isArray(createdSearchColumns)
 
@@ -65,7 +65,7 @@ export default function EventItem({
     onEditTitle(event)
   }
 
-  const handleEditDataset = () => {
+  const handleEditFileEvent = () => {
     setIsActionMenuOpen(false)
     navigate(`/editcsv/${event.id}`)
   }
@@ -212,20 +212,21 @@ export default function EventItem({
           />
           {isActionMenuOpen && (
             <div className='eventItem-actionMenu'>
-              <button
-                type='button'
-                className='eventItem-actionMenu__edit'
-                onClick={handleEditTitle}
-              >
-                이름 수정
-              </button>
-              {canEditDataset && (
+              {canEditFileEvent ? (
                 <button
                   type='button'
                   className='eventItem-actionMenu__edit'
-                  onClick={handleEditDataset}
+                  onClick={handleEditFileEvent}
                 >
-                  파일 변경
+                  수정
+                </button>
+              ) : (
+                <button
+                  type='button'
+                  className='eventItem-actionMenu__edit'
+                  onClick={handleEditTitle}
+                >
+                  이름 수정
                 </button>
               )}
               <button

@@ -1,9 +1,13 @@
 import './CsvFileUpload.css'
 import { Icon } from '../icon/Icon'
 import { UPLOAD_ACCEPT } from '../../utils/excelFile'
+// 다크 테마에서 선 색을 바꿀 수 있게 SVG 를 직접 그린다.
+import RemoveIcon from '../../assets/detail/display-column-remove.svg?react'
 
-// CSV 생성·파일 변경 화면이 함께 쓰는 데이터 파일 업로드 섹션. 파일 읽기와 검증은 각 페이지가 맡는다.
+// CSV 생성·수정 화면이 함께 쓰는 데이터 파일 업로드 섹션. 파일 읽기와 검증은 각 페이지가 맡는다.
 // allowDrop: 화면 전체 끌어다 놓기를 지원하는 페이지(생성 화면)만 true 로 넘겨 안내 문구에 드래그를 넣는다.
+// optional: 수정 화면처럼 파일 첨부가 선택 항목일 때 true 로 넘긴다.
+// onClear: 첨부한 새 파일을 취소할 수 있는 화면(수정 화면)에서만 넘긴다.
 // fileNote: 파일을 읽은 뒤 '파일을 읽었어요' 대신 보여 줄 안내(예: 엑셀의 어느 시트를 읽었는지)
 export default function CsvFileUpload({
   inputId,
@@ -12,8 +16,11 @@ export default function CsvFileUpload({
   error = null,
   disabled = false,
   allowDrop = false,
+  optional = false,
+  emptyTitle = null,
   fileNote = null,
   onFileSelect,
+  onClear = null,
 }) {
   const hasFile = fileName !== ''
   // 다른 파일을 읽는 동안에는 이전 파일 대신 읽는 중 안내를 보여준다.
@@ -35,20 +42,37 @@ export default function CsvFileUpload({
     .filter(Boolean)
     .join(' ')
 
+  const titleClassName = [
+    'csvFileUpload__title',
+    optional && 'csvFileUpload__title--optionalRow',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const hitAreaLabel = showFile
+    ? `${fileName} 파일 변경`
+    : (emptyTitle ?? '파일 선택')
+
   return (
     <div className='csvFileUpload'>
       <div className='csvFileUpload__header'>
-        <div className='csvFileUpload__title'>
+        <div className={titleClassName}>
           <div className='csvFileUpload__title--title'>데이터 파일</div>
-          {!hasFile && !isReading && (
-            <div className='csvFileUpload__title--step'>먼저 파일을 첨부해주세요</div>
+          {optional ? (
+            <div className='csvFileUpload__title--optional'>선택</div>
+          ) : (
+            !hasFile &&
+            !isReading && (
+              <div className='csvFileUpload__title--step'>먼저 파일을 첨부해주세요</div>
+            )
           )}
         </div>
 
         {/*<div className='csvFileUpload__info'>엑셀 파일만 업로드 가능합니다.</div>*/}
 
-        {/* 상태가 바뀌어도 input 이 다시 만들어지지 않도록 label 과 input 은 하나만 둔다. */}
-        <label htmlFor={inputId} className={uploadClassName}>
+        {/* 상태가 바뀌어도 input 이 다시 만들어지지 않도록 컨테이너·input·label 을 그대로 유지한다.
+            첨부 취소 버튼은 label 바깥(형제)에 두고 z-index 로 올려, 눌렀을 때 파일 선택 창이 열리지 않게 한다. */}
+        <div className={uploadClassName}>
           <input
             id={inputId}
             className='csvFileUpload__uploadInput'
@@ -57,14 +81,34 @@ export default function CsvFileUpload({
             onChange={handleFileChange}
             disabled={disabled}
           />
+          <label
+            htmlFor={inputId}
+            className='csvFileUpload__hitArea'
+            aria-label={hitAreaLabel}
+            title={showFile ? fileName : undefined}
+          />
           {showFile ? (
             <>
               <span className='csvFileUpload__fileIcon' aria-hidden='true'>
                 <Icon name='button-file-sheet' width={20} height={20} />
               </span>
               <span className='csvFileUpload__fileCopy'>
-                <span className='csvFileUpload__fileName' title={fileName} aria-live='polite'>
-                  {fileName}
+                <span className='csvFileUpload__fileNameRow'>
+                  <span className='csvFileUpload__fileName' aria-live='polite'>
+                    {fileName}
+                  </span>
+                  {onClear && (
+                    <button
+                      type='button'
+                      className='csvFileUpload__clearButton'
+                      aria-label='첨부 파일 취소'
+                      title='첨부 취소'
+                      disabled={disabled}
+                      onClick={onClear}
+                    >
+                      <RemoveIcon className='csvFileUpload__clearIcon' aria-hidden='true' />
+                    </button>
+                  )}
                 </span>
                 <span
                   className={`csvFileUpload__fileStatus${fileNote ? ' csvFileUpload__fileStatus--notice' : ''}`}
@@ -72,7 +116,7 @@ export default function CsvFileUpload({
                   {fileNote ?? '파일을 읽었어요'}
                 </span>
               </span>
-              <span className='csvFileUpload__fileAction'>
+              <span className='csvFileUpload__fileAction' aria-hidden='true'>
                 <span className='csvFileUpload__text--desktop'>파일 변경</span>
                 <span className='csvFileUpload__text--mobile'>변경</span>
               </span>
@@ -85,6 +129,8 @@ export default function CsvFileUpload({
               <span className='csvFileUpload__uploadTitle'>
                 {isReading ? (
                   '파일을 읽는 중입니다'
+                ) : emptyTitle ? (
+                  emptyTitle
                 ) : allowDrop ? (
                   <>
                     {/* 터치 화면에는 끌어다 놓기가 없으므로 모바일에서는 누르기만 안내한다. */}
@@ -102,7 +148,7 @@ export default function CsvFileUpload({
               </span>
             </>
           )}
-        </label>
+        </div>
 
         {error && (
           <div className='csvFileUpload__error' role='alert'>

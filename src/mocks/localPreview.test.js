@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getLocalPreviewPrivateGet, getLocalPreviewPrivatePost, getLocalPreviewPublicGet } from './localPreview.js'
+import {
+  getLocalPreviewPrivateGet,
+  getLocalPreviewPrivatePatch,
+  getLocalPreviewPrivatePost,
+  getLocalPreviewPrivatePut,
+  getLocalPreviewPublicGet,
+} from './localPreview.js'
 
 const searchUrl = (id, values) => `/v1/events/${id}/search?${new URLSearchParams(values)}`
 
@@ -85,4 +91,15 @@ test('로컬 미리보기에서 이벤트 생성은 서버 데이터를 바꾸�
     success: true,
     data: { formUrl: 'https://forms.google.com/example-summer-seminar' },
   })
+})
+
+test('로컬 미리보기에서 샘플 이벤트 이름 수정과 활성 파일 이벤트 교체는 성공을 돌려준다', async () => {
+  assert.deepEqual(await getLocalPreviewPrivatePatch('/v1/events/preview-file-002/title'), { success: true })
+  assert.deepEqual(await getLocalPreviewPrivatePut('/v1/events/preview-file-002/file'), {
+    success: true,
+    data: { eventId: 'preview-file-002' },
+  })
+  await assert.rejects(getLocalPreviewPrivatePatch('/v1/events/preview-file-999/title'), /로컬 미리보기 응답이 없는 요청/)
+  await assert.rejects(getLocalPreviewPrivatePut('/v1/events/preview-file-006/file'), /로컬 미리보기 응답이 없는 요청/)
+  await assert.rejects(getLocalPreviewPrivatePut('/v1/events/preview-form-001/file'), /로컬 미리보기 응답이 없는 요청/)
 })

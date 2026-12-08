@@ -50,7 +50,7 @@
 
 .csvDetail-summary__list {
   display: grid;
-  grid-auto-rows: 1fr;
+  grid-auto-rows: minmax(28px, auto);
   gap: 14px;
 }
 
@@ -80,23 +80,179 @@
   overflow-wrap: anywhere;
 }
 
-.csvDetail-summary__value--id {
+.csvDetail-summary__value--id,
+.csvDetail-summary__value--title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.csvDetail-summary__titleText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.csvDetail-summary__copy,
+.csvDetail-summary__editBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+/* 연필 아이콘은 ID 복사 아이콘과 같은 선 색으로 맞춘다. */
+.csvDetail-summary__editBtn path {
+  stroke: var(--color-text-additional);
+}
+
+.csvDetail-summary__editBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .csvDetail-summary__copy:hover,
+  .csvDetail-summary__editBtn:hover:not(:disabled) {
+    background-color: var(--color-box-conditional);
+  }
+}
+
+.csvDetail-summary__editedBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background-color: var(--color-active-bg);
+  color: var(--color-action-view);
+  font-size: 11px;
+  font-weight: var(--font-medium);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.csvDetail-summary__revertBtn {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--color-text-additional);
+  font-size: 12px;
+  font-weight: var(--font-regular);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.csvDetail-summary__revertBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .csvDetail-summary__revertBtn:hover:not(:disabled) {
+    color: var(--color-text);
+  }
+}
+
+.csvDetail-summary__value--editing {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.csvDetail-summary__copy {
+.csvDetail-summary__titleInput {
+  flex: 1;
+  min-width: 0;
+  max-width: 440px;
+  height: 38px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1.5px solid #2d3b86;
+  border-radius: 8px;
+  background-color: var(--color-white);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.csvDetail-summary__titleInput::placeholder {
+  color: var(--color-input);
+  font-weight: var(--font-regular);
+}
+
+.csvDetail-summary__titleInput:focus {
+  outline: none;
+  border-color: #2d3b86;
+  box-shadow: 0 0 0 3px rgba(45, 59, 134, 0.14);
+}
+
+.csvDetail-summary__titleInput:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.csvDetail-summary__titleActions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.csvDetail-summary__titleConfirm,
+.csvDetail-summary__titleCancel {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  height: 38px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    opacity 0.15s ease;
 }
 
-.csvDetail-summary__copy:hover {
-  background-color: var(--color-box-conditional);
+.csvDetail-summary__titleConfirm {
+  border: 0;
+  background-color: var(--color-text);
+  color: var(--color-white);
+}
+
+.csvDetail-summary__titleCancel {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-white);
+  color: var(--color-text-additional);
+}
+
+.csvDetail-summary__titleConfirm:disabled,
+.csvDetail-summary__titleCancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .csvDetail-summary__titleConfirm:hover:not(:disabled) {
+    box-shadow: 0 2px 6px rgba(5, 0, 100, 0.16);
+  }
+
+  .csvDetail-summary__titleCancel:hover:not(:disabled) {
+    background-color: var(--color-box-conditional);
+  }
 }
 
 .csvDetail-summary__chips {
@@ -234,6 +390,11 @@
   gap: 10px;
 }
 
+/* 비활성 저장 버튼에 마우스를 올려도 금지 표시 대신 평소 커서를 유지한다. */
+.csvDetail-actions__buttons .eventButton-button:disabled {
+  cursor: default;
+}
+
 /* 남색 EventButton 과 같은 크기의 보조 버튼. 최종 확인 모달의 '돌아가기'와 같은 모양이다. */
 .csvDetail-secondaryButton {
   display: inline-flex;
@@ -285,6 +446,10 @@
 }
 
 .csvDetail-summary__copy:focus-visible,
+.csvDetail-summary__editBtn:focus-visible,
+.csvDetail-summary__revertBtn:focus-visible,
+.csvDetail-summary__titleConfirm:focus-visible,
+.csvDetail-summary__titleCancel:focus-visible,
 .csvDetail-alert__refresh:focus-visible,
 .csvDetail-secondaryButton:focus-visible {
   outline: 2px solid #2d3b86;
@@ -341,6 +506,39 @@
     display: none;
   }
 
+  .csvDetail-summary__editBtn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .csvDetail-summary__revertBtn {
+    min-height: 32px;
+    padding: 4px 6px;
+  }
+
+  .csvDetail-summary__value--editing {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .csvDetail-summary__titleInput {
+    width: 100%;
+    max-width: none;
+    height: 48px;
+  }
+
+  .csvDetail-summary__titleActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .csvDetail-summary__titleConfirm,
+  .csvDetail-summary__titleCancel {
+    width: 100%;
+    height: 44px;
+  }
+
   .csvDetail-status {
     padding-top: 40px;
     padding-bottom: 32px;
@@ -375,7 +573,7 @@
   }
 }
 
-/* 다크 테마 (Figma '13 · 파일 변경 페이지 · Light / Dark'). .adminLayout 의 data-theme 은 AdminLayout 이 정한다.
+/* 다크 테마 (Figma '15 · 이벤트 수정 (FILE) (확정)'). .adminLayout 의 data-theme 은 AdminLayout 이 정한다.
    색은 palette.css 의 --home-dark-* 다. 업로드·컬럼 선택·미리보기는 각 공통 컴포넌트의 다크 규칙을 쓴다. */
 [data-theme='dark'] .csvDetail-title,
 [data-theme='dark'] .csvDetail-summary__title,
@@ -395,13 +593,64 @@
   color: var(--home-dark-text-secondary);
 }
 
-[data-theme='dark'] .csvDetail-summary__copy:hover {
-  background-color: var(--home-dark-raised);
+@media (hover: hover) {
+  [data-theme='dark'] .csvDetail-summary__copy:hover,
+  [data-theme='dark'] .csvDetail-summary__editBtn:hover:not(:disabled) {
+    background-color: var(--home-dark-raised);
+  }
+
+  [data-theme='dark'] .csvDetail-summary__revertBtn:hover:not(:disabled) {
+    color: var(--home-dark-text);
+  }
+
+  [data-theme='dark'] .csvDetail-summary__titleConfirm:hover:not(:disabled) {
+    box-shadow: 0 2px 8px rgb(173 185 244 / 0.24);
+  }
+
+  [data-theme='dark'] .csvDetail-summary__titleCancel:hover:not(:disabled) {
+    background-color: var(--home-dark-raised);
+  }
 }
 
-/* 복사 아이콘은 선 색이 SVG 에 박혀 있어 path 를 덮어쓴다. */
-[data-theme='dark'] .csvDetail-summary__copy path {
+/* 복사·연필 아이콘은 선 색이 SVG 에 박혀 있어 path 를 덮어쓴다. */
+[data-theme='dark'] .csvDetail-summary__copy path,
+[data-theme='dark'] .csvDetail-summary__editBtn path {
   stroke: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .csvDetail-summary__editedBadge {
+  background-color: var(--home-dark-positive-bg);
+  color: var(--home-dark-positive);
+}
+
+[data-theme='dark'] .csvDetail-summary__revertBtn {
+  color: var(--home-dark-text-muted);
+}
+
+[data-theme='dark'] .csvDetail-summary__titleInput {
+  border-color: var(--home-dark-accent);
+  background-color: var(--home-dark-control);
+  color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .csvDetail-summary__titleInput::placeholder {
+  color: var(--home-dark-placeholder);
+}
+
+[data-theme='dark'] .csvDetail-summary__titleInput:focus {
+  border-color: var(--home-dark-accent);
+  box-shadow: 0 0 0 3px rgb(173 185 244 / 0.18);
+}
+
+[data-theme='dark'] .csvDetail-summary__titleConfirm {
+  background-color: var(--home-dark-accent);
+  color: var(--home-dark-on-accent);
+}
+
+[data-theme='dark'] .csvDetail-summary__titleCancel {
+  border-color: var(--home-dark-border);
+  background-color: transparent;
+  color: var(--home-dark-text-secondary);
 }
 
 /* 조회용 칩은 생성 화면의 선택 칩과 같은 색이다. 표시용 칩과는 면 색이 거의 같아 글자색으로 구분된다. */
@@ -466,6 +715,10 @@
 }
 
 [data-theme='dark'] .csvDetail-summary__copy:focus-visible,
+[data-theme='dark'] .csvDetail-summary__editBtn:focus-visible,
+[data-theme='dark'] .csvDetail-summary__revertBtn:focus-visible,
+[data-theme='dark'] .csvDetail-summary__titleConfirm:focus-visible,
+[data-theme='dark'] .csvDetail-summary__titleCancel:focus-visible,
 [data-theme='dark'] .csvDetail-alert__refresh:focus-visible,
 [data-theme='dark'] .csvDetail-secondaryButton:focus-visible,
 [data-theme='dark'] .csvDetail-status .eventButton-button:focus-visible {
