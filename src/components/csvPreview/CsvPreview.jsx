@@ -61,7 +61,7 @@ export default function CsvPreview({
         <div className='csvPreview__empty'>
           <div className='csvPreview__emptyTitle'>파일을 먼저 업로드 해주세요</div>
           <div className='csvPreview__emptyDescription'>
-            엑셀, CSV, TSV 파일을 첨부하면 이 영역에 데이터 미리보기가 표시됩니다.
+            엑셀 파일(.xlsx, .xls)을 첨부하면 이 영역에 데이터 미리보기가 표시됩니다.
           </div>
         </div>
       )}
