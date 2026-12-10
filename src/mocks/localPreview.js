@@ -247,7 +247,8 @@ export const getLocalPreviewPublicGet = (url) => {
 
   const searchColumns = [...(previewFileDetails[event.id]?.searchColumns ?? ['이름', '학번'])]
   if (match[2] === 'summary') {
-    return Promise.resolve({ success: true, data: { ...event, searchColumns } })
+    // 실제 서버 응답(SearchColumnsAndEventId)처럼 eventId 를 담는다
+    return Promise.resolve({ success: true, data: { ...event, eventId: event.id, searchColumns } })
   }
 
   const answers = event.eventType === 'FORM' ? previewFormAnswers : previewFileAnswers[event.id]

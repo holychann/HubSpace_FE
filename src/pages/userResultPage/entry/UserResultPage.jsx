@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { fetchUserSearch } from '../apis/fetchUserSearch'
 import LoadingSpinner from '../../../components/loadingSpinner/LoadingSpinner'
 import UserDetailContent from '../../userDetailPage/component/UserDetailContent'
+import { pickEventDetailState } from '../../userDetailPage/utils/eventDetailReuse'
 import AnimatedCheck from '../../../components/animatedCheck/AnimatedCheck'
 import AlertIcon from '../../../assets/result/result-alert.svg?react'
 
@@ -96,10 +97,11 @@ export default function UserResultPage() {
       userSearchResult.userResultType === 'notFound' &&
       isGoogleFormsEvent(eventDetail)
     ) {
+      // 받은 이벤트 정보를 함께 돌려줘 조회 화면이 /summary 를 다시 부르지 않게 한다
       const searchParams = new URLSearchParams({ eventId: String(eventId) })
       navigate(`/search?${searchParams.toString()}`, {
         replace: true,
-        state: { userSearchData },
+        state: { userSearchData, ...pickEventDetailState(location.state) },
       })
       return
     }

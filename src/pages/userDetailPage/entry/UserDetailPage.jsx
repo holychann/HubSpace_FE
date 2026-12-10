@@ -8,6 +8,7 @@ import { useFetchEventDetail } from '../apis/fetchEventDetail'
 import LoadingSpinner from '../../../components/loadingSpinner/LoadingSpinner'
 import LookupLayout from '../../../components/lookupLayout/LookupLayout'
 import UserDetailContent from '../component/UserDetailContent'
+import { createEventDetailState, getReusableEventDetail } from '../utils/eventDetailReuse'
 
 // 사용자 이벤트 신청 조회 페이지
 export default function UserDetailPage() {
@@ -15,8 +16,9 @@ export default function UserDetailPage() {
   const location = useLocation()
   const eventId = useSearchParams()[0].get('eventId')
 
-  // api로 이벤트 정보 조회
-  const { eventDetail, loading, error } = useFetchEventDetail(eventId)
+  // api로 이벤트 정보 조회. 결과 화면에서 같은 페이지 로드 안에 돌아왔으면 기록에 남긴 정보를 그대로 쓴다.
+  const reusableEventDetail = getReusableEventDetail(location.state, eventId)
+  const { eventDetail, loading, error } = useFetchEventDetail(eventId, reusableEventDetail, location.key)
 
   if (loading) {
     return <UserDetailLoading />
@@ -51,6 +53,8 @@ export default function UserDetailPage() {
 
   return (
     <UserDetailForm
+      // 다른 이벤트로 바뀌면 이전 이벤트의 입력값을 남기지 않는다
+      key={eventId}
       eventDetail={eventDetail}
       eventId={eventId}
       navigate={navigate}
@@ -128,16 +132,18 @@ function UserDetailForm({ eventDetail, eventId, navigate, restoredUserSearchData
     isNavigatingRef.current = true
     document.activeElement?.blur()
 
-    // 결과 화면에서 '다시 조회하기'나 뒤로 가기로 돌아왔을 때 입력값이 남아 있도록 현재 기록에 저장한다
+    // 결과 화면에서 '다시 조회하기'나 뒤로 가기로 돌아왔을 때 입력값이 남아 있도록 현재 기록에 저장한다.
+    // 이벤트 정보도 함께 남겨, 돌아왔을 때 /summary 를 다시 부르지 않는다(새로고침한 뒤에는 다시 부른다).
+    const eventDetailState = createEventDetailState(eventId, eventDetail)
     const searchParams = new URLSearchParams({ eventId: String(eventId) })
     navigate(`/search?${searchParams.toString()}`, {
       replace: true,
-      state: { userSearchData: userFormData },
+      state: { userSearchData: userFormData, ...eventDetailState },
     })
 
     // result 페이지로 이동
     // userSearchData -> 사용자가 입력한 값
-    navigate('/result', { state: { eventId, eventDetail, userSearchData: userFormData } })
+    navigate('/result', { state: { eventId, userSearchData: userFormData, ...eventDetailState } })
   }
 
   return (

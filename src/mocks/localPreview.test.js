@@ -13,6 +13,8 @@ const searchUrl = (id, values) => `/v1/events/${id}/search?${new URLSearchParams
 test('샘플 파일과 폼의 공개 조회 화면에 검색 항목을 제공한다', async () => {
   for (const [id, eventType] of [['preview-file-002', 'FILE'], ['preview-form-001', 'FORM']]) {
     const { data } = await getLocalPreviewPublicGet(`/v1/events/${id}/summary`)
+    // 실제 서버 응답처럼 eventId 를 담아, 결과 화면에서 돌아올 때 같은 이벤트인지 확인할 수 있다
+    assert.equal(data.eventId, id)
     assert.equal(data.eventType, eventType)
     assert.ok(data.eventTitle)
     assert.deepEqual(data.searchColumns, ['이름', '학번'])
