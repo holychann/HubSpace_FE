@@ -35,6 +35,11 @@ const FILE_NOTICES = [
     title: '생성 후에도 파일을 바꿀 수 있어요',
     description: '이벤트를 만든 뒤 새로운 파일로 교체할 수 있습니다.',
   },
+  {
+    title: '하이픈·띄어쓰기·대소문자는 달라도 조회돼요',
+    description:
+      '전화번호의 하이픈(-), 이름 띄어쓰기, 영문 대소문자가 명단과 달라도 조회됩니다. 단, 자릿수가 다른 값(예: 990101과 19990101)은 다르게 인식됩니다.',
+  },
 ]
 
 const parseDelimitedText = (text, delimiter) => {

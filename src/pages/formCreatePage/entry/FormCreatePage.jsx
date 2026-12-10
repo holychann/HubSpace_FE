@@ -31,6 +31,11 @@ const FORM_NOTICES = [
     title: '생성된 폼은 자유롭게 꾸밀 수 있어요',
     description: '폼 제목과 설명, 직접 추가한 질문은 자유롭게 수정할 수 있습니다.',
   },
+  {
+    title: '하이픈·띄어쓰기·대소문자는 달라도 조회돼요',
+    description:
+      '신청서 응답과 조회 입력의 하이픈(-), 띄어쓰기, 영문 대소문자가 달라도 조회됩니다. 단, 자릿수가 다른 값(예: 990101과 19990101)은 다르게 인식됩니다.',
+  },
 ]
 
 export default function FormCreatePage() {
