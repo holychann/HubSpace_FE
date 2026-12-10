@@ -8,6 +8,7 @@ import CsvPreview from '../../../components/csvPreview/CsvPreview'
 import { toast } from 'sonner'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { createFileEvent } from '../apis/createFileEvent'
+import { getFileCreateErrorMessage } from '../utils/fileEventCreate'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
 import CreateLoadingOverlay from '../../../components/createLoading/CreateLoadingOverlay'
 import {
@@ -329,10 +330,9 @@ export default function CsvCreatePage() {
       finishCreateRef.current = () => navigate('/dashboard')
       setLoadingStatus('created')
     } catch (err) {
+      // 오버레이만 닫고 입력값은 그대로 두어 바로 다시 시도할 수 있게 한다.
       setLoadingStatus('idle')
-      const message =
-        err?.response?.data?.message || err?.message || '파일 이벤트 생성에 실패했습니다.'
-      toast.error(message, { duration: 2000 })
+      toast.error(getFileCreateErrorMessage(err), { duration: 2000 })
     } finally {
       if (!created) setIsSubmitting(false)
     }
