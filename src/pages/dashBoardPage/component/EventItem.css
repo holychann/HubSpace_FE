@@ -105,40 +105,89 @@
 
 .eventItem-link__link {
   min-width: 0;
-  line-height: 1.2;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.eventItem-link__copy {
-  flex-shrink: 0;
+.eventItem-link__anchor {
+  align-self: flex-start;
+  max-width: 100%;
+  padding-bottom: 2px;
+  margin-bottom: -2px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
-/* 아이콘은 currentColor 라 링크 상자 글자색(조회용 청록, 다크는 카드 전용 색)을 따른다.
-   Figma 처럼 복사 아이콘과 16px 떨어지게 오른쪽 여백을 4px 더 둔다. */
-.eventItem-link__qr {
+.eventItem-link__anchor:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 아이콘은 currentColor 라 링크 상자 글자색(조회용 청록, 폼 보라, 다크는 카드 전용 색)을 따른다.
+   32px 버튼 안에 QR(16px)·복사(14px) 아이콘을 가운데 두어 Figma 처럼 16px 안팎 간격을 유지하면서
+   키보드 포커스와 클릭 영역을 확보한다. */
+.eventItem-link__actions {
   display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
-  margin-right: 4px;
-  padding: 0;
+  margin-right: -8px;
+}
+
+.eventItem-link__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
   color: inherit;
   cursor: pointer;
 }
 
-.eventItem-link__qr:focus-visible {
+.eventItem-link__action:focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 3px;
-  border-radius: 4px;
+  outline-offset: 2px;
 }
 
-.eventItem-link__copy,
+.eventItem-link__action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .eventItem-item__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -10px -6px 0;
+  border-radius: 8px;
   cursor: pointer;
 }
 
-.eventItem-item__more {
-  padding: 6px 10px;
+.eventItem-item__more:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .eventItem-link__anchor:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .eventItem-link__action:hover:not(:disabled) {
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  .eventItem-item__more:hover {
+    background-color: var(--color-box-conditional);
+  }
 }
 
 .eventItem-actions {
@@ -177,9 +226,18 @@
   color: var(--color-exit);
 }
 
-.eventItem-actionMenu__edit:hover,
-.eventItem-actionMenu__delete:hover {
+.eventItem-actionMenu__edit:focus-visible,
+.eventItem-actionMenu__delete:focus-visible {
   background-color: var(--color-box-conditional);
+  outline: 2px solid #2d3b86;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .eventItem-actionMenu__edit:hover,
+  .eventItem-actionMenu__delete:hover {
+    background-color: var(--color-box-conditional);
+  }
 }
 
 .eventItem-actionMenu__edit:disabled,
@@ -398,6 +456,22 @@
     flex-shrink: 0;
   }
 
+  .eventItem-item__more {
+    width: 44px;
+    height: 44px;
+    margin: -10px -14px -10px 0;
+  }
+
+  .eventItem-link__actions {
+    margin-right: -10px;
+  }
+
+  .eventItem-link__action {
+    width: 38px;
+    height: 44px;
+    margin-block: -6px;
+  }
+
   .eventItem-createdTip {
     top: calc(100% + 10px);
     gap: 12px;
@@ -510,6 +584,10 @@
     0 2px 6px rgb(0 0 0 / 0.3);
 }
 
+[data-theme='dark'] .eventItem-item__more:focus-visible {
+  outline-color: var(--home-dark-icon);
+}
+
 /* 더보기 메뉴 */
 [data-theme='dark'] .eventItem-actionMenu {
   border-color: var(--home-dark-border-soft);
@@ -521,7 +599,16 @@
   color: var(--home-dark-danger);
 }
 
-[data-theme='dark'] .eventItem-actionMenu__edit:hover,
-[data-theme='dark'] .eventItem-actionMenu__delete:hover {
+[data-theme='dark'] .eventItem-actionMenu__edit:focus-visible,
+[data-theme='dark'] .eventItem-actionMenu__delete:focus-visible {
   background-color: rgb(255 255 255 / 0.06);
+  outline-color: var(--home-dark-icon);
+}
+
+@media (hover: hover) {
+  [data-theme='dark'] .eventItem-item__more:hover,
+  [data-theme='dark'] .eventItem-actionMenu__edit:hover,
+  [data-theme='dark'] .eventItem-actionMenu__delete:hover {
+    background-color: rgb(255 255 255 / 0.06);
+  }
 }

@@ -18,3 +18,21 @@ export function makeSearchUrl(id) {
   const origin = isLocalPreviewMode ? window.location.origin : 'https://hubspacekw.com'
   return `${origin}/search?eventId=${encodeURIComponent(id)}`
 }
+
+// 대시보드 링크를 새 탭으로 열 때 http/https 주소만 허용해 안전하지 않은 스킴(javascript: 등)을 걸러낸다.
+export function toSafeHttpUrl(url) {
+  if (typeof url !== 'string') return null
+
+  const trimmed = url.trim()
+  if (!trimmed) return null
+
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null
+    }
+    return parsed.href
+  } catch {
+    return null
+  }
+}

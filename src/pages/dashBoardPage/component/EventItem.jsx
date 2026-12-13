@@ -1,6 +1,6 @@
 import './EventItem.css'
 import { toast } from 'sonner'
-import { formatDate, makeSearchUrl } from '../utils/formatStrings'
+import { formatDate, makeSearchUrl, toSafeHttpUrl } from '../utils/formatStrings'
 import { Icon } from '../../../components/icon/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -32,21 +32,37 @@ export default function EventItem({
   const isDeletingRef = useRef(false)
   const isClosingRef = useRef(false)
   const actionMenuRef = useRef(null)
+  const moreButtonRef = useRef(null)
   const navigate = useNavigate()
   const canEditFileEvent = event.eventType === 'FILE' && event.isActive === true
   const fileNameLabel = toFileNameLabel(event.fileName)
   const isJustCreated = event.eventType === 'FORM' && Array.isArray(createdSearchColumns)
+  const searchUrl = makeSearchUrl(event.id)
+  const safeSearchHref = toSafeHttpUrl(searchUrl)
+  const safeFormHref = toSafeHttpUrl(event.formUrl)
 
   useEffect(() => {
+    if (!isActionMenuOpen) return
+
     const handleClickOutside = (e) => {
       if (!actionMenuRef.current?.contains(e.target)) {
         setIsActionMenuOpen(false)
       }
     }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsActionMenuOpen(false)
+        moreButtonRef.current?.focus()
+      }
+    }
 
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isActionMenuOpen])
 
   const handleDismissCreated = () => {
     if (isCreatedLeaving) return
@@ -71,6 +87,7 @@ export default function EventItem({
   }
 
   const handleCopyUrl = (url) => {
+    if (!url) return
     navigator.clipboard
       .writeText(url)
       .then(() => {
@@ -204,17 +221,23 @@ export default function EventItem({
           </div>
         </div>
         <div className='eventItem-actions' ref={actionMenuRef}>
-          <Icon
-            name='button-more'
-            width={3}
+          <button
+            ref={moreButtonRef}
+            type='button'
             className='eventItem-item__more'
+            aria-label={`'${event.eventTitle}' 메뉴`}
+            aria-haspopup='menu'
+            aria-expanded={isActionMenuOpen}
             onClick={handleMoreClick}
-          />
+          >
+            <Icon name='button-more' width={3} aria-hidden='true' />
+          </button>
           {isActionMenuOpen && (
-            <div className='eventItem-actionMenu'>
+            <div className='eventItem-actionMenu' role='menu'>
               {canEditFileEvent ? (
                 <button
                   type='button'
+                  role='menuitem'
                   className='eventItem-actionMenu__edit'
                   onClick={handleEditFileEvent}
                 >
@@ -223,6 +246,7 @@ export default function EventItem({
               ) : (
                 <button
                   type='button'
+                  role='menuitem'
                   className='eventItem-actionMenu__edit'
                   onClick={handleEditTitle}
                 >
@@ -231,6 +255,7 @@ export default function EventItem({
               )}
               <button
                 type='button'
+                role='menuitem'
                 className='eventItem-actionMenu__edit'
                 onClick={handleCloseClick}
               >
@@ -238,6 +263,7 @@ export default function EventItem({
               </button>
               <button
                 type='button'
+                role='menuitem'
                 className='eventItem-actionMenu__delete'
                 onClick={handleDeleteClick}
               >
@@ -251,35 +277,72 @@ export default function EventItem({
         <div className='eventItem-search'>
           <div className='eventItem-link__info'>
             <div className='eventItem-link__title'>조회용 링크</div>
-            <div className='eventItem-link__link'>{makeSearchUrl(event.id)}</div>
+            {safeSearchHref ? (
+              <a
+                href={safeSearchHref}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='eventItem-link__link eventItem-link__anchor'
+                aria-label={`'${event.eventTitle}' 조회용 링크 새 탭에서 열기`}
+                title={searchUrl}
+              >
+                {searchUrl}
+              </a>
+            ) : (
+              <div className='eventItem-link__link'>{searchUrl}</div>
+            )}
           </div>
-          <button
-            type='button'
-            className='eventItem-link__qr'
-            aria-label='QR 코드 보기'
-            onClick={() => setIsQrOpen(true)}
-          >
-            <Icon name='button-qr-search' height={16} />
-          </button>
-          <Icon
-            name='button-copy-search'
-            height={12}
-            className='eventItem-link__copy'
-            onClick={() => handleCopyUrl(makeSearchUrl(event.id))}
-          />
+          <div className='eventItem-link__actions'>
+            <button
+              type='button'
+              className='eventItem-link__action eventItem-link__qr'
+              aria-label='조회용 링크 QR 코드 보기'
+              disabled={!searchUrl}
+              onClick={() => setIsQrOpen(true)}
+            >
+              <Icon name='button-qr-search' height={16} aria-hidden='true' />
+            </button>
+            <button
+              type='button'
+              className='eventItem-link__action eventItem-link__copy'
+              aria-label='조회용 링크 복사'
+              disabled={!searchUrl}
+              onClick={() => handleCopyUrl(searchUrl)}
+            >
+              <Icon name='button-copy-search' height={12} aria-hidden='true' />
+            </button>
+          </div>
         </div>
         {event.eventType === 'FORM' && (
           <div className='eventItem-apply'>
             <div className='eventItem-link__info'>
               <div className='eventItem-link__title'>폼 링크</div>
-              <div className='eventItem-link__link'>{event.formUrl}</div>
+              {safeFormHref ? (
+                <a
+                  href={safeFormHref}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='eventItem-link__link eventItem-link__anchor'
+                  aria-label={`'${event.eventTitle}' 폼 링크 새 탭에서 열기`}
+                  title={event.formUrl}
+                >
+                  {event.formUrl}
+                </a>
+              ) : (
+                <div className='eventItem-link__link'>{event.formUrl}</div>
+              )}
             </div>
-            <Icon
-              name='button-copy-form'
-              height={12}
-              className='eventItem-link__copy'
-              onClick={() => handleCopyUrl(event.formUrl)}
-            />
+            <div className='eventItem-link__actions'>
+              <button
+                type='button'
+                className='eventItem-link__action eventItem-link__copy'
+                aria-label='폼 링크 복사'
+                disabled={!event.formUrl}
+                onClick={() => handleCopyUrl(event.formUrl)}
+              >
+                <Icon name='button-copy-form' height={12} aria-hidden='true' />
+              </button>
+            </div>
             {isJustCreated && (
               <div className='eventItem-createdTip' role='status'>
                 <div className='eventItem-createdTip__copy'>
@@ -335,8 +398,8 @@ export default function EventItem({
       <EventQrModal
         isOpen={isQrOpen}
         eventTitle={event.eventTitle}
-        url={makeSearchUrl(event.id)}
-        onCopy={() => handleCopyUrl(makeSearchUrl(event.id))}
+        url={searchUrl}
+        onCopy={() => handleCopyUrl(searchUrl)}
         onClose={() => setIsQrOpen(false)}
       />
     </div>
