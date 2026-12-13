@@ -59,8 +59,27 @@ export const readResultSession = (eventId, storage = getDefaultStorage()) => {
   }
 }
 
+// 이벤트가 종료·삭제로 확정되면 입력값(개인정보)이 든 기록을 남기지 않도록 해당 eventId 의 기록만 지운다.
+export const clearResultSession = (eventId, storage = getDefaultStorage()) => {
+  if (!storage || !eventId) return
+
+  try {
+    storage.removeItem(`${STORAGE_KEY_PREFIX}${String(eventId)}`)
+  } catch {
+    // 저장소를 쓸 수 없는 환경에서는 애초에 저장되지 않았으므로 지울 것도 없다.
+  }
+}
+
+// 종료·삭제가 확정된 뒤 /result 기록의 location.state 로 남기는 값.
+// 입력값(개인정보)과 이벤트 정보는 빼고 어느 이벤트가 어떤 상태('closed' | 'notFound')로 확정됐는지만 둔다.
+export const createUnavailableResultState = (eventId, status) => ({
+  eventId: String(eventId),
+  unavailableStatus: status,
+})
+
 // /result 진입 시 location.state → sessionStorage 순으로 조회 컨텍스트를 복구한다.
 // URL 에는 개인정보 없이 eventId 만 두고, 입력값이 없는 직접 진입은 /search 로 돌려보낸다.
+// 종료·삭제가 확정된 기록(createUnavailableResultState)은 다시 조회하지 않도록 'unavailable' 로 돌려준다.
 export const resolveResultContext = ({ searchParamsEventId, locationState, storage = getDefaultStorage() }) => {
   const normalizedParamId =
     typeof searchParamsEventId === 'string' && searchParamsEventId.trim() ? searchParamsEventId.trim() : null
@@ -72,6 +91,15 @@ export const resolveResultContext = ({ searchParamsEventId, locationState, stora
 
   if (!eventId) {
     return { kind: 'missingEventId' }
+  }
+
+  // 같은 이벤트의 확정 상태가 남아 있으면 저장소를 읽지 않는다. 다른 이벤트의 것이거나 값이 잘못됐으면 무시한다.
+  const unavailableStatus = locationState?.unavailableStatus
+  if (
+    isSameEventId(locationState?.eventId, eventId) &&
+    (unavailableStatus === 'closed' || unavailableStatus === 'notFound')
+  ) {
+    return { kind: 'unavailable', eventId, status: unavailableStatus }
   }
 
   const stateMatchesEvent =

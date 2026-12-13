@@ -2,7 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   formatLookupDocumentTitle,
+  formatResultDocumentTitle,
+  getResultStatusScreen,
   getResultSuccessSubtitle,
+  getUnavailableStatus,
   processUserResult,
 } from './UserFieldConfig.js'
 
@@ -47,4 +50,59 @@ test('조회 성공이면 detail 과 answers 를 돌려준다', () => {
     userResultType: 'detail',
     userDetailInfo: { 이름: '조성찬', 학번: '24' },
   })
+})
+
+test('이벤트 종료·삭제로 확정된 결과만 조회 불가 상태(getUnavailableStatus)를 돌려준다', () => {
+  assert.equal(getUnavailableStatus({ userResultType: 'eventClosed' }), 'closed')
+  assert.equal(getUnavailableStatus({ userResultType: 'eventNotFound' }), 'notFound')
+  assert.equal(getUnavailableStatus({ userResultType: 'notFound' }), null)
+  assert.equal(getUnavailableStatus({ userResultType: 'detail', userDetailInfo: {} }), null)
+  assert.equal(getUnavailableStatus(null), null)
+})
+
+test('종료·삭제가 확정된 기록(unavailable)은 조회 상태와 관계없이 확정된 상태 안내 화면을 보여 준다', () => {
+  const unavailable = { contextKind: 'unavailable', loading: false, hasFetchError: false, userSearchResult: null }
+
+  assert.equal(getResultStatusScreen({ ...unavailable, unavailableStatus: 'closed' }), 'closed')
+  assert.equal(getResultStatusScreen({ ...unavailable, unavailableStatus: 'notFound' }), 'notFound')
+  // 확정 직후에는 화면에 남아 있는 이전 조회 상태가 섞여 들어올 수 있다.
+  assert.equal(
+    getResultStatusScreen({
+      ...unavailable,
+      unavailableStatus: 'closed',
+      loading: true,
+      hasFetchError: true,
+      userSearchResult: { userResultType: 'detail', userDetailInfo: {} },
+    }),
+    'closed',
+  )
+})
+
+test('결과 화면이 보여 줄 상태 안내 화면을 진입 상태와 조회 결과로 정한다', () => {
+  const ready = { contextKind: 'ready', loading: false, hasFetchError: false }
+
+  assert.equal(getResultStatusScreen({ contextKind: 'missingEventId', loading: false }), 'notFound')
+  assert.equal(getResultStatusScreen({ ...ready, hasFetchError: true, userSearchResult: null }), 'error')
+  assert.equal(getResultStatusScreen({ ...ready, userSearchResult: null }), 'error')
+  assert.equal(getResultStatusScreen({ ...ready, userSearchResult: { userResultType: 'eventClosed' } }), 'closed')
+  assert.equal(getResultStatusScreen({ ...ready, userSearchResult: { userResultType: 'eventNotFound' } }), 'notFound')
+})
+
+test('조회 중·조회 성공·일반 미조회·입력 화면 이동에서는 상태 안내 화면을 보여 주지 않는다', () => {
+  const ready = { contextKind: 'ready', loading: false, hasFetchError: false }
+
+  assert.equal(getResultStatusScreen({ ...ready, loading: true, userSearchResult: null }), null)
+  // 다시 시도 직후에는 이전 오류 표시가 남아 있어도 조회 중 화면이 먼저다.
+  assert.equal(getResultStatusScreen({ ...ready, loading: true, hasFetchError: true, userSearchResult: null }), null)
+  assert.equal(getResultStatusScreen({ ...ready, userSearchResult: { userResultType: 'detail', userDetailInfo: {} } }), null)
+  assert.equal(getResultStatusScreen({ ...ready, userSearchResult: { userResultType: 'notFound' } }), null)
+  assert.equal(getResultStatusScreen({ contextKind: 'needsInput', loading: false }), null)
+})
+
+test('결과 화면 탭 제목은 상태 안내 화면에서 이벤트 제목 없이 허브스페이스만 둔다', () => {
+  assert.equal(formatResultDocumentTitle('여름 세미나 신청', null), '여름 세미나 신청 조회 결과 | 허브스페이스')
+  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'closed'), '허브스페이스')
+  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'notFound'), '허브스페이스')
+  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'error'), '허브스페이스')
+  assert.equal(formatResultDocumentTitle(null, null), '허브스페이스')
 })

@@ -17,6 +17,29 @@ export const formatLookupDocumentTitle = (eventTitle, suffix = '') => {
   return suffix ? `${trimmed} ${suffix} | 허브스페이스` : `${trimmed} | 허브스페이스`
 }
 
+// 이벤트가 종료·삭제로 확정되어 더는 조회할 수 없는 결과면 그 상태('closed' | 'notFound')를, 아니면 null 을 돌려준다.
+// 일시 오류·일반 미조회·조회 성공은 다시 시도하거나 새로고침으로 복구할 수 있어 해당하지 않는다.
+export const getUnavailableStatus = (userSearchResult) => {
+  if (userSearchResult?.userResultType === 'eventClosed') return 'closed'
+  if (userSearchResult?.userResultType === 'eventNotFound') return 'notFound'
+  return null
+}
+
+// 결과 화면이 조회 결과 대신 보여 줄 상태 안내 화면('closed' | 'notFound' | 'error'). 없으면 null.
+// 화면 분기와 탭 제목이 같은 값을 쓰도록 한곳에서 정한다.
+// unavailableStatus: 종료·삭제가 이미 확정된 기록(contextKind 'unavailable')의 상태. 다시 조회하지 않고 그대로 보여 준다.
+export const getResultStatusScreen = ({ contextKind, unavailableStatus, loading, hasFetchError, userSearchResult }) => {
+  if (contextKind === 'missingEventId') return 'notFound'
+  if (contextKind === 'unavailable') return unavailableStatus === 'closed' ? 'closed' : 'notFound'
+  if (contextKind !== 'ready' || loading) return null
+  if (hasFetchError || !userSearchResult) return 'error'
+  return getUnavailableStatus(userSearchResult)
+}
+
+// 결과 화면 탭 제목. 상태 안내 화면에서는 조회 화면(/search)의 상태 안내 화면처럼 이벤트 제목 없이 서비스 이름만 둔다.
+export const formatResultDocumentTitle = (eventTitle, statusScreen) =>
+  statusScreen ? formatLookupDocumentTitle(null) : formatLookupDocumentTitle(eventTitle, '조회 결과')
+
 // 사용자 조회 결과 처리
 export const processUserResult = (userApiResponse, eventDetail) => {
   const { searchColumns } = eventDetail

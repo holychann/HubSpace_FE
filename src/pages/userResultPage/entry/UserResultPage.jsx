@@ -3,12 +3,19 @@ import LookupLayout from '../../../components/lookupLayout/LookupLayout'
 import './UserResultPage.css'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  formatLookupDocumentTitle,
+  formatResultDocumentTitle,
+  getResultStatusScreen,
   getResultSuccessSubtitle,
+  getUnavailableStatus,
   isGoogleFormsEvent,
   processUserResult,
 } from '../utils/UserFieldConfig'
-import { resolveResultContext, saveResultSession } from '../utils/resultSession'
+import {
+  clearResultSession,
+  createUnavailableResultState,
+  resolveResultContext,
+  saveResultSession,
+} from '../utils/resultSession'
 
 import { fetchUserSearch } from '../apis/fetchUserSearch'
 import LoadingSpinner from '../../../components/loadingSpinner/LoadingSpinner'
@@ -17,6 +24,8 @@ import { pickEventDetailState } from '../../userDetailPage/utils/eventDetailReus
 import AnimatedCheck from '../../../components/animatedCheck/AnimatedCheck'
 import AlertIcon from '../../../assets/result/result-alert.svg?react'
 import EventStatusScreen from '../../../components/eventStatusScreen/EventStatusScreen'
+
+const RESULT_PATH = '/result'
 
 // 사용자 이벤트 신청 조회 결과 페이지
 export default function UserResultPage() {
@@ -48,9 +57,18 @@ export default function UserResultPage() {
     document.querySelector('.gradient-layout')?.scrollTo(0, 0)
   }, [])
 
+  // 조회 결과 대신 보여 줄 상태 안내 화면(종료·없음·일시 오류). 없으면 null.
+  const statusScreen = getResultStatusScreen({
+    contextKind: context.kind,
+    unavailableStatus: context.status,
+    loading,
+    hasFetchError,
+    userSearchResult,
+  })
+
   useEffect(() => {
-    document.title = formatLookupDocumentTitle(eventDetail?.eventTitle, '조회 결과')
-  }, [eventDetail?.eventTitle])
+    document.title = formatResultDocumentTitle(eventDetail?.eventTitle, statusScreen)
+  }, [eventDetail?.eventTitle, statusScreen])
 
   useEffect(() => {
     if (!isReady) {
@@ -58,9 +76,7 @@ export default function UserResultPage() {
       return undefined
     }
 
-    // location.state 로 진입한 경우 새로고침 복구를 위해 같은 탭 sessionStorage 에 동기화한다.
-    saveResultSession(eventId, { eventDetail, userSearchData })
-
+    const visitKey = location.key
     let cancelled = false
     const fetchData = async () => {
       setLoading(true)
@@ -68,9 +84,31 @@ export default function UserResultPage() {
       setCanGoBack(false)
       try {
         const userApiResponse = await fetchUserSearch(eventId, userSearchData)
-        if (cancelled) return
         const processResult = processUserResult(userApiResponse, eventDetail)
+        const unavailableStatus = getUnavailableStatus(processResult)
+        // 종료·삭제가 확정된 이벤트는 다시 조회할 수 없으므로 입력값(개인정보)이 든 세션 기록을 지운다.
+        // 응답을 기다리다 화면을 떠났어도 기록은 남으므로 cancelled 여부와 관계없이 지운다.
+        if (unavailableStatus) clearResultSession(eventId)
+        if (cancelled) return
         console.debug('[UserResultPage][ProcessedResult]', processResult)
+
+        if (!unavailableStatus) {
+          // 조회할 수 있는 이벤트의 입력값만, 새로고침·웹뷰 state 유실 때 복구할 수 있도록 같은 탭 sessionStorage 에 둔다.
+          saveResultSession(eventId, { eventDetail, userSearchData })
+        } else if (
+          window.location.pathname === RESULT_PATH &&
+          new URLSearchParams(window.location.search).get('eventId')?.trim() === String(eventId) &&
+          (!window.history.state?.key || window.history.state.key === visitKey)
+        ) {
+          // 이 기록의 location.state 에도 입력값이 남아 있으므로 확정 상태만 남기고 비운다.
+          // 그래야 새로고침해도 입력값을 다시 저장하거나 종료된 이벤트로 다시 보내지 않는다.
+          // 뒤로 가기·다른 이벤트 전환 직후처럼 주소나 방문 기록이 이미 바뀌었으면 그 기록을 덮어쓰지 않는다.
+          const searchParams = new URLSearchParams({ eventId: String(eventId) })
+          navigate(`${RESULT_PATH}?${searchParams.toString()}`, {
+            replace: true,
+            state: createUnavailableResultState(eventId, unavailableStatus),
+          })
+        }
         setUserSearchResult(processResult)
       } catch (err) {
         if (cancelled) return
@@ -86,7 +124,7 @@ export default function UserResultPage() {
     return () => {
       cancelled = true
     }
-  }, [isReady, eventId, eventDetail, userSearchData, retryCount])
+  }, [isReady, eventId, eventDetail, userSearchData, retryCount, navigate, location.key])
 
   useEffect(() => {
     if (loading || !userSearchResult) return undefined
@@ -96,8 +134,10 @@ export default function UserResultPage() {
     return () => window.clearTimeout(timer)
   }, [loading, userSearchResult])
 
-  if (context.kind === 'missingEventId') {
-    return <EventStatusScreen status='notFound' />
+  // 이벤트 ID 없는 진입, 네트워크·서버 일시 오류,
+  // 조회 화면을 열어둔 사이 이벤트가 종료되거나 삭제된 경우 오타 안내 대신 상태 안내 화면을 보여준다.
+  if (statusScreen) {
+    return <EventStatusScreen status={statusScreen} onRetry={() => setRetryCount((count) => count + 1)} />
   }
 
   if (context.kind === 'needsInput') {
@@ -150,26 +190,12 @@ export default function UserResultPage() {
     )
   }
 
-  // 네트워크·서버 일시 오류
-  if (hasFetchError || !userSearchResult) {
-    return <EventStatusScreen status='error' onRetry={() => setRetryCount((count) => count + 1)} />
-  }
-
-  // 조회 화면을 열어둔 사이 이벤트가 종료되거나 삭제된 경우 오타 안내 대신 상태 안내 화면을 보여준다.
-  if (userSearchResult.userResultType === 'eventClosed') {
-    return <EventStatusScreen status='closed' />
-  }
-  if (userSearchResult.userResultType === 'eventNotFound') {
-    return <EventStatusScreen status='notFound' />
-  }
-
   const detailEntries =
     userSearchResult.userResultType === 'detail'
       ? Object.entries(userSearchResult.userDetailInfo || {})
       : []
   const hasDetail = userSearchResult.userResultType === 'detail'
   const showFormSyncNotice = !hasDetail && isGoogleFormsEvent(eventDetail)
-  const eventTitle = eventDetail?.eventTitle?.trim() || ''
 
   return (
     <LookupLayout action={backAction} centerContent={!hasDetail} {...layoutAlignment}>
@@ -178,7 +204,6 @@ export default function UserResultPage() {
           <>
             {/* 상태 안내 */}
             <div className='user-result__status-card'>
-              {eventTitle && <p className='user-result__event-title'>{eventTitle}</p>}
               <div className='result__status-icon result__status-icon--ok'>
                 <AnimatedCheck />
               </div>
@@ -200,7 +225,6 @@ export default function UserResultPage() {
           /* 조회 실패 안내 */
           <>
             <div className='user-result__status-card'>
-              {eventTitle && <p className='user-result__event-title'>{eventTitle}</p>}
               <div className='result__status-icon result__status-icon--no'>
                 <AlertIcon />
               </div>
