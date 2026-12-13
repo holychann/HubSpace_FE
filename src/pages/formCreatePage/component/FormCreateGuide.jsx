@@ -78,7 +78,7 @@ export default function FormCreateGuide() {
       ref={containerRef}
       className='formCreate-guide'
       role='img'
-      aria-label='정보 1, 2, 3에 항목명을 입력하고 이벤트 생성을 누르면 Google Form이 만들어집니다.'
+      aria-label='정보 1, 2, 3에 항목명을 입력하고 페이지 생성을 누르면 Google Form이 만들어집니다.'
     />
   )
 }

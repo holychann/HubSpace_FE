@@ -94,7 +94,7 @@ export default function AccountMenu({ themePreference, onThemeChange }) {
           )}
           {pathname !== '/dashboard/closed' && (
             <Link to='/dashboard/closed' className='site-header__menuItem' onClick={() => setIsOpen(false)}>
-              종료된 이벤트
+              종료된 페이지
             </Link>
           )}
           <button

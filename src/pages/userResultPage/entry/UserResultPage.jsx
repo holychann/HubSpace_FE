@@ -237,7 +237,7 @@ export default function UserResultPage() {
                 <p className='user-result__sync-notice-title'>방금 신청하셨나요?</p>
                 <p className='user-result__sync-notice-body'>
                   Google Form 응답은 반영까지 시간이 걸릴 수 있어요. 보통 1~2분 내에 반영되며,
-                  이벤트 개설 후 시간이 지난 경우 최대 1시간까지 걸릴 수 있으니 잠시 후 다시
+                  조회 페이지 개설 후 시간이 지난 경우 최대 1시간까지 걸릴 수 있으니 잠시 후 다시
                   조회해 주세요.
                 </p>
               </aside>

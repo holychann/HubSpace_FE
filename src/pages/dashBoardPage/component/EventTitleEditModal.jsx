@@ -46,22 +46,22 @@ export default function EventTitleEditModal({ event, onClose, onUpdated }) {
     try {
       setIsSubmitting(true)
       const res = await runWork(
-        { message: '이벤트 이름을 바꾸고 있어요', detail: trimmedTitle },
+        { message: '페이지 이름을 바꾸고 있어요', detail: trimmedTitle },
         () => apiPatchPrivate(`/v1/events/${event.id}/title`, { eventTitle: trimmedTitle }),
       )
       const isSuccess = res?.isSuccess ?? res?.success ?? true
 
       if (!isSuccess) {
-        toast.error(res?.message || '이벤트 이름 수정에 실패했습니다.', { duration: 2000 })
+        toast.error(res?.message || '페이지 이름 수정에 실패했습니다.', { duration: 2000 })
         return
       }
 
       onUpdated(event.id, trimmedTitle)
-      toast.success('이벤트 이름이 수정되었습니다!')
+      toast.success('페이지 이름이 수정되었습니다!')
       onClose()
     } catch (err) {
       const message =
-        err?.response?.data?.message || err?.message || '이벤트 이름 수정에 실패했습니다.'
+        err?.response?.data?.message || err?.message || '페이지 이름 수정에 실패했습니다.'
       toast.error(message, { duration: 2000 })
       console.error('이벤트 이름 수정 실패:', err)
     } finally {
@@ -91,17 +91,17 @@ export default function EventTitleEditModal({ event, onClose, onUpdated }) {
           <div id='editTitleModal-title' className='editTitleModal-header__title'>
             이름 수정
           </div>
-          <div className='editTitleModal-header__info'>새로운 이벤트 이름을 입력해주세요.</div>
+          <div className='editTitleModal-header__info'>새로운 페이지 이름을 입력해주세요.</div>
         </div>
 
         <form className='editTitleModal-form' onSubmit={handleSubmit}>
           <input
             id='editTitleModal-input'
             className='editTitleModal-input'
-            aria-label='이벤트 이름'
+            aria-label='페이지 이름'
             value={eventTitle}
             onChange={(e) => setEventTitle(e.target.value)}
-            placeholder='이벤트 이름을 입력하세요.'
+            placeholder='페이지 이름을 입력하세요.'
             autoFocus
           />
 

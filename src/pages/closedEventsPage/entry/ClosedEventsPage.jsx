@@ -21,9 +21,9 @@ export default function ClosedEventsPage() {
     <div className='closedEvents'>
       <div className='closedEvents-inner'>
         <div className='closedEvents-heading'>
-          <h1 className='closedEvents-heading__title'>종료된 이벤트</h1>
+          <h1 className='closedEvents-heading__title'>종료된 조회 페이지</h1>
           <p className='closedEvents-heading__count'>
-            {loading ? <Skeleton width={200} height={16} /> : `조회 링크가 닫힌 이벤트 ${events.length}개`}
+            {loading ? <Skeleton width={200} height={16} /> : `조회 링크가 닫힌 페이지 ${events.length}개`}
           </p>
         </div>
 
@@ -32,7 +32,7 @@ export default function ClosedEventsPage() {
             <thead>
               <tr>
                 <th scope='col' className='closedEvents-table__end'>종료일</th>
-                <th scope='col'>이벤트</th>
+                <th scope='col'>페이지</th>
                 <th scope='col' className='closedEvents-table__type'>형식</th>
                 <th scope='col' className='closedEvents-table__duration'>운영 기간</th>
                 <th scope='col' className='closedEvents-table__views'>조회 수</th>
@@ -66,15 +66,15 @@ export default function ClosedEventsPage() {
               {!loading && error && (
                 <tr>
                   <td colSpan={6} className='closedEvents-message'>
-                    종료된 이벤트를 불러오지 못했습니다.
+                    종료된 페이지를 불러오지 못했습니다.
                   </td>
                 </tr>
               )}
               {!loading && !error && events.length === 0 && (
                 <tr>
                   <td colSpan={6} className='closedEvents-empty'>
-                    <div className='closedEvents-empty__title'>종료된 이벤트가 없어요</div>
-                    <div className='closedEvents-empty__description'>이벤트를 종료하면 여기에 모여요.</div>
+                    <div className='closedEvents-empty__title'>종료된 페이지가 없어요</div>
+                    <div className='closedEvents-empty__description'>페이지를 종료하면 여기에 모여요.</div>
                   </td>
                 </tr>
               )}
@@ -97,7 +97,7 @@ export default function ClosedEventsPage() {
           </table>
           {loading && (
             <span className='closedEvents-visuallyHidden' role='status'>
-              종료된 이벤트를 불러오는 중입니다
+              종료된 페이지를 불러오는 중입니다
             </span>
           )}
         </div>

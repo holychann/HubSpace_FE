@@ -1,6 +1,6 @@
 // FILE 이벤트 생성 요청의 응답 판별과 오류 변환. 브라우저 전역에 기대지 않아 node --test 로 검증한다.
 
-export const FILE_CREATE_FAILED_MESSAGE = '파일 이벤트 생성에 실패했습니다.'
+export const FILE_CREATE_FAILED_MESSAGE = '조회 페이지 생성에 실패했습니다.'
 
 // null·배열이 아닌 객체만 돌려준다. 문자열 본문이나 error: "Bad Request" 같은 값은 버린다.
 const asObject = (value) =>

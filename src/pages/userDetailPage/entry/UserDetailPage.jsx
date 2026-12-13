@@ -79,7 +79,7 @@ function UserDetailLoading() {
             color='var(--lookup-spinner-color, var(--color-text))'
           />
           <p className='user-detail__loadingText'>
-            {showDetailText ? '이벤트 정보를 불러오고 있어요' : '잠시만 기다려주세요'}
+            {showDetailText ? '조회 페이지를 불러오고 있어요' : '잠시만 기다려주세요'}
             <span className='user-detail__loadingDots' aria-hidden='true'>
               <span>.</span>
               <span>.</span>

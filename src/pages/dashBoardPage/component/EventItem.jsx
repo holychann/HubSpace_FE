@@ -119,24 +119,24 @@ export default function EventItem({
 
     try {
       const res = await runWork(
-        { message: '이벤트를 삭제하고 있어요', detail: event.eventTitle },
+        { message: '페이지를 삭제하고 있어요', detail: event.eventTitle },
         () => apiDeletePrivate(`/v1/events/${event.id}`),
       )
       const isSuccess = res?.isSuccess ?? res?.success ?? false
 
       if (!isSuccess) {
-        finishDeleteWithError(res?.message || '이벤트 삭제에 실패했습니다.')
+        finishDeleteWithError(res?.message || '페이지 삭제에 실패했습니다.')
         return
       }
 
-      toast.success('이벤트가 삭제되었습니다!', {
+      toast.success('페이지가 삭제되었습니다!', {
         duration: 1000,
       })
       onDeleted(event.id)
     } catch (err) {
       console.error('이벤트 삭제 실패:', err)
       finishDeleteWithError(
-        err?.response?.data?.message || err?.message || '이벤트 삭제에 실패했습니다.',
+        err?.response?.data?.message || err?.message || '페이지 삭제에 실패했습니다.',
       )
     }
   }
@@ -161,24 +161,24 @@ export default function EventItem({
 
     try {
       const res = await runWork(
-        { message: '이벤트를 종료하고 있어요', detail: event.eventTitle },
+        { message: '페이지를 종료하고 있어요', detail: event.eventTitle },
         () => apiPostPrivate(`/v1/events/${event.id}/close`),
       )
       const isSuccess = res?.isSuccess ?? res?.success ?? false
 
       if (!isSuccess) {
-        finishCloseWithError(res?.message || '이벤트 종료에 실패했습니다.')
+        finishCloseWithError(res?.message || '페이지 종료에 실패했습니다.')
         return
       }
 
-      toast.success('이벤트가 종료되었습니다!', {
+      toast.success('페이지가 종료되었습니다!', {
         duration: 1000,
       })
       onClosed(event.id)
     } catch (err) {
       console.error('이벤트 종료 실패:', err)
       finishCloseWithError(
-        err?.response?.data?.message || err?.message || '이벤트 종료에 실패했습니다.',
+        err?.response?.data?.message || err?.message || '페이지 종료에 실패했습니다.',
       )
     }
   }
@@ -259,7 +259,7 @@ export default function EventItem({
                 className='eventItem-actionMenu__edit'
                 onClick={handleCloseClick}
               >
-                이벤트 종료
+                페이지 종료
               </button>
               <button
                 type='button'
@@ -267,7 +267,7 @@ export default function EventItem({
                 className='eventItem-actionMenu__delete'
                 onClick={handleDeleteClick}
               >
-                이벤트 삭제
+                페이지 삭제
               </button>
             </div>
           )}
@@ -367,10 +367,10 @@ export default function EventItem({
 
       <ConfirmModal
         isOpen={isDeleteConfirmOpen}
-        title='이벤트를 삭제할까요?'
+        title='페이지를 삭제할까요?'
         description={
           <>
-            ‘<strong>{event.eventTitle}</strong>’ 이벤트가 삭제됩니다. 삭제 후에는 되돌릴 수
+            ‘<strong>{event.eventTitle}</strong>’ 페이지가 삭제됩니다. 삭제 후에는 되돌릴 수
             없습니다.
           </>
         }
@@ -382,7 +382,7 @@ export default function EventItem({
 
       <ConfirmModal
         isOpen={isCloseConfirmOpen}
-        title='이벤트를 종료할까요?'
+        title='페이지를 종료할까요?'
         description={
           <>
             ‘<strong>{event.eventTitle}</strong>’

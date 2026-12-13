@@ -251,7 +251,7 @@ export const getLocalPreviewPublicGet = (url) => {
     }
     return Promise.resolve({
       success: false,
-      error: { errorCode: 'EVENT-404', errorMessage: '이벤트가 존재하지 않습니다.' },
+      error: { errorCode: 'EVENT-404', errorMessage: '조회 페이지가 존재하지 않습니다.' },
     })
   }
 
@@ -269,7 +269,7 @@ export const getLocalPreviewPublicGet = (url) => {
   if (event.isActive !== true) {
     return Promise.resolve({
       success: false,
-      error: { errorCode: 'EVENT-410', errorMessage: '종료된 이벤트입니다.' },
+      error: { errorCode: 'EVENT-410', errorMessage: '종료된 조회 페이지입니다.' },
     })
   }
 

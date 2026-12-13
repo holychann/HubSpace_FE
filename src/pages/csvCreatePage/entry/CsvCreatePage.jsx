@@ -34,7 +34,7 @@ const FILE_NOTICES = [
   },
   {
     title: '생성 후에도 파일을 바꿀 수 있어요',
-    description: '이벤트를 만든 뒤 새로운 파일로 교체할 수 있습니다.',
+    description: '페이지를 만든 뒤 새로운 파일로 교체할 수 있습니다.',
   },
   {
     title: '띄어쓰기나 하이픈(-), 대소문자가 달라도 조회돼요',
@@ -296,7 +296,7 @@ export default function CsvCreatePage() {
     if (isSubmitting || isReading) return
 
     if (!trimmedTitle) {
-      toast.error('이벤트 이름을 입력해주세요.', { duration: 2000 })
+      toast.error('페이지 이름을 입력해주세요.', { duration: 2000 })
       return
     }
 
@@ -353,10 +353,10 @@ export default function CsvCreatePage() {
       <div className='csvCreate-container' inert={loadingStatus !== 'idle'}>
         {/* ================= Header ================= */}
         <div className='csvCreate-header'>
-          <div className='csvCreate-title'>새 이벤트 생성 - FILE</div>
+          <div className='csvCreate-title'>새 조회 페이지 생성 - FILE</div>
         </div>
 
-        <section className='csvCreate-preview' aria-label='파일 이벤트 생성 안내'>
+        <section className='csvCreate-preview' aria-label='파일 조회 페이지 생성 안내'>
           <Suspense fallback={<div className='csvCreate-guide' />}>
             <FileCreateGuide />
           </Suspense>
@@ -404,7 +404,7 @@ export default function CsvCreatePage() {
         <div className='csvCreate-action'>
           <EventButton
             variant='navy'
-            text={isSubmitting ? '생성 중...' : '이벤트 생성'}
+            text={isSubmitting ? '생성 중...' : '페이지 생성'}
             onClick={handleCreateCsv}
             disabled={isReading || isSubmitting}
             isLoading={isSubmitting}

@@ -14,8 +14,8 @@ const METHODS = [
     title: 'Google Forms',
     description: ['새로 들어오는 응답을', '실시간으로 반영해요.'],
     Icon: FormIcon,
-    steps: ['질문 적기', '이벤트 생성', '신청 폼 완성'],
-    animationLabel: '받을 질문을 적고 이벤트를 만들면, Google Form 신청서가 자동으로 만들어지는 과정을 보여줍니다.',
+    steps: ['질문 적기', '페이지 생성', '신청 폼 완성'],
+    animationLabel: '받을 질문을 적고 조회 페이지를 만들면, Google Form이 자동으로 만들어지는 과정을 보여줍니다.',
     desktop: {
       load: {
         light: () => import('../../../assets/animations/form-create-guide.json'),

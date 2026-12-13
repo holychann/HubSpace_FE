@@ -30,20 +30,20 @@ const METHODS = [
     description: '새로 들어오는 응답을 반영하며 신청을 받아요.',
     steps: [
       {
-        title: '새 이벤트를 만드세요',
-        body: '대시보드의 ‘새 이벤트’에서 ‘신청서 새로 만들기’를 선택하세요.',
+        title: '새 조회 페이지를 만드세요',
+        body: '대시보드의 ‘새 페이지’에서 ‘새 Google Form 생성’을 선택하세요.',
         note: 'HubSpace에서 새 Google Form을 만들어요.',
         Mockup: FormNewEventMockup,
       },
       {
         title: '조회에 사용할 정보를 정하세요',
-        body: '이벤트 이름을 적고 이름·생년월일처럼 신청자가 조회할 때 입력할 항목을 정하세요.',
+        body: '페이지 이름을 적고 이름·생년월일처럼 신청자가 조회할 때 입력할 항목을 정하세요.',
         note: '서로 다른 항목을 2~3개 입력하세요.',
         Mockup: FormFieldsMockup,
       },
       {
         title: '폼을 생성하세요',
-        body: '‘이벤트 생성’을 누르세요. Google 권한 안내가 나타나면 허용한 뒤 다시 생성해주세요.',
+        body: '‘페이지 생성’을 누르세요. Google 권한 안내가 나타나면 허용한 뒤 다시 생성해주세요.',
         note: '생성된 폼에서는 조회에 쓰는 질문의 항목명을 유지해주세요.',
         Mockup: FormCreateMockup,
       },
@@ -74,7 +74,7 @@ const METHODS = [
       },
       {
         title: '파일을 업로드하세요',
-        body: '‘새 이벤트 → 파일 업로드’에서 이벤트 이름을 입력하고 준비한 명단을 올리세요.',
+        body: '‘새 페이지 → 파일 업로드’에서 페이지 이름을 입력하고 준비한 명단을 올리세요.',
         note: '파일이 정상적으로 불러와졌는지 확인하세요.',
         Mockup: FileUploadMockup,
       },
@@ -85,8 +85,8 @@ const METHODS = [
         Mockup: FileColumnsMockup,
       },
       {
-        title: '이벤트를 만들고 링크를 복사하세요',
-        body: '미리보기를 확인하고 ‘이벤트 생성’을 누르세요. 대시보드에서 조회용 링크를 복사할 수 있어요.',
+        title: '페이지를 만들고 링크를 복사하세요',
+        body: '미리보기를 확인하고 ‘페이지 생성’을 누르세요. 대시보드에서 조회용 링크를 복사할 수 있어요.',
         Mockup: FileEventCardMockup,
       },
       {
@@ -122,7 +122,7 @@ export default function GuidePage() {
           <div className='guide__intro'>
             <h1 className='guide__title'>이용 방법</h1>
             <p className='guide__lead'>
-              <span className='guide__mobile-line'>이벤트 생성부터 링크 공유까지,</span>{' '}
+              <span className='guide__mobile-line'>조회 페이지 생성부터 링크 공유까지,</span>{' '}
               <span className='guide__mobile-line'>순서대로 따라 해보세요.</span>
             </p>
 

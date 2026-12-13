@@ -73,7 +73,7 @@ export default function FormCreatePage() {
     const consentStatus = new URLSearchParams(location.search).get('googleConsent')
 
     if (consentStatus === 'success') {
-      toast.success('Google 권한 설정을 확인했습니다. 이벤트 생성을 다시 눌러주세요.')
+      toast.success('Google 권한 설정을 확인했습니다. 페이지 생성을 다시 눌러주세요.')
       navigate('/newform', { replace: true })
     } else if (consentStatus === 'denied') {
       toast.error('Google 권한이 허용되지 않아 폼을 생성할 수 없습니다.')
@@ -102,7 +102,7 @@ export default function FormCreatePage() {
     if (isSubmitting) return
 
     if (!isValid) {
-      toast.error('이벤트 이름과 신청자에게 받을 정보 2개 이상을 중복 없이 입력해주세요.', {
+      toast.error('페이지 이름과 신청자에게 받을 정보 2개 이상을 중복 없이 입력해주세요.', {
         duration: 2000,
       })
       return
@@ -138,7 +138,7 @@ export default function FormCreatePage() {
         return
       }
 
-      const message = err?.message || '이벤트 생성에 실패했습니다.'
+      const message = err?.message || '조회 페이지 생성에 실패했습니다.'
       toast.error(message, { duration: 2000 })
     } finally {
       if (!created) setIsSubmitting(false)
@@ -159,9 +159,9 @@ export default function FormCreatePage() {
       />
       <div className='formCreate-container' inert={loadingStatus !== 'idle'}>
         <div className='formCreate-header'>
-          <div className='formCreate-title'>새 이벤트 생성 - FORM</div>
+          <div className='formCreate-title'>새 조회 페이지 생성 - FORM</div>
           <p className='formCreate-description'>
-            이벤트를 만들면 내 Google 드라이브에 신청서(Google Form)가 새로 생겨요. 신청자는 신청서를 낸
+            조회 페이지를 만들면 내 Google 드라이브에 새로운 Form 파일이 생겨요. 신청자는 신청서를 낸
             뒤 조회 링크에서 신청됐는지 확인해요.
           </p>
         </div>
@@ -229,7 +229,7 @@ export default function FormCreatePage() {
         <div className='formCreate-button'>
           <EventButton
             variant='navy'
-            text={isSubmitting ? '생성 중...' : '이벤트 생성'}
+            text={isSubmitting ? '생성 중...' : '페이지 생성'}
             onClick={handleCreateForm}
             disabled={isSubmitting}
             isLoading={isSubmitting}

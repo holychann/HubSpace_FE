@@ -98,15 +98,15 @@ export const readEventDetailResponse = (response) => {
         : null
 
     if (errorCode === EVENT_ERROR_CODES.CLOSED) {
-      throw createSummaryError(serverMessage || '종료된 이벤트입니다.', 'closed')
+      throw createSummaryError(serverMessage || '종료된 조회 페이지입니다.', 'closed')
     }
     if (errorCode === EVENT_ERROR_CODES.NOT_FOUND) {
-      throw createSummaryError(serverMessage || '이벤트가 존재하지 않습니다.', 'notFound')
+      throw createSummaryError(serverMessage || '조회 페이지가 존재하지 않습니다.', 'notFound')
     }
   }
 
   if (response?.success !== true || !isValidEventDetail(response.data)) {
-    throw createSummaryError('이벤트 정보를 불러오지 못했습니다', 'error')
+    throw createSummaryError('조회 페이지를 불러오지 못했습니다', 'error')
   }
   return response.data
 }
@@ -120,7 +120,7 @@ export const isLoadedForVisit = (loaded, eventId, locationKey = null) =>
 // 다시 쓸 정보가 있으면 그것을 먼저 쓰고, 없으면 지금 방문에서 받은 결과(loaded: { eventId, locationKey, eventDetail, error, errorStatus })를 쓴다.
 export const getEventDetailViewState = ({ eventId, locationKey = null, loaded, reusableEventDetail }) => {
   if (!eventId) {
-    return { eventDetail: null, loading: false, error: '이벤트 ID가 없습니다', errorStatus: 'notFound' }
+    return { eventDetail: null, loading: false, error: '조회 페이지 ID가 없습니다', errorStatus: 'notFound' }
   }
   if (reusableEventDetail) {
     return { eventDetail: reusableEventDetail, loading: false, error: null, errorStatus: null }

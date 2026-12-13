@@ -27,7 +27,7 @@ export default function EventCreateConfirmModal({
       isOpen={isOpen}
       title='내용 확인'
       cancelText='돌아가기'
-      confirmText='이벤트 생성'
+      confirmText='페이지 생성'
       processingText='생성 중...'
       showCloseButton
       className='eventCreateConfirm'

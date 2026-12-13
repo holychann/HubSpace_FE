@@ -80,7 +80,7 @@ function CsvEventEditor({ eventId }) {
         if (!ignore) setEvent(nextEvent)
       })
       .catch((err) => {
-        if (!ignore) setLoadError(err?.message || '이벤트 정보를 불러오지 못했습니다.')
+        if (!ignore) setLoadError(err?.message || '페이지 정보를 불러오지 못했습니다.')
       })
 
     return () => {
@@ -157,7 +157,7 @@ function CsvEventEditor({ eventId }) {
     try {
       setEvent(await fetchFileEventDetail(eventId))
     } catch (err) {
-      setLoadError(err?.message || '이벤트 정보를 불러오지 못했습니다.')
+      setLoadError(err?.message || '페이지 정보를 불러오지 못했습니다.')
     }
   }
 
@@ -403,12 +403,12 @@ function CsvEventEditor({ eventId }) {
 
   let content
   if (loadError) {
-    content = renderStatus({ title: '이벤트 정보를 불러오지 못했습니다', message: loadError })
+    content = renderStatus({ title: '페이지 정보를 불러오지 못했습니다', message: loadError })
   } else if (!event) {
     // 수정할 수 없는 이벤트일 수도 있어 편집 영역은 정보를 받은 뒤에 보여 준다.
     content = <CurrentSettingsSkeleton />
   } else if (blockedReason) {
-    content = renderStatus({ title: '수정할 수 없는 이벤트입니다', message: blockedReason })
+    content = renderStatus({ title: '수정할 수 없는 페이지입니다', message: blockedReason })
   } else {
     content = (
       <>
@@ -417,7 +417,7 @@ function CsvEventEditor({ eventId }) {
           <div className='csvDetail-summary__title'>현재 설정</div>
           <dl className='csvDetail-summary__list'>
             <div className='csvDetail-summary__row'>
-              <dt className='csvDetail-summary__label'>이벤트 이름</dt>
+              <dt className='csvDetail-summary__label'>페이지 이름</dt>
               {isEditingTitle ? (
                 <dd className='csvDetail-summary__value csvDetail-summary__value--editing'>
                   <input
@@ -427,8 +427,8 @@ function CsvEventEditor({ eventId }) {
                     value={titleInput}
                     onChange={(e) => setTitleInput(e.target.value)}
                     onKeyDown={handleTitleKeyDown}
-                    placeholder='이벤트 이름을 입력하세요.'
-                    aria-label='이벤트 이름'
+                    placeholder='페이지 이름을 입력하세요.'
+                    aria-label='페이지 이름'
                     disabled={isSubmitting}
                   />
                   <div className='csvDetail-summary__titleActions'>
@@ -459,7 +459,7 @@ function CsvEventEditor({ eventId }) {
                     className='csvDetail-summary__editBtn'
                     onClick={handleStartEditTitle}
                     disabled={isSubmitting}
-                    aria-label='이벤트 이름 편집'
+                    aria-label='페이지 이름 편집'
                     title='이름 편집'
                   >
                     <Icon name='detail-input' height={13} />
@@ -475,14 +475,14 @@ function CsvEventEditor({ eventId }) {
               </dd>
             </div>
             <div className='csvDetail-summary__row'>
-              <dt className='csvDetail-summary__label'>이벤트 ID</dt>
+              <dt className='csvDetail-summary__label'>페이지 ID</dt>
               <dd className='csvDetail-summary__value csvDetail-summary__value--id'>
                 <span>{event.id}</span>
                 <button
                   type='button'
                   className='csvDetail-summary__copy'
                   onClick={handleCopyId}
-                  aria-label='이벤트 ID 복사'
+                  aria-label='페이지 ID 복사'
                 >
                   <Icon name='detail-copy' height={14} />
                 </button>
@@ -605,12 +605,12 @@ function CsvEventEditor({ eventId }) {
           description={
             isTitleChanged ? (
               <>
-                이벤트 이름 변경과 함께 ‘<strong>{dataset?.fileName}</strong>’으로 기존 명단 전체가
-                교체됩니다. 이벤트 ID와 조회 링크는 유지됩니다.
+                페이지 이름 변경과 함께 ‘<strong>{dataset?.fileName}</strong>’으로 기존 명단 전체가
+                교체됩니다. 페이지 ID와 조회 링크는 유지됩니다.
               </>
             ) : (
               <>
-                ‘<strong>{dataset?.fileName}</strong>’으로 기존 명단 전체가 교체됩니다. 이벤트 ID와
+                ‘<strong>{dataset?.fileName}</strong>’으로 기존 명단 전체가 교체됩니다. 페이지 ID와
                 조회 링크는 유지됩니다.
               </>
             )
@@ -639,7 +639,7 @@ function CsvEventEditor({ eventId }) {
       <div className='csvDetail-container'>
         {/* ================= Header ================= */}
         <div className='csvDetail-header'>
-          <div className='csvDetail-title'>이벤트 수정 - FILE</div>
+          <div className='csvDetail-title'>조회 페이지 수정 - FILE</div>
         </div>
 
         {content}

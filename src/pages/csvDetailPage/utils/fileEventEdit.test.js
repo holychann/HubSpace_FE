@@ -31,8 +31,8 @@ const sampleDataset = {
 
 test('활성 FILE 이벤트만 수정할 수 있고 FORM·종료 이벤트는 차단한다', () => {
   assert.equal(getBlockedReason(sampleEvent), null)
-  assert.match(getBlockedReason({ ...sampleEvent, eventType: 'FORM' }), /파일로 만든 이벤트/)
-  assert.match(getBlockedReason({ ...sampleEvent, isActive: false }), /종료된 이벤트/)
+  assert.match(getBlockedReason({ ...sampleEvent, eventType: 'FORM' }), /파일로 만든 페이지/)
+  assert.match(getBlockedReason({ ...sampleEvent, isActive: false }), /종료된 페이지/)
 })
 
 test('변경 사항이 없으면 저장이 비활성화되고 별도 안내 문구는 띄우지 않는다', () => {
@@ -65,7 +65,7 @@ test('인라인 이름 입력 중 공백만 남기면 파일이 첨부되어 있
   })
   assert.equal(state.isTitleValid, false)
   assert.equal(state.canSubmit, false)
-  assert.equal(state.submitHint, '이벤트 이름을 입력해주세요.')
+  assert.equal(state.submitHint, '페이지 이름을 입력해주세요.')
 })
 
 test('인라인 이름 입력 중 다른 이름을 적고 확인을 안 눌러도 즉시 저장 가능 상태가 된다', () => {
@@ -229,13 +229,13 @@ test('파일 교체 성공 뒤 이름 수정만 실패하면 fileAlreadyReplaced
     fileAlreadyReplaced: caught.fileAlreadyReplaced,
   })
   assert.equal(submitError.partialFileReplaced, true)
-  assert.match(submitError.message, /파일은 변경되었지만 이벤트 이름 수정에 실패/)
+  assert.match(submitError.message, /파일은 변경되었지만 페이지 이름 수정에 실패/)
 })
 
 test('상황별 오버레이 문구·완료 토스트·오류 변환을 구분한다', () => {
   assert.equal(
     getWorkOverlayCopy({ isTitleChanged: true, isFileChanged: false, targetTitle: 'A' }).message,
-    '이벤트 이름을 바꾸고 있어요',
+    '페이지 이름을 바꾸고 있어요',
   )
   assert.equal(
     getWorkOverlayCopy({ isTitleChanged: false, isFileChanged: true, eventTitle: 'B' }).message,
@@ -246,9 +246,9 @@ test('상황별 오버레이 문구·완료 토스트·오류 변환을 구분�
     '변경 사항을 저장하고 있어요',
   )
 
-  assert.equal(getSuccessToastMessage({ isTitleChanged: true, isFileChanged: false }), '이벤트 이름이 수정되었습니다!')
+  assert.equal(getSuccessToastMessage({ isTitleChanged: true, isFileChanged: false }), '페이지 이름이 수정되었습니다!')
   assert.equal(getSuccessToastMessage({ isTitleChanged: false, isFileChanged: true }), '파일이 변경되었습니다!')
-  assert.equal(getSuccessToastMessage({ isTitleChanged: true, isFileChanged: true }), '이벤트가 수정되었습니다!')
+  assert.equal(getSuccessToastMessage({ isTitleChanged: true, isFileChanged: true }), '페이지가 수정되었습니다!')
 
   assert.equal(toSubmitError({ response: { status: 409 } }, { isFileChanged: true }).needsRefresh, true)
   assert.equal(toSubmitError({ isAxiosError: true }, { isFileChanged: false }).needsRefresh, true)

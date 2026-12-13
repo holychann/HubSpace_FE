@@ -18,7 +18,7 @@ const FAQS = [
   },
   {
     question: ['Google 권한은 왜 필요한가요?'],
-    answer: '이벤트 신청용 Google Form을 만들고 관리하는 데 필요해요. 권한을 허용한 뒤 이벤트를 생성할 수 있어요.',
+    answer: 'Google Form을 만들고 관리하는 데 필요해요. 권한을 허용한 뒤 조회 페이지를 생성할 수 있어요.',
   },
   {
     question: ['어떤 파일을 올릴 수 있나요?'],

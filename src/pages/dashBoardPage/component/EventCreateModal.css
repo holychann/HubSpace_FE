@@ -13,9 +13,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 360px;
+  width: 276px;
   max-height: calc(100dvh - 24px);
   padding: 8px;
+  box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid rgba(206, 213, 236, 0.72);
@@ -24,13 +25,6 @@
   box-shadow: 0 12px 32px -4px rgba(10, 15, 36, 0.12);
   pointer-events: auto;
   animation: createMenuIn 0.16s ease-out;
-}
-
-.createModal-intro {
-  padding: 12px;
-  color: #667196;
-  font-size: 12px;
-  line-height: 1.5;
 }
 
 .createModal-close,
@@ -46,11 +40,11 @@
 
 .createModal-option {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 20px;
+  grid-template-columns: 32px minmax(0, 1fr) 20px;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 12px;
+  padding: 10px 12px;
   box-sizing: border-box;
   border-radius: 12px;
   text-align: left;
@@ -88,30 +82,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-}
-
-.createModal-option__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+  width: 32px;
+  height: 32px;
 }
 
 .createModal-option__title {
+  min-width: 0;
   color: var(--color-text-strong);
   font-size: 15px;
   font-weight: var(--font-medium);
   line-height: 1.4;
   transition: color 0.16s ease;
-}
-
-.createModal-option__description {
-  color: var(--color-text-additional);
-  font-size: 12px;
-  line-height: 1.5;
-  letter-spacing: -0.003em;
 }
 
 @keyframes createMenuIn {
@@ -134,26 +115,17 @@
 
   .createModal-content {
     position: relative;
-    gap: 24px;
+    gap: 16px;
     width: 100%;
-    padding: 24px 24px max(40px, env(safe-area-inset-bottom));
+    padding: 20px 24px max(40px, env(safe-area-inset-bottom));
     border: none;
     border-radius: 24px 24px 0 0;
     box-shadow: none;
     animation: createSheetIn 0.18s ease-out;
   }
 
-  .createModal-intro {
-    display: flex;
-    align-items: center;
-    min-height: 32px;
-    padding: 0 40px 0 0;
-  }
-
   .createModal-close {
-    position: absolute;
-    top: 24px;
-    right: 24px;
+    align-self: flex-end;
     display: grid;
     flex-shrink: 0;
     place-items: center;
@@ -201,17 +173,12 @@ body:has(.adminLayout[data-theme='dark']) .createModal-content {
   color-scheme: dark;
 }
 
-body:has(.adminLayout[data-theme='dark']) .createModal-intro,
 body:has(.adminLayout[data-theme='dark']) .createModal-hint {
   color: var(--home-dark-text-muted);
 }
 
 body:has(.adminLayout[data-theme='dark']) .createModal-option__title {
   color: var(--home-dark-text-strong);
-}
-
-body:has(.adminLayout[data-theme='dark']) .createModal-option__description {
-  color: var(--home-dark-text-secondary);
 }
 
 /* 아이콘: 폼 링크는 보라, 나머지는 흐린 글자색 */

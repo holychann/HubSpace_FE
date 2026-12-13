@@ -3,8 +3,8 @@ export const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
 export const toSearchValue = (columns) => [...columns, ...EMPTY_SEARCH_VALUE].slice(0, 3)
 
 export const getBlockedReason = (event) => {
-  if (event.eventType !== 'FILE') return '파일로 만든 이벤트만 수정할 수 있습니다.'
-  if (event.isActive !== true) return '종료된 이벤트는 수정할 수 없습니다.'
+  if (event.eventType !== 'FILE') return '파일로 만든 페이지만 수정할 수 있습니다.'
+  if (event.isActive !== true) return '종료된 페이지는 수정할 수 없습니다.'
   return null
 }
 
@@ -60,7 +60,7 @@ export const getEditState = ({
 
   let submitHint = null
   if (!isTitleValid) {
-    submitHint = '이벤트 이름을 입력해주세요.'
+    submitHint = '페이지 이름을 입력해주세요.'
   } else if (isFileChanged && !isSearchValid) {
     submitHint = '조회에 사용할 정보를 2개 이상 선택해주세요.'
   }
@@ -86,13 +86,13 @@ export const getWorkOverlayCopy = ({ isTitleChanged, isFileChanged, eventTitle, 
   if (isFileChanged) {
     return { message: '명단을 새 파일로 바꾸고 있어요', detail: eventTitle }
   }
-  return { message: '이벤트 이름을 바꾸고 있어요', detail: targetTitle }
+  return { message: '페이지 이름을 바꾸고 있어요', detail: targetTitle }
 }
 
 export const getSuccessToastMessage = ({ isTitleChanged, isFileChanged }) => {
-  if (isFileChanged && isTitleChanged) return '이벤트가 수정되었습니다!'
+  if (isFileChanged && isTitleChanged) return '페이지가 수정되었습니다!'
   if (isFileChanged) return '파일이 변경되었습니다!'
-  return '이벤트 이름이 수정되었습니다!'
+  return '페이지 이름이 수정되었습니다!'
 }
 
 // 409 와 응답 없는 실패는 저장 여부를 단정할 수 없으므로 최신 정보를 다시 불러오게 한다.
@@ -104,8 +104,8 @@ export const toSubmitError = (err, { isFileChanged = false, fileAlreadyReplaced 
       needsRefresh: false,
       partialFileReplaced: true,
       message: serverMessage
-        ? `파일은 변경되었지만 이벤트 이름 수정에 실패했습니다. (${serverMessage})`
-        : '파일은 변경되었지만 이벤트 이름 수정에 실패했습니다. 다시 저장해 주세요.',
+        ? `파일은 변경되었지만 페이지 이름 수정에 실패했습니다. (${serverMessage})`
+        : '파일은 변경되었지만 페이지 이름 수정에 실패했습니다. 다시 저장해 주세요.',
     }
   }
 
@@ -132,7 +132,7 @@ export const toSubmitError = (err, { isFileChanged = false, fileAlreadyReplaced 
     message:
       serverMessage ||
       err?.message ||
-      (isFileChanged ? '파일 변경에 실패했습니다.' : '이벤트 이름 수정에 실패했습니다.'),
+      (isFileChanged ? '파일 변경에 실패했습니다.' : '페이지 이름 수정에 실패했습니다.'),
   }
 }
 

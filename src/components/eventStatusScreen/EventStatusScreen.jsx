@@ -5,9 +5,9 @@ import GradientLayout from '../gradientLayout/GradientLayout'
 const STATUS_CONFIG = {
   closed: {
     heroText: 'CLOSED',
-    badgeText: 'Event Closed',
-    title: '종료된 이벤트입니다',
-    description: '조회가 마감되어 더 이상 확인할 수 없어요.\n문의 사항은 이벤트 운영자에게 연락해주세요.',
+    badgeText: 'Page Closed',
+    title: '종료된 조회 페이지입니다',
+    description: '조회가 마감되어 더 이상 확인할 수 없어요.\n문의 사항은 운영자에게 연락해주세요.',
     actionType: 'home',
     stickers: [
       { type: 'clockBadge', slot: 'tl', delay: '0s', duration: '6.8s' },
@@ -25,7 +25,7 @@ const STATUS_CONFIG = {
   notFound: {
     heroText: '404',
     badgeText: '404 Error',
-    title: '이벤트를 찾을 수 없습니다',
+    title: '조회 페이지를 찾을 수 없습니다',
     description: '삭제되었거나 잘못된 링크예요.\n안내받은 주소를 다시 확인해주세요.',
     actionType: 'home',
     stickers: [
@@ -44,7 +44,7 @@ const STATUS_CONFIG = {
   error: {
     heroText: 'ERROR',
     badgeText: 'Temporary Error',
-    title: '이벤트 정보를 불러오지 못했습니다',
+    title: '조회 페이지를 불러오지 못했습니다',
     description: '일시적인 오류가 발생했어요.\n잠시 후 다시 시도해주세요.',
     actionType: 'retry',
     stickers: [

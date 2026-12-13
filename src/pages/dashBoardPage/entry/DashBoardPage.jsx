@@ -17,8 +17,8 @@ const CREATE_METHODS = [
     type: 'form',
     path: '/newform',
     icon: 'create-event-link',
-    title: '신청서 새로 만들기',
-    description: 'Google Form으로 신청 받기',
+    title: '새 Google Form 생성',
+    description: 'Form을 만들고 바로 연결',
   },
   {
     type: 'file',
@@ -52,14 +52,14 @@ export default function DashBoardPage() {
     <div className='dashBoard'>
       <div className='dashBoard-header'>
         <div className='dashBoard-header__header'>
-          <div className='dashBoard-header__title'>내 이벤트</div>
+          <div className='dashBoard-header__title'>내 조회 페이지</div>
           <div className='dashBoard-header__info'>
-            {loading ? <Skeleton width={240} height={16} /> : `총 ${count}개의 이벤트를 관리하고 있어요.`}
+            {loading ? <Skeleton width={240} height={16} /> : `총 ${count}개의 페이지를 관리하고 있어요.`}
           </div>
         </div>
         <EventButton
           ref={createButtonRef}
-          text='+ 새 이벤트'
+          text='+ 새 페이지'
           onClick={() => setIsModalOpen((open) => !open)}
           aria-haspopup='dialog'
           aria-expanded={isModalOpen}
@@ -68,18 +68,18 @@ export default function DashBoardPage() {
       </div>
       <div className='dashBoard-eventList'>
         {loading && (
-          <div className='dashBoard-skeletonList' role='status' aria-label='이벤트 목록을 불러오는 중입니다'>
+          <div className='dashBoard-skeletonList' role='status' aria-label='조회 페이지 목록을 불러오는 중입니다'>
             {Array.from({ length: SKELETON_COUNT }, (_, index) => (
               <EventItemSkeleton key={index} />
             ))}
           </div>
         )}
         {!loading && error && (
-          <div className='dashBoard-eventList__message'>이벤트 목록을 불러오지 못했습니다.</div>
+          <div className='dashBoard-eventList__message'>조회 페이지 목록을 불러오지 못했습니다.</div>
         )}
         {!loading && !error && events.length === 0 && (
           <div className='dashBoard-emptyState'>
-            <div className='dashBoard-emptyState__title'>아직 이벤트가 없어요</div>
+            <div className='dashBoard-emptyState__title'>아직 조회 페이지가 없어요</div>
             <div className='dashBoard-emptyState__description'>만들 방식을 골라 바로 시작하세요.</div>
             {/* 새 이벤트 메뉴(EventCreateModal)와 같은 두 갈래를 빈 자리에서 바로 고른다. */}
             <div className='dashBoard-emptyState__methods'>

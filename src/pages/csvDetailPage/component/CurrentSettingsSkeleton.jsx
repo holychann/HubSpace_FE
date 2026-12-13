@@ -3,13 +3,13 @@ import Skeleton from '../../../components/skeleton/Skeleton'
 // 이벤트 정보를 불러오는 동안 보이는 '현재 설정' 카드. 항목 이름은 그대로 보여 주고 값 자리만 스켈레톤으로 둔다.
 // 마크업과 클래스는 CsvDetailPage 의 실제 카드와 같아, 정보가 들어와도 카드 크기가 거의 바뀌지 않는다.
 const TEXT_ROWS = [
-  { label: '이벤트 이름', width: 180 },
+  { label: '페이지 이름', width: 180 },
   { label: '현재 파일', width: 220 },
 ]
 
 export default function CurrentSettingsSkeleton() {
   return (
-    <div className='csvDetail-summary' role='status' aria-label='이벤트 정보를 불러오는 중입니다'>
+    <div className='csvDetail-summary' role='status' aria-label='페이지 정보를 불러오는 중입니다'>
       <div className='csvDetail-summary__title'>현재 설정</div>
       <dl className='csvDetail-summary__list csvDetail-summary__list--loading' aria-hidden='true'>
         {TEXT_ROWS.map(({ label, width }) => (
@@ -21,7 +21,7 @@ export default function CurrentSettingsSkeleton() {
           </div>
         ))}
         <div className='csvDetail-summary__row'>
-          <dt className='csvDetail-summary__label'>이벤트 ID</dt>
+          <dt className='csvDetail-summary__label'>페이지 ID</dt>
           <dd className='csvDetail-summary__value csvDetail-summary__value--id'>
             <Skeleton width={120} height={12} />
           </dd>

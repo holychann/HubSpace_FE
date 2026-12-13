@@ -27,20 +27,20 @@ export default function FormDetailPage() {
 
   const handleEdit = () => {
     // 이벤트 수정 로직 구현
-    toast.success('이벤트 정보가 수정되었습니다!')
+    toast.success('페이지 정보가 수정되었습니다!')
     navigate('/dashboard')
   }
 
   return (
     <div>
       <div className='formDetail-header'>
-        <div className='formDetail-header__title'>이벤트 수정</div>
-        <div className='formDetail-header__info'>이벤트 상세 정보를 수정 가능합니다.</div>
+        <div className='formDetail-header__title'>조회 페이지 수정</div>
+        <div className='formDetail-header__info'>페이지 상세 정보를 수정 가능합니다.</div>
       </div>
       <div className='formDetail-identity'>
         <div className='formDetail-id'>
           <div className='formDetail-id__title'>
-            <div className='formDetail-id__id'>{`이벤트 ID : ${event.id}`}</div>
+            <div className='formDetail-id__id'>{`페이지 ID : ${event.id}`}</div>
             <Icon
               name='detail-copy'
               height={14}
@@ -48,7 +48,7 @@ export default function FormDetailPage() {
               onClick={() => handleCopyId(event.id)}
             />
           </div>
-          <div className='formDetail-id__info'>이벤트 고유 ID이며, 어디에 사용됩니다.</div>
+          <div className='formDetail-id__info'>페이지 고유 ID이며, 어디에 사용됩니다.</div>
         </div>
         <div className='formDetail-name'>
           <EventInput />
@@ -67,7 +67,7 @@ export default function FormDetailPage() {
       </div>
       <div className='formDetail-footer'>
         <DeleteButton />
-        <EventButton text='이벤트 수정' onClick={handleEdit} />
+        <EventButton text='페이지 수정' onClick={handleEdit} />
       </div>
     </div>
   )

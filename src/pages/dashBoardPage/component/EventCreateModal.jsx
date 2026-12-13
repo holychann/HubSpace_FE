@@ -110,31 +110,24 @@ export default function EventCreateModal({ isOpen, onClose, anchorRef }) {
         className='createModal-content'
         role='dialog'
         aria-modal={isMobile}
-        aria-label='이벤트 생성 방식'
+        aria-label='조회 페이지 생성 방식'
       >
-        <p className='createModal-intro'>생성 방식 선택</p>
         <button type='button' className='createModal-close' aria-label='닫기' onClick={onClose}>
           <Icon name='create-event-close' width={20} height={20} aria-hidden='true' focusable='false' />
         </button>
         <div className='createModal-options'>
           <button ref={firstOptionRef} type='button' className='createModal-option' onClick={() => handleCreate('/newform')}>
             <span className='createModal-option__icon' aria-hidden='true'>
-              <Icon name='create-event-link' width={24} height={24} focusable='false' />
+              <Icon name='create-event-link' width={22} height={22} focusable='false' />
             </span>
-            <span className='createModal-option__copy'>
-              <span className='createModal-option__title'>신청서 새로 만들기</span>
-              <span className='createModal-option__description'>Google Form으로 신청 받기</span>
-            </span>
+            <span className='createModal-option__title'>새 Google Form 생성</span>
             <Icon name='create-event-chevron' width={20} height={20} aria-hidden='true' focusable='false' />
           </button>
           <button type='button' className='createModal-option' onClick={() => handleCreate('/newcsv')}>
             <span className='createModal-option__icon' aria-hidden='true'>
-              <Icon name='create-event-upload' width={24} height={24} focusable='false' />
+              <Icon name='create-event-upload' width={22} height={22} focusable='false' />
             </span>
-            <span className='createModal-option__copy'>
-              <span className='createModal-option__title'>파일 업로드</span>
-              <span className='createModal-option__description'>엑셀 파일로 시작</span>
-            </span>
+            <span className='createModal-option__title'>파일 업로드</span>
             <Icon name='create-event-chevron' width={20} height={20} aria-hidden='true' focusable='false' />
           </button>
         </div>

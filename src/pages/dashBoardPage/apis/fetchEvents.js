@@ -35,10 +35,10 @@ export const useFetchEvents = () => {
 
       // 캐시가 있으면 기존 목록을 유지하고, 다음 진입 때 다시 조회한다.
       if (hasCache) {
-        toast.error('이벤트 목록을 갱신하지 못했습니다.', { duration: 2000 })
+        toast.error('조회 페이지 목록을 갱신하지 못했습니다.', { duration: 2000 })
         return
       }
-      setFailure({ session, message: err?.message ?? '이벤트 목록을 불러오지 못했습니다' })
+      setFailure({ session, message: err?.message ?? '조회 페이지 목록을 불러오지 못했습니다' })
     })
 
     return () => {

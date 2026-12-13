@@ -4,8 +4,8 @@ import './EventInput.css'
 export default function EventInput({
   value,
   onChange,
-  placeholder = '이벤트 이름을 입력하세요.',
-  title = '이벤트 이름',
+  placeholder = '페이지 이름을 입력하세요.',
+  title = '페이지 이름',
   info,
 }) {
   return (

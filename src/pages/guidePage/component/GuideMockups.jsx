@@ -28,7 +28,7 @@ function Field({ label, value, placeholder = false }) {
 function EventNameCard({ value }) {
   return (
     <div className='guide-card'>
-      <Field label='이벤트 이름' value={value} />
+      <Field label='페이지 이름' value={value} />
     </div>
   )
 }
@@ -104,13 +104,13 @@ export function LookupFlowMockup({ theme }) {
 export function FormNewEventMockup() {
   return (
     <div className='guide-card guide-card--outlined'>
-      <p className='guide-modal__title'>새 이벤트 생성</p>
-      <p className='guide-modal__description'>생성할 이벤트 형식을 선택하세요</p>
+      <p className='guide-modal__title'>새 조회 페이지 생성</p>
+      <p className='guide-modal__description'>생성할 페이지 형식을 선택하세요</p>
       <div className='guide-choices'>
         <div className='guide-choice guide-choice--form'>
           <img className='guide-choice__image guide-choice__image--form' src={formIllustration} alt='' />
-          <span className='guide-choice__name'>신청서 새로 만들기</span>
-          <span className='guide-choice__description'>Google Form으로 신청 받기</span>
+          <span className='guide-choice__name'>새 Google Form 생성</span>
+          <span className='guide-choice__description'>Form을 만들고 바로 연결</span>
         </div>
         <div className='guide-choice guide-choice--file'>
           <img className='guide-choice__image guide-choice__image--file' src={fileIllustration} alt='' />
@@ -151,7 +151,7 @@ export function FormCreateMockup() {
         <Field label='정보 1' value='이름' />
         <Field label='정보 2' value='생년월일(8자리)' />
       </div>
-      <span className='guide-mock-button'>이벤트 생성</span>
+      <span className='guide-mock-button'>페이지 생성</span>
     </>
   )
 }

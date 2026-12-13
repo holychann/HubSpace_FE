@@ -8,7 +8,7 @@ export const updateEventTitle = async ({ eventId, eventTitle }) => {
 
   if (!isSuccess) {
     throw new Error(
-      res?.error?.errorMessage || res?.message || '이벤트 이름 수정에 실패했습니다.',
+      res?.error?.errorMessage || res?.message || '페이지 이름 수정에 실패했습니다.',
     )
   }
 

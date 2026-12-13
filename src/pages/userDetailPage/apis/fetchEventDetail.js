@@ -42,7 +42,7 @@ export const useFetchEventDetail = (eventId, reusableEventDetail = null, locatio
           eventId,
           locationKey,
           eventDetail: null,
-          error: err?.response?.data?.message || err?.message || '이벤트 조회에 실패했습니다',
+          error: err?.response?.data?.message || err?.message || '조회 페이지를 불러오지 못했습니다',
           errorStatus: classifySummaryError(err),
         })
       },

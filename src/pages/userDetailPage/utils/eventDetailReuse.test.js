@@ -73,7 +73,7 @@ test('eventId 가 없으면 재사용하지 않고 notFound 상태를 유지한�
     assert.deepEqual(getEventDetailViewState({ eventId, loaded: null, reusableEventDetail: formDetail }), {
       eventDetail: null,
       loading: false,
-      error: '이벤트 ID가 없습니다',
+      error: '조회 페이지 ID가 없습니다',
       errorStatus: 'notFound',
     })
   }
@@ -147,7 +147,7 @@ test('화면에 그릴 수 없는 검색 항목·제목·표시 항목은 거부
   for (const detail of broken) {
     assert.equal(isValidEventDetail(detail), false)
     assert.equal(getReusableEventDetail(createEventDetailState('123', detail), '123'), null)
-    assert.throws(() => readEventDetailResponse({ success: true, data: detail }), /이벤트 정보를 불러오지 못했습니다/)
+    assert.throws(() => readEventDetailResponse({ success: true, data: detail }), /조회 페이지를 불러오지 못했습니다/)
   }
 })
 
@@ -166,18 +166,18 @@ test('불러온 결과가 지금 eventId 의 것일 때만 보여 주고, 아니
     error: null,
     errorStatus: null,
   })
-  const failed = { eventId: '124', eventDetail: null, error: '이벤트 정보를 불러오지 못했습니다', errorStatus: 'error' }
+  const failed = { eventId: '124', eventDetail: null, error: '조회 페이지를 불러오지 못했습니다', errorStatus: 'error' }
   assert.deepEqual(getEventDetailViewState({ eventId: '124', loaded: failed, reusableEventDetail: null }), {
     eventDetail: null,
     loading: false,
-    error: '이벤트 정보를 불러오지 못했습니다',
+    error: '조회 페이지를 불러오지 못했습니다',
     errorStatus: 'error',
   })
-  const closed = { eventId: '125', eventDetail: null, error: '종료된 이벤트입니다.', errorStatus: 'closed' }
+  const closed = { eventId: '125', eventDetail: null, error: '종료된 조회 페이지입니다.', errorStatus: 'closed' }
   assert.deepEqual(getEventDetailViewState({ eventId: '125', loaded: closed, reusableEventDetail: null }), {
     eventDetail: null,
     loading: false,
-    error: '종료된 이벤트입니다.',
+    error: '종료된 조회 페이지입니다.',
     errorStatus: 'closed',
   })
 })
@@ -242,13 +242,13 @@ test('/summary 응답에서 이벤트 정보를 꺼내고, 종료·없음·형�
   assert.equal(readEventDetailResponse({ success: true, data: formDetail }), formDetail)
 
   assert.throws(
-    () => readEventDetailResponse({ success: false, error: { errorCode: 'EVENT-410', errorMessage: '종료된 이벤트입니다.' } }),
-    (err) => err.eventStatus === 'closed' && err.message === '종료된 이벤트입니다.',
+    () => readEventDetailResponse({ success: false, error: { errorCode: 'EVENT-410', errorMessage: '종료된 조회 페이지입니다.' } }),
+    (err) => err.eventStatus === 'closed' && err.message === '종료된 조회 페이지입니다.',
   )
 
   assert.throws(
-    () => readEventDetailResponse({ success: false, error: { errorCode: 'EVENT-404', errorMessage: '이벤트가 존재하지 않습니다.' } }),
-    (err) => err.eventStatus === 'notFound' && err.message === '이벤트가 존재하지 않습니다.',
+    () => readEventDetailResponse({ success: false, error: { errorCode: 'EVENT-404', errorMessage: '조회 페이지가 존재하지 않습니다.' } }),
+    (err) => err.eventStatus === 'notFound' && err.message === '조회 페이지가 존재하지 않습니다.',
   )
 
   for (const response of [
@@ -266,7 +266,7 @@ test('/summary 응답에서 이벤트 정보를 꺼내고, 종료·없음·형�
   ]) {
     assert.throws(
       () => readEventDetailResponse(response),
-      (err) => err.eventStatus === 'error' && /이벤트 정보를 불러오지 못했습니다/.test(err.message),
+      (err) => err.eventStatus === 'error' && /조회 페이지를 불러오지 못했습니다/.test(err.message),
     )
   }
 })

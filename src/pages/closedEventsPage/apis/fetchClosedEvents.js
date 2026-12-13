@@ -18,7 +18,7 @@ export const useFetchClosedEvents = () => {
       })
       .catch((err) => {
         if (!isMounted) return
-        setState({ events: [], loading: false, error: err?.message ?? '종료된 이벤트를 불러오지 못했습니다' })
+        setState({ events: [], loading: false, error: err?.message ?? '종료된 페이지를 불러오지 못했습니다' })
       })
 
     return () => {

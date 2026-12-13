@@ -6,12 +6,12 @@ export const fetchFileEventDetail = async (eventId) => {
   const res = await apiGetPrivate(`/v1/events/${eventId}`)
 
   if (res?.success !== true || !res.data) {
-    throw new Error(res?.error?.errorMessage || '이벤트 정보를 불러오지 못했습니다.')
+    throw new Error(res?.error?.errorMessage || '페이지 정보를 불러오지 못했습니다.')
   }
 
   const { id, eventTitle, eventType, isActive, count, searchColumns, displayColumns, fileName } = res.data
   if (!Array.isArray(searchColumns)) {
-    throw new Error('이벤트 정보를 불러오지 못했습니다.')
+    throw new Error('페이지 정보를 불러오지 못했습니다.')
   }
 
   // 이벤트 ID 는 서버가 준 문자열 그대로 쓴다.
