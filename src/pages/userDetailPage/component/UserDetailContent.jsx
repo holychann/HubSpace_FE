@@ -12,7 +12,6 @@ export default function UserDetailContent({
     <div className='user-detail__container'>
       <div className='user-detail__card'>
         <h1 className='user-detail__title'>{eventDetail.eventTitle || '신청 조회'}</h1>
-        <p className='user-detail__description'>아래 정보를 입력해주세요.</p>
 
         <form
           id={measurement ? undefined : 'user-detail-form'}

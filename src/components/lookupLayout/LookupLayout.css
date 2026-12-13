@@ -1,10 +1,13 @@
 .gradient-layout.lookup-layout {
   /* 맨 위 로고 헤더(Header logoOnly) 높이. 본문이 헤더 밑으로 들어가지 않게 위 여백을 이만큼 둔다. */
   --lookup-header-height: 56px;
-  --lookup-top-padding: var(--lookup-header-height);
-  --lookup-bottom-padding: clamp(88px, 20svh, 280px);
+  /* 모바일은 제목~조회 버튼이 로고와 푸터 사이 가운데에 놓이게 위아래 여백을 둔다. */
+  --lookup-top-padding: calc(var(--lookup-header-height) + 32px);
+  --lookup-bottom-padding: 80px;
   --lookup-row-gap: 32px;
   --lookup-action-max-width: 379px;
+  /* 조회 화면의 입력칸과 조회 버튼 폭. 둘의 양 끝이 맞도록 같은 값을 쓴다. */
+  --lookup-form-max-width: 300px;
   display: grid;
   row-gap: var(--lookup-row-gap);
   justify-content: stretch;
@@ -56,7 +59,7 @@
   flex-direction: column;
   align-items: center;
   flex-shrink: 0;
-  gap: 56px;
+  gap: 48px;
   width: 100%;
   margin-block: auto;
 }
@@ -111,7 +114,7 @@
 
 .lookup-layout--centered .lookup-layout__result-content {
   justify-content: center;
-  padding-block: 96px;
+  padding-block: 64px;
 }
 
 .lookup-layout__result-content > * {
@@ -124,11 +127,17 @@
   height: 52px;
 }
 
+.lookup-layout__query .lookup-layout__actions {
+  max-width: var(--lookup-form-max-width);
+}
+
 @media (min-width: 768px) {
   .gradient-layout.lookup-layout {
     --lookup-header-height: 72px;
+    --lookup-top-padding: var(--lookup-header-height);
     --lookup-bottom-padding: clamp(88px, 14svh, 280px);
     --lookup-action-max-width: 411px;
+    --lookup-form-max-width: 411px;
     padding-inline: 40px;
   }
 
@@ -153,5 +162,12 @@
     --lookup-top-padding: var(--lookup-header-height);
     --lookup-bottom-padding: 76px;
     --lookup-row-gap: 20px;
+  }
+}
+
+/* 세로가 짧은 휴대폰(iPhone SE 등)도 제목이 로고에 붙지 않게 한다. */
+@media (max-width: 767px) and (max-height: 600px) {
+  .gradient-layout.lookup-layout {
+    --lookup-top-padding: calc(var(--lookup-header-height) + 16px);
   }
 }

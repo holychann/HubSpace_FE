@@ -87,33 +87,21 @@
 .user-detail__title {
   color: var(--color-text);
   font-family: var(--font-family);
-  font-size: 16px;
-  font-weight: var(--font-medium);
+  font-size: 22px;
+  font-weight: var(--font-semibold);
   line-height: 1.35;
+  letter-spacing: -0.02em;
   text-align: center;
   width: 100%;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  margin-bottom: 10px;
-}
-
-/* 설명 텍스트 */
-.user-detail__description {
-  color: var(--color-text-additional);
-  font-family: var(--font-family);
-  font-size: 14px;
-
-  font-weight: var(--font-light);
-  line-height: normal;
-  text-align: center;
-
-  margin-bottom: 32px;
+  margin-bottom: 48px;
 }
 
 /* 폼 전체 컨테이너 */
 .user-detail__form {
   width: 100%;
-  max-width: 411px;
+  max-width: var(--lookup-form-max-width);
   display: flex;
   flex-direction: column;
 }
@@ -122,7 +110,7 @@
 .user-detail__field {
   display: flex;
   flex-direction: column;
-  margin-bottom: 24px;
+  margin-bottom: 19px;
 }
 
 .user-detail__field:last-of-type {
@@ -148,10 +136,11 @@
   font-weight: var(--font-regular);
   line-height: normal;
 
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--color-border);
-  height: 42px;
-  background: transparent;
+  height: 48px;
+  /* 바탕 그라데이션 위에서 입력칸이 또렷하게 보이도록 옅은 면을 깐다. */
+  background: rgb(255 255 255 / 0.6);
 
   width: 100%;
   box-sizing: border-box;
@@ -180,12 +169,12 @@
   min-height: 52px;
   padding: 12px 24px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #2d3b86;
   color: var(--color-white);
   font-family: var(--font-family);
   font-size: 15px;
-  font-weight: var(--font-medium);
+  font-weight: var(--font-semibold);
   line-height: 22px;
   letter-spacing: -0.005em;
   cursor: pointer;
@@ -233,17 +222,11 @@
   }
 
   .user-detail__title {
-    font-size: 20px;
-    margin-bottom: 12px;
+    margin-bottom: 56px;
   }
 
   .user-detail__loadingText {
     font-size: 16px;
-  }
-
-  .user-detail__description {
-    font-size: 16px;
-    margin-bottom: 44px;
   }
 
   .user-detail__field {
@@ -279,16 +262,10 @@
 
   .user-detail__title {
     font-size: 24px;
-    margin-bottom: 15px;
   }
 
   .user-detail__loadingText {
     font-size: 18px;
-  }
-
-  .user-detail__description {
-    font-size: 18px;
-    margin-bottom: 56px;
   }
 
   .user-detail__field {
@@ -320,13 +297,13 @@
   color: var(--home-dark-text);
 }
 
-[data-theme='dark'] .user-detail__description,
 [data-theme='dark'] .user-detail__loadingText {
   color: var(--home-dark-text-secondary);
 }
 
 [data-theme='dark'] .user-detail__input {
-  border-color: var(--home-dark-border-soft);
+  border-color: rgb(72 88 118 / 0.75);
+  background: rgb(28 38 56 / 0.72);
 }
 
 [data-theme='dark'] .user-detail__input:focus {
