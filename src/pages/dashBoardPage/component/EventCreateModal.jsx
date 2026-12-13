@@ -121,7 +121,9 @@ export default function EventCreateModal({ isOpen, onClose, anchorRef }) {
               <Icon name='create-event-link' width={22} height={22} focusable='false' />
             </span>
             <span className='createModal-option__copy'>
-              <span className='createModal-option__title'>Google Form으로 만들기</span>
+              <span className='createModal-option__title'>
+                <span className='createModal-option__latin'>Google Form</span>으로 만들기
+              </span>
               <span className='createModal-option__description'>응답이 조회 페이지에 자동 연결</span>
             </span>
             <Icon name='create-event-chevron' width={20} height={20} aria-hidden='true' focusable='false' />
