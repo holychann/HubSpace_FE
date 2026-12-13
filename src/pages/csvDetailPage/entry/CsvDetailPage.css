@@ -80,6 +80,11 @@
   overflow-wrap: anywhere;
 }
 
+/* 자동 종료가 7일 이내로 다가온 예정일. 대시보드 카드의 만료 예정일과 같은 강조색이고, 굵기는 값의 기본(medium)을 그대로 쓴다. */
+.csvDetail-summary__value--soon {
+  color: #2d3b86;
+}
+
 .csvDetail-summary__value--id,
 .csvDetail-summary__value--title {
   display: flex;
@@ -609,6 +614,10 @@
 
 [data-theme='dark'] .csvDetail-summary__none {
   color: var(--home-dark-placeholder);
+}
+
+[data-theme='dark'] .csvDetail-summary__value--soon {
+  color: var(--home-dark-icon);
 }
 
 [data-theme='dark'] .csvDetail-alert {

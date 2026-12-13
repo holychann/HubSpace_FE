@@ -51,17 +51,29 @@
   color: #4b5682;
 }
 
+/* 메타 줄 (Figma '19 · 대시보드 인원·만료 예정일 노출'): 생성일 · 인원 · 조회 수 · 만료 예정일.
+   아이콘·구분점 없이 같은 크기의 글자를 간격으로만 나누고, 폭이 좁으면 항목 단위로 줄을 바꾼다.
+   불러오는 중 카드(EventItemSkeleton)도 이 줄을 쓰므로 한 줄 높이를 글자 줄 높이와 같게 잡아 둔다. */
 .eventItem-info {
   display: flex;
-  gap: 13px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 13px;
+  min-height: 22px;
 }
 
 .eventItem-info__info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   font-size: 14px;
+  font-weight: var(--font-regular);
+  line-height: 22px;
   color: var(--color-text-additional);
+  white-space: nowrap;
+}
+
+/* 자동 종료가 7일 이내로 다가온 만료 예정일. 배지 없이 굵기와 색으로만 강조한다. */
+.eventItem-info__info--soon {
+  font-weight: var(--font-medium);
+  color: #2d3b86;
 }
 
 .eventItem-links {
@@ -508,12 +520,12 @@
   color: var(--home-dark-text-secondary);
 }
 
-[data-theme='dark'] .eventItem-info__icon path,
-[data-theme='dark'] .eventItem-item__more path {
-  stroke: var(--home-dark-text-secondary);
+[data-theme='dark'] .eventItem-info__info--soon {
+  color: var(--home-dark-icon);
 }
 
 [data-theme='dark'] .eventItem-item__more path {
+  stroke: var(--home-dark-text-secondary);
   fill: var(--home-dark-text-secondary);
 }
 

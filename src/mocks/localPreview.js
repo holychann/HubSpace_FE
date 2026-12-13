@@ -8,14 +8,27 @@ const previewUser = {
   email: 'preview@hubspace.local',
 }
 
+// 오늘에서 days 일 떨어진 날의 서버 형식 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss').
+// 언제 실행해도 자동 종료 예정일의 여유·임박·당일 상태를 같은 카드에서 볼 수 있게 날짜를 오늘 기준으로 만든다.
+const daysFromToday = (days) => {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  const pad = (value) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T09:00:00`
+}
+
+// count 는 FILE 의 명단 행 수, FORM 의 응답 수다. activeUntil 은 생성 30일 뒤의 자동 종료 예정 시각이다.
 const previewEvents = [
   {
     id: 'preview-form-001',
     eventTitle: '여름 세미나 신청',
     eventType: 'FORM',
     isActive: true,
-    createdAt: '2026-07-14T09:00:00.000Z',
+    createdAt: daysFromToday(-25),
+    count: 128,
     viewCount: 128,
+    // 종료 임박(7일 이내): 예정일을 강조한다
+    activeUntil: daysFromToday(5),
     formUrl: 'https://forms.google.com/example-summer-seminar',
   },
   {
@@ -23,8 +36,11 @@ const previewEvents = [
     eventTitle: '장학금 선발 결과',
     eventType: 'FILE',
     isActive: true,
-    createdAt: '2026-07-10T09:00:00.000Z',
+    createdAt: daysFromToday(0),
+    count: 248,
     viewCount: 94,
+    // 여유 있음: 강조하지 않는다
+    activeUntil: daysFromToday(30),
     fileName: '2026 1학기 장학금 선발 결과.csv',
   },
   {
@@ -33,7 +49,10 @@ const previewEvents = [
     eventType: 'FORM',
     isActive: false,
     createdAt: '2026-07-02T09:00:00.000Z',
+    // 인원(count)이 빠진 예전 응답
     viewCount: 63,
+    // 종료된 페이지라 예정일이 있어도 보여주지 않는다
+    activeUntil: '2026-08-01T09:00:00',
     formUrl: 'https://forms.google.com/example-mentoring',
   },
   {
@@ -41,8 +60,11 @@ const previewEvents = [
     eventTitle: '콘퍼런스 참가자 안내',
     eventType: 'FILE',
     isActive: true,
-    createdAt: '2026-06-28T09:00:00.000Z',
+    createdAt: daysFromToday(-30),
+    count: 1032,
     viewCount: 211,
+    // 종료 당일
+    activeUntil: daysFromToday(0),
     fileName: '2026 하반기 국제 콘퍼런스 참가자 최종 안내 명단 (등록 마감 후 확정본, 좌석 배정 포함) v3.tsv',
   },
   {
@@ -51,7 +73,11 @@ const previewEvents = [
     eventType: 'FORM',
     isActive: true,
     createdAt: '2026-06-20T09:00:00.000Z',
+    // 아직 응답이 없는 폼
+    count: 0,
     viewCount: 47,
+    // 자동 종료 예정 시각을 저장하기 전에 만든 이벤트
+    activeUntil: null,
     formUrl: 'https://forms.google.com/example-study-group',
   },
   {
@@ -60,7 +86,9 @@ const previewEvents = [
     eventType: 'FILE',
     isActive: false,
     createdAt: '2026-06-12T09:00:00.000Z',
+    count: 37,
     viewCount: 176,
+    activeUntil: null,
     // 파일명을 저장하기 전에 만든 이벤트
     fileName: null,
   },
@@ -122,19 +150,17 @@ const previewClosedEvents = [
 ]
 
 // 파일 변경 화면 확인용 FILE 이벤트 상세. 실제 API 처럼 { success, data } 로 감싼다.
+// 명단 행 수(count)와 자동 종료 예정 시각(activeUntil)은 위 목록의 값을 그대로 쓴다.
 const previewFileDetails = {
   'preview-file-002': {
-    count: 248,
     searchColumns: ['이름', '학번'],
     displayColumns: ['합격 여부'],
   },
   'preview-file-004': {
-    count: 1032,
     searchColumns: ['이름', '연락처', '소속'],
     displayColumns: [],
   },
   'preview-file-006': {
-    count: 37,
     searchColumns: ['이름', '수험번호'],
     displayColumns: ['결과', '안내 사항'],
   },

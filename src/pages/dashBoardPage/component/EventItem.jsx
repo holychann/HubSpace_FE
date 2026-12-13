@@ -1,6 +1,6 @@
 import './EventItem.css'
 import { toast } from 'sonner'
-import { formatDate, makeSearchUrl, toSafeHttpUrl } from '../utils/formatStrings'
+import { getEventMetaItems, makeSearchUrl, toSafeHttpUrl } from '../utils/formatStrings'
 import { Icon } from '../../../components/icon/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -40,6 +40,7 @@ export default function EventItem({
   const searchUrl = makeSearchUrl(event.id)
   const safeSearchHref = toSafeHttpUrl(searchUrl)
   const safeFormHref = toSafeHttpUrl(event.formUrl)
+  const metaItems = getEventMetaItems(event)
 
   useEffect(() => {
     if (!isActionMenuOpen) return
@@ -210,14 +211,14 @@ export default function EventItem({
             </div>
           )}
           <div className='eventItem-info'>
-            <div className='eventItem-info__info'>
-              <Icon name='dashboard-date' height={12} className='eventItem-info__icon' />
-              {formatDate(event.createdAt)}
-            </div>
-            <div className='eventItem-info__info'>
-              <Icon name='dashboard-view' height={10} className='eventItem-info__icon' />
-              {`조회 ${event.viewCount}회`}
-            </div>
+            {metaItems.map((item) => (
+              <div
+                key={item.key}
+                className={`eventItem-info__info${item.isSoon ? ' eventItem-info__info--soon' : ''}`}
+              >
+                {item.text}
+              </div>
+            ))}
           </div>
         </div>
         <div className='eventItem-actions' ref={actionMenuRef}>

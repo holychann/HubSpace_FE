@@ -7,6 +7,7 @@ import {
   getLocalPreviewPrivatePut,
   getLocalPreviewPublicGet,
 } from './localPreview.js'
+import { getRemainingDays } from '../utils/eventExpiration.js'
 
 const searchUrl = (id, values) => `/v1/events/${id}/search?${new URLSearchParams(values)}`
 
@@ -77,6 +78,40 @@ test('종료 목록은 종료된 샘플 이벤트만 종료 시각과 함께 돌
   for (const event of events) {
     assert.equal(event.isActive, false)
     assert.match(event.closedAt, /^\d{4}-\d{2}-\d{2}T/)
+  }
+})
+
+test('진행 중 목록은 자동 종료 예정일의 여유·임박·당일·없음 상태를 실행한 날과 관계없이 모두 담는다', async () => {
+  const { events } = await getLocalPreviewPrivateGet('/v1/events')
+  const remainingDays = events
+    .filter((event) => event.isActive === true)
+    .map((event) => getRemainingDays(event.activeUntil))
+
+  assert.ok(remainingDays.some((days) => days > 7), '여유')
+  assert.ok(remainingDays.some((days) => days > 0 && days <= 7), '임박')
+  assert.ok(remainingDays.includes(0), '당일')
+  assert.ok(remainingDays.includes(null), '예정일 없음')
+  // 서버처럼 시간대 없는 시각이거나 null 이다.
+  for (const event of events) {
+    if (event.activeUntil !== null) assert.match(event.activeUntil, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
+  }
+})
+
+test('목록의 인원은 0, 천 단위, 빠진 경우를 모두 담는다', async () => {
+  const { events } = await getLocalPreviewPrivateGet('/v1/events')
+  const counts = events.map((event) => event.count)
+  assert.ok(counts.includes(0))
+  assert.ok(counts.some((count) => count >= 1000))
+  assert.ok(counts.includes(undefined))
+})
+
+test('파일 상세는 목록과 같은 명단 수와 자동 종료 예정 시각을 돌려준다', async () => {
+  const { events } = await getLocalPreviewPrivateGet('/v1/events')
+  for (const [id, count] of [['preview-file-002', 248], ['preview-file-004', 1032], ['preview-file-006', 37]]) {
+    const listed = events.find((event) => event.id === id)
+    const { data } = await getLocalPreviewPrivateGet(`/v1/events/${id}`)
+    assert.equal(data.count, count)
+    assert.equal(data.activeUntil, listed.activeUntil)
   }
 })
 

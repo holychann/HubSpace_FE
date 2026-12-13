@@ -9,7 +9,8 @@ export const fetchFileEventDetail = async (eventId) => {
     throw new Error(res?.error?.errorMessage || '페이지 정보를 불러오지 못했습니다.')
   }
 
-  const { id, eventTitle, eventType, isActive, count, searchColumns, displayColumns, fileName } = res.data
+  const { id, eventTitle, eventType, isActive, count, searchColumns, displayColumns, fileName, activeUntil } =
+    res.data
   if (!Array.isArray(searchColumns)) {
     throw new Error('페이지 정보를 불러오지 못했습니다.')
   }
@@ -25,5 +26,7 @@ export const fetchFileEventDetail = async (eventId) => {
     displayColumns: Array.isArray(displayColumns) ? displayColumns : [],
     // 서버에 저장된 현재 명단의 원본 파일명. 알 수 없으면 null
     fileName: toFileNameLabel(fileName),
+    // 자동 종료 예정 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss'). 예전에 만든 페이지는 null
+    activeUntil: activeUntil ?? null,
   }
 }

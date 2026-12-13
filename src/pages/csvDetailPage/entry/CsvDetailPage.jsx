@@ -34,6 +34,7 @@ import {
   UPLOAD_TYPE_ERROR,
 } from '../../../utils/excelFile'
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection'
+import { getExpiration } from '../../../utils/eventExpiration'
 import { UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { useWindowFileDrop } from '../../../utils/useWindowFileDrop'
@@ -123,6 +124,8 @@ function CsvEventEditor({ eventId }) {
 
   const displayedTitle = editedTitle ?? event?.eventTitle ?? ''
   const blockedReason = event ? getBlockedReason(event) : null
+  // 자동 종료 예정일. 예정일이 없는 예전 페이지는 null 이라 행을 보여주지 않는다.
+  const expiration = event ? getExpiration(event.activeUntil) : null
 
   // 명단 전체를 훑으므로 새 파일이나 조회 항목이 바뀔 때만 다시 계산한다(이름 입력 때는 다시 하지 않는다).
   const duplicateKeyGroups = useMemo(
@@ -492,6 +495,16 @@ function CsvEventEditor({ eventId }) {
               <dt className='csvDetail-summary__label'>현재 명단</dt>
               <dd className='csvDetail-summary__value'>{`${event.count ?? 0}개 행`}</dd>
             </div>
+            {expiration && (
+              <div className='csvDetail-summary__row'>
+                <dt className='csvDetail-summary__label'>자동 종료 예정</dt>
+                <dd
+                  className={`csvDetail-summary__value${expiration.isSoon ? ' csvDetail-summary__value--soon' : ''}`}
+                >
+                  {expiration.date}
+                </dd>
+              </div>
+            )}
             <div className='csvDetail-summary__row'>
               <dt className='csvDetail-summary__label'>조회에 사용할 정보</dt>
               <dd className='csvDetail-summary__value csvDetail-summary__chips'>

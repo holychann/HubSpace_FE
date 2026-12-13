@@ -43,6 +43,11 @@ const FORM_NOTICES = [
     title: '조회하면 받은 정보와 신청 완료 안내가 표시돼요',
     description: '신청자가 조회하면 아래에 적은 항목의 값과 신청 완료 안내가 함께 표시됩니다.',
   },
+  {
+    title: '페이지를 만들고 30일 후에 자동으로 종료돼요',
+    description:
+      '만료일이 지나면 조회가 자동으로 종료되며, 종료된 페이지는 종료된 페이지 목록에서 확인할 수 있습니다.',
+  },
 ]
 
 export default function FormCreatePage() {
