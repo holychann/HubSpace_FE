@@ -1,4 +1,4 @@
-import { getUserFieldPlaceholder } from '../../userResultPage/utils/UserFieldConfig'
+import { getLookupDescription, getUserFieldPlaceholder } from '../../userResultPage/utils/UserFieldConfig'
 import '../entry/UserDetailPage.css'
 
 export default function UserDetailContent({
@@ -12,6 +12,7 @@ export default function UserDetailContent({
     <div className='user-detail__container'>
       <div className='user-detail__card'>
         <h1 className='user-detail__title'>{eventDetail.eventTitle || '신청 조회'}</h1>
+        <p className='user-detail__description'>{getLookupDescription(eventDetail)}</p>
 
         <form
           id={measurement ? undefined : 'user-detail-form'}

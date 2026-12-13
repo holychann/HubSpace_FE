@@ -95,7 +95,21 @@
   width: 100%;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  margin-bottom: 48px;
+  margin-bottom: 8px;
+}
+
+/* 제목 아래 안내 문구 */
+.user-detail__description {
+  color: var(--color-text-additional);
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: var(--font-regular);
+  line-height: 1.5;
+  text-align: center;
+  width: 100%;
+  word-break: keep-all;
+  text-wrap: balance;
+  margin-bottom: 36px;
 }
 
 /* 폼 전체 컨테이너 */
@@ -222,7 +236,12 @@
   }
 
   .user-detail__title {
-    margin-bottom: 56px;
+    margin-bottom: 10px;
+  }
+
+  .user-detail__description {
+    font-size: 15px;
+    margin-bottom: 44px;
   }
 
   .user-detail__loadingText {
@@ -264,6 +283,10 @@
     font-size: 24px;
   }
 
+  .user-detail__description {
+    font-size: 16px;
+  }
+
   .user-detail__loadingText {
     font-size: 18px;
   }
@@ -297,6 +320,7 @@
   color: var(--home-dark-text);
 }
 
+[data-theme='dark'] .user-detail__description,
 [data-theme='dark'] .user-detail__loadingText {
   color: var(--home-dark-text-secondary);
 }

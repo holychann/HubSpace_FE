@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   formatLookupDocumentTitle,
   formatResultDocumentTitle,
+  getLookupDescription,
   getResultStatusScreen,
   getResultSuccessSubtitle,
   getUnavailableStatus,
@@ -11,6 +12,11 @@ import {
 
 const formEvent = { eventType: 'FORM', searchColumns: ['이름', '학번'] }
 const fileEvent = { eventType: 'FILE', searchColumns: ['이름', '학번'] }
+
+test('이벤트 유형별 조회 화면 안내 문구를 구분한다', () => {
+  assert.equal(getLookupDescription(formEvent), '신청할 때 입력한 정보로 접수 여부를 확인하세요.')
+  assert.equal(getLookupDescription(fileEvent), '본인 정보를 입력해 등록된 내용을 확인하세요.')
+})
 
 test('이벤트 유형별 조회 성공 부제 문구를 구분한다', () => {
   assert.equal(getResultSuccessSubtitle(formEvent), '신청이 정상적으로 완료되었습니다.')

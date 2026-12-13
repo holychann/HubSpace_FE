@@ -6,6 +6,13 @@ export const getUserFieldPlaceholder = (columnName) => {
 
 export const isGoogleFormsEvent = (eventDetail) => eventDetail?.eventType === 'FORM'
 
+// 조회 화면 제목 아래 안내 문구. 무엇을 입력하고 무엇을 확인하는지를 한 줄로 알려 준다.
+// 파일 페이지는 선발 결과뿐 아니라 안내·입금 확인 명단에도 쓰여 '결과'라고 하지 않는다.
+export const getLookupDescription = (eventDetail) =>
+  isGoogleFormsEvent(eventDetail)
+    ? '신청할 때 입력한 정보로 접수 여부를 확인하세요.'
+    : '본인 정보를 입력해 등록된 내용을 확인하세요.'
+
 export const getResultSuccessSubtitle = (eventDetail) =>
   isGoogleFormsEvent(eventDetail)
     ? '신청이 정상적으로 완료되었습니다.'
