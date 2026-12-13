@@ -17,7 +17,7 @@ const CREATE_METHODS = [
     type: 'form',
     path: '/newform',
     icon: 'create-event-link',
-    title: '새 Google Form 생성',
+    title: 'Google Form 생성',
     description: 'Form을 만들고 바로 연결',
   },
   {

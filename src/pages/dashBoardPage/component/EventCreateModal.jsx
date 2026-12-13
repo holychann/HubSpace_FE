@@ -120,7 +120,7 @@ export default function EventCreateModal({ isOpen, onClose, anchorRef }) {
             <span className='createModal-option__icon' aria-hidden='true'>
               <Icon name='create-event-link' width={22} height={22} focusable='false' />
             </span>
-            <span className='createModal-option__title'>새 Google Form 생성</span>
+            <span className='createModal-option__title'>Google Form 생성</span>
             <Icon name='create-event-chevron' width={20} height={20} aria-hidden='true' focusable='false' />
           </button>
           <button type='button' className='createModal-option' onClick={() => handleCreate('/newcsv')}>
