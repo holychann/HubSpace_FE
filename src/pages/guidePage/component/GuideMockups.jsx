@@ -109,13 +109,13 @@ export function FormNewEventMockup() {
       <div className='guide-choices'>
         <div className='guide-choice guide-choice--form'>
           <img className='guide-choice__image guide-choice__image--form' src={formIllustration} alt='' />
-          <span className='guide-choice__name'>Google Form 생성</span>
-          <span className='guide-choice__description'>Form을 만들고 바로 연결</span>
+          <span className='guide-choice__name'>Google Form으로 만들기</span>
+          <span className='guide-choice__description'>응답이 조회 페이지에 자동 연결</span>
         </div>
         <div className='guide-choice guide-choice--file'>
           <img className='guide-choice__image guide-choice__image--file' src={fileIllustration} alt='' />
-          <span className='guide-choice__name'>파일 업로드</span>
-          <span className='guide-choice__description'>엑셀 파일로 시작</span>
+          <span className='guide-choice__name'>파일로 만들기</span>
+          <span className='guide-choice__description'>가진 명단을 조회 페이지로</span>
         </div>
       </div>
     </div>

@@ -17,15 +17,15 @@ const CREATE_METHODS = [
     type: 'form',
     path: '/newform',
     icon: 'create-event-link',
-    title: 'Google Form 생성',
-    description: 'Form을 만들고 바로 연결',
+    title: 'Google Form으로 만들기',
+    description: '응답이 조회 페이지에 자동 연결',
   },
   {
     type: 'file',
     path: '/newcsv',
     icon: 'create-event-upload',
-    title: '파일 업로드',
-    description: '엑셀 파일로 시작',
+    title: '파일로 만들기',
+    description: '가진 명단을 조회 페이지로',
   },
 ]
 

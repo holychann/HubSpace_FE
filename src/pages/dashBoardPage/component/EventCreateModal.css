@@ -86,13 +86,26 @@
   height: 32px;
 }
 
-.createModal-option__title {
+.createModal-option__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.createModal-option__title {
   color: var(--color-text-strong);
   font-size: 15px;
   font-weight: var(--font-medium);
   line-height: 1.4;
   transition: color 0.16s ease;
+}
+
+.createModal-option__description {
+  color: var(--color-text-additional);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: -0.003em;
 }
 
 @keyframes createMenuIn {
@@ -179,6 +192,10 @@ body:has(.adminLayout[data-theme='dark']) .createModal-hint {
 
 body:has(.adminLayout[data-theme='dark']) .createModal-option__title {
   color: var(--home-dark-text-strong);
+}
+
+body:has(.adminLayout[data-theme='dark']) .createModal-option__description {
+  color: var(--home-dark-text-secondary);
 }
 
 /* 아이콘: 폼 링크는 보라, 나머지는 흐린 글자색 */

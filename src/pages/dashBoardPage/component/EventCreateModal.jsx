@@ -120,14 +120,20 @@ export default function EventCreateModal({ isOpen, onClose, anchorRef }) {
             <span className='createModal-option__icon' aria-hidden='true'>
               <Icon name='create-event-link' width={22} height={22} focusable='false' />
             </span>
-            <span className='createModal-option__title'>Google Form 생성</span>
+            <span className='createModal-option__copy'>
+              <span className='createModal-option__title'>Google Form으로 만들기</span>
+              <span className='createModal-option__description'>응답이 조회 페이지에 자동 연결</span>
+            </span>
             <Icon name='create-event-chevron' width={20} height={20} aria-hidden='true' focusable='false' />
           </button>
           <button type='button' className='createModal-option' onClick={() => handleCreate('/newcsv')}>
             <span className='createModal-option__icon' aria-hidden='true'>
               <Icon name='create-event-upload' width={22} height={22} focusable='false' />
             </span>
-            <span className='createModal-option__title'>파일 업로드</span>
+            <span className='createModal-option__copy'>
+              <span className='createModal-option__title'>파일로 만들기</span>
+              <span className='createModal-option__description'>가진 명단을 조회 페이지로</span>
+            </span>
             <Icon name='create-event-chevron' width={20} height={20} aria-hidden='true' focusable='false' />
           </button>
         </div>

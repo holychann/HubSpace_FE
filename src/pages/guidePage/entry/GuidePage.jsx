@@ -31,7 +31,7 @@ const METHODS = [
     steps: [
       {
         title: '새 조회 페이지를 만드세요',
-        body: '대시보드의 ‘새 페이지’에서 ‘Google Form 생성’을 선택하세요.',
+        body: '대시보드의 ‘새 페이지’에서 ‘Google Form으로 만들기’를 선택하세요.',
         note: 'HubSpace에서 새 Google Form을 만들어요.',
         Mockup: FormNewEventMockup,
       },
@@ -74,7 +74,7 @@ const METHODS = [
       },
       {
         title: '파일을 업로드하세요',
-        body: '‘새 페이지 → 파일 업로드’에서 페이지 이름을 입력하고 준비한 명단을 올리세요.',
+        body: '‘새 페이지 → 파일로 만들기’에서 페이지 이름을 입력하고 준비한 명단을 올리세요.',
         note: '파일이 정상적으로 불러와졌는지 확인하세요.',
         Mockup: FileUploadMockup,
       },

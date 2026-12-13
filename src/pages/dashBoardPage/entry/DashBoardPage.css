@@ -284,8 +284,11 @@
     margin-top: 24px;
   }
 
+  /* 360px 폭에서도 제목과 설명이 한 줄에 들어가도록 여백과 간격을 줄인다. */
   .dashBoard-emptyMethod {
+    gap: 10px;
     width: 100%;
+    padding: 16px 10px 16px 14px;
   }
 }
 
