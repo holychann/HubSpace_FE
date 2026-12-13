@@ -36,91 +36,6 @@
   text-align: center;
 }
 
-li[data-sonner-toast][data-type='info'].user-result__syncToast {
-  align-items: flex-start;
-  gap: 12px;
-  padding: 18px 42px 18px 18px;
-  border: 1px solid var(--normal-border);
-  border-radius: 18px;
-  background: var(--normal-bg);
-  box-shadow:
-    0 20px 48px rgba(37, 45, 92, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  color: var(--normal-text);
-  font-family: var(--font-family);
-}
-
-li[data-sonner-toast].user-result__syncToast [data-icon] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-  margin: 0;
-  border-radius: 9px;
-  background: var(--normal-bg);
-  color: inherit;
-  line-height: 0;
-}
-
-li[data-sonner-toast].user-result__syncToast [data-icon] svg {
-  display: block;
-  width: 17px;
-  height: 17px;
-  margin: 0;
-}
-
-li[data-sonner-toast].user-result__syncToast [data-content] {
-  gap: 4px;
-  padding-top: 1px;
-}
-
-li[data-sonner-toast].user-result__syncToast [data-title] {
-  color: inherit;
-  font-family: var(--font-family);
-  font-size: 15px;
-  font-weight: var(--font-medium);
-  line-height: 1.45;
-  letter-spacing: -0.02em;
-}
-
-li[data-sonner-toast].user-result__syncToast [data-description] {
-  color: inherit;
-  font-family: var(--font-family);
-  font-size: 13px;
-  font-weight: var(--font-light);
-  line-height: 1.55;
-  letter-spacing: -0.01em;
-  word-break: keep-all;
-}
-
-li[data-sonner-toast].user-result__syncToast
-  button[data-close-button] {
-  top: 12px;
-  right: 12px;
-  left: auto;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  transform: none;
-}
-
-li[data-sonner-toast].user-result__syncToast
-  button[data-close-button]:hover {
-  background: transparent;
-  color: inherit;
-}
-
-li[data-sonner-toast].user-result__syncToast
-  button[data-close-button]:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-  box-shadow: none;
-}
-
 .user-result__status-card {
   width: 100%;
   box-sizing: border-box;
@@ -131,8 +46,62 @@ li[data-sonner-toast].user-result__syncToast
   margin-bottom: 24px;
 }
 
+.user-result__event-title {
+  max-width: 100%;
+  margin: 0 0 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(45, 59, 134, 0.08);
+  color: #4b5682;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  line-height: 1.4;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.user-result__container--not-found {
+  gap: 20px;
+}
+
 .user-result__container--not-found .user-result__status-card {
   margin-bottom: 0;
+}
+
+/* Google Form 미조회 시 사라지지 않는 인라인 동기화 안내 */
+.user-result__sync-notice {
+  width: calc(100% + 2px);
+  max-width: calc(var(--lookup-action-max-width) + 2px);
+  padding: 16px 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(177, 188, 228, 0.45);
+  background: rgba(238, 240, 255, 0.6);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.user-result__sync-notice-title {
+  margin: 0;
+  color: #181a7a;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  line-height: 1.45;
+}
+
+.user-result__sync-notice-body {
+  margin: 0;
+  color: #4f5266;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: var(--font-regular);
+  line-height: 1.55;
+  word-break: keep-all;
 }
 
 .result__status-icon {
@@ -320,14 +289,6 @@ li[data-sonner-toast].user-result__syncToast
     font-size: 16px;
   }
 
-  li[data-sonner-toast].user-result__syncToast [data-title] {
-    font-size: 16px;
-  }
-
-  li[data-sonner-toast].user-result__syncToast [data-description] {
-    font-size: 14px;
-  }
-
   .user-result__status-card {
     margin-bottom: 28px;
   }
@@ -347,12 +308,6 @@ li[data-sonner-toast].user-result__syncToast
 }
 
 @media (min-width: 1024px) {
-  li[data-sonner-toast][data-type='info'].user-result__syncToast {
-    left: 50%;
-    width: 500px;
-    translate: -50% 0;
-  }
-
   .user-result__container {
     max-width: 840px;
   }
@@ -374,28 +329,6 @@ li[data-sonner-toast].user-result__syncToast
   }
 }
 
-@media (max-width: 600px) {
-  li[data-sonner-toast][data-type='info'].user-result__syncToast {
-    gap: 10px;
-    padding: 16px 40px 16px 16px;
-    border-radius: 16px;
-  }
-
-  li[data-sonner-toast].user-result__syncToast [data-icon] {
-    flex-basis: 26px;
-    width: 26px;
-    height: 26px;
-  }
-
-  li[data-sonner-toast].user-result__syncToast [data-title] {
-    font-size: 14px;
-  }
-
-  li[data-sonner-toast].user-result__syncToast [data-description] {
-    font-size: 12px;
-  }
-}
-
 @media (max-width: 479px) {
   .user-result__info-label {
     font-size: 1em;
@@ -409,16 +342,24 @@ li[data-sonner-toast].user-result__syncToast
 /* 다크 테마 (Figma '결과 조회 · Dark'). .gradient-layout 의 data-theme 은 GradientLayout 이 정한다.
    색은 palette.css 의 --home-dark-* 다. */
 [data-theme='dark'] .user-result__status-title,
-[data-theme='dark'] .user-result__info-value {
+[data-theme='dark'] .user-result__info-value,
+[data-theme='dark'] .user-result__sync-notice-title {
   color: var(--home-dark-text);
 }
 
-[data-theme='dark'] .user-result__status-subtitle,
-[data-theme='dark'] .user-result__loadingText {
+[data-theme='dark'] .user-result__event-title {
+  background: rgb(173 185 244 / 0.12);
   color: var(--home-dark-text-secondary);
 }
 
-[data-theme='dark'] .user-result__info-card {
+[data-theme='dark'] .user-result__status-subtitle,
+[data-theme='dark'] .user-result__loadingText,
+[data-theme='dark'] .user-result__sync-notice-body {
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .user-result__info-card,
+[data-theme='dark'] .user-result__sync-notice {
   border-color: rgb(58 72 97 / 0.7);
   background: rgb(28 38 56 / 0.6);
 }
@@ -460,10 +401,4 @@ li[data-sonner-toast].user-result__syncToast
 
 [data-theme='dark'] .user-result__backButton:focus-visible {
   outline-color: var(--home-dark-accent);
-}
-
-/* Google Forms 반영 지연 안내 토스트: 면·글자색은 App.module.css 의 다크 토스트 변수를 따르고,
-   그림자만 어두운 바탕에서 보이게 진하게 한다. 위쪽 흰 안쪽 선은 다크에서 줄처럼 보여 뺀다. */
-body:has([data-theme='dark']) li[data-sonner-toast][data-type='info'].user-result__syncToast {
-  box-shadow: 0 20px 48px rgb(0 0 0 / 0.4);
 }

@@ -6,6 +6,17 @@ export const getUserFieldPlaceholder = (columnName) => {
 
 export const isGoogleFormsEvent = (eventDetail) => eventDetail?.eventType === 'FORM'
 
+export const getResultSuccessSubtitle = (eventDetail) =>
+  isGoogleFormsEvent(eventDetail)
+    ? '신청이 정상적으로 완료되었습니다.'
+    : '명단에 등록된 정보를 확인했습니다.'
+
+export const formatLookupDocumentTitle = (eventTitle, suffix = '') => {
+  const trimmed = typeof eventTitle === 'string' ? eventTitle.trim() : ''
+  if (!trimmed) return '허브스페이스'
+  return suffix ? `${trimmed} ${suffix} | 허브스페이스` : `${trimmed} | 허브스페이스`
+}
+
 // 사용자 조회 결과 처리
 export const processUserResult = (userApiResponse, eventDetail) => {
   const { searchColumns } = eventDetail

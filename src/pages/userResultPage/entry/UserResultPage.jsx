@@ -1,9 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import LookupLayout from '../../../components/lookupLayout/LookupLayout'
 import './UserResultPage.css'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { isGoogleFormsEvent, processUserResult } from '../utils/UserFieldConfig'
-import { toast } from 'sonner'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  formatLookupDocumentTitle,
+  getResultSuccessSubtitle,
+  isGoogleFormsEvent,
+  processUserResult,
+} from '../utils/UserFieldConfig'
+import { resolveResultContext, saveResultSession } from '../utils/resultSession'
 
 import { fetchUserSearch } from '../apis/fetchUserSearch'
 import LoadingSpinner from '../../../components/loadingSpinner/LoadingSpinner'
@@ -16,12 +21,26 @@ import EventStatusScreen from '../../../components/eventStatusScreen/EventStatus
 // 사용자 이벤트 신청 조회 결과 페이지
 export default function UserResultPage() {
   const navigate = useNavigate()
-  const location = useLocation() // state로 넘긴 data 받음
+  const location = useLocation()
+  const searchParamsEventId = useSearchParams()[0].get('eventId')
 
-  const { eventId, eventDetail, userSearchData } = location.state || {}
+  const context = useMemo(
+    () =>
+      resolveResultContext({
+        searchParamsEventId,
+        locationState: location.state,
+      }),
+    [searchParamsEventId, location.state],
+  )
+  const isReady = context.kind === 'ready'
+  const eventId = isReady ? context.eventId : null
+  const eventDetail = isReady ? context.eventDetail : null
+  const userSearchData = isReady ? context.userSearchData : null
+
   const [userSearchResult, setUserSearchResult] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
+  const [loading, setLoading] = useState(isReady)
+  const [hasFetchError, setHasFetchError] = useState(false)
+  const [retryCount, setRetryCount] = useState(0)
   const [canGoBack, setCanGoBack] = useState(false)
 
   useEffect(() => {
@@ -30,37 +49,44 @@ export default function UserResultPage() {
   }, [])
 
   useEffect(() => {
-    console.debug('[UserResultPage][InitState]', {
-      eventId,
-      eventDetail,
-      userSearchData,
-    })
+    document.title = formatLookupDocumentTitle(eventDetail?.eventTitle, '조회 결과')
+  }, [eventDetail?.eventTitle])
 
-    if (!eventId || !eventDetail || !userSearchData) {
-      setErrorMessage('잘못된 접근입니다. 조회 페이지에서 다시 시도해주세요.')
+  useEffect(() => {
+    if (!isReady) {
       setLoading(false)
-      return
+      return undefined
     }
 
+    // location.state 로 진입한 경우 새로고침 복구를 위해 같은 탭 sessionStorage 에 동기화한다.
+    saveResultSession(eventId, { eventDetail, userSearchData })
+
+    let cancelled = false
     const fetchData = async () => {
       setLoading(true)
+      setHasFetchError(false)
       setCanGoBack(false)
       try {
         const userApiResponse = await fetchUserSearch(eventId, userSearchData)
+        if (cancelled) return
         const processResult = processUserResult(userApiResponse, eventDetail)
         console.debug('[UserResultPage][ProcessedResult]', processResult)
         setUserSearchResult(processResult)
-        setErrorMessage('')
       } catch (err) {
+        if (cancelled) return
         console.error('[UserResultPage][FetchError]', err)
-        setErrorMessage(err?.response?.data?.message || err?.message || '조회 실패')
+        setUserSearchResult(null)
+        setHasFetchError(true)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchData()
-  }, [eventId, eventDetail, userSearchData])
+    return () => {
+      cancelled = true
+    }
+  }, [isReady, eventId, eventDetail, userSearchData, retryCount])
 
   useEffect(() => {
     if (loading || !userSearchResult) return undefined
@@ -70,44 +96,24 @@ export default function UserResultPage() {
     return () => window.clearTimeout(timer)
   }, [loading, userSearchResult])
 
-  useEffect(() => {
-    if (
-      userSearchResult?.userResultType !== 'notFound' ||
-      !isGoogleFormsEvent(eventDetail)
-    ) {
-      return
-    }
+  if (context.kind === 'missingEventId') {
+    return <EventStatusScreen status='notFound' />
+  }
 
-    const syncDelayToastId = toast.info('방금 신청하셨나요?', {
-      id: `google-forms-sync-delay-${eventId}`,
-      description:
-        'Google Forms 신청 정보는 바로 반영되지 않을 수 있어요. 반영까지 약 1~2분 정도 걸릴 수 있으니 잠시 후 다시 확인해 주세요.',
-      duration: 6000,
-      richColors: false,
-      className: 'user-result__syncToast',
-    })
+  if (context.kind === 'needsInput') {
+    const searchParams = new URLSearchParams({ eventId: String(context.eventId) })
+    return <Navigate to={`/search?${searchParams.toString()}`} replace />
+  }
 
-    return () => toast.dismiss(syncDelayToastId)
-  }, [eventDetail, eventId, userSearchResult])
-
-  // 돌아가기 버튼 클릭 시 실행
+  // 돌아가기 버튼 클릭 시 실행 — 새로고침 후에도 안전하게 해당 이벤트 조회 화면으로 이동한다.
   const handleGoBack = () => {
     if (loading || !canGoBack) return
 
-    if (
-      userSearchResult.userResultType === 'notFound' &&
-      isGoogleFormsEvent(eventDetail)
-    ) {
-      // 받은 이벤트 정보를 함께 돌려줘 조회 화면이 /summary 를 다시 부르지 않게 한다
-      const searchParams = new URLSearchParams({ eventId: String(eventId) })
-      navigate(`/search?${searchParams.toString()}`, {
-        replace: true,
-        state: { userSearchData, ...pickEventDetailState(location.state) },
-      })
-      return
-    }
-
-    navigate(-1) // 브라우저 히스토리 기준 이전 페이지
+    const searchParams = new URLSearchParams({ eventId: String(eventId) })
+    navigate(`/search?${searchParams.toString()}`, {
+      replace: true,
+      state: { userSearchData, ...pickEventDetailState(location.state) },
+    })
   }
 
   const backAction = (
@@ -144,15 +150,9 @@ export default function UserResultPage() {
     )
   }
 
-  // 결과 없음
-  if (!userSearchResult) {
-    return (
-      <LookupLayout {...layoutAlignment}>
-        <div className='user-result__container'>
-          <p>{errorMessage || '조회 결과를 불러올 수 없습니다'}</p>
-        </div>
-      </LookupLayout>
-    )
+  // 네트워크·서버 일시 오류
+  if (hasFetchError || !userSearchResult) {
+    return <EventStatusScreen status='error' onRetry={() => setRetryCount((count) => count + 1)} />
   }
 
   // 조회 화면을 열어둔 사이 이벤트가 종료되거나 삭제된 경우 오타 안내 대신 상태 안내 화면을 보여준다.
@@ -162,11 +162,14 @@ export default function UserResultPage() {
   if (userSearchResult.userResultType === 'eventNotFound') {
     return <EventStatusScreen status='notFound' />
   }
+
   const detailEntries =
     userSearchResult.userResultType === 'detail'
       ? Object.entries(userSearchResult.userDetailInfo || {})
       : []
   const hasDetail = userSearchResult.userResultType === 'detail'
+  const showFormSyncNotice = !hasDetail && isGoogleFormsEvent(eventDetail)
+  const eventTitle = eventDetail?.eventTitle?.trim() || ''
 
   return (
     <LookupLayout action={backAction} centerContent={!hasDetail} {...layoutAlignment}>
@@ -175,11 +178,12 @@ export default function UserResultPage() {
           <>
             {/* 상태 안내 */}
             <div className='user-result__status-card'>
+              {eventTitle && <p className='user-result__event-title'>{eventTitle}</p>}
               <div className='result__status-icon result__status-icon--ok'>
                 <AnimatedCheck />
               </div>
               <h2 className='user-result__status-title'>확인되었습니다.</h2>
-              <p className='user-result__status-subtitle'>명단에 존재하거나 신청이 완료되었습니다.</p>
+              <p className='user-result__status-subtitle'>{getResultSuccessSubtitle(eventDetail)}</p>
             </div>
 
             {/* 정보 카드 */}
@@ -194,13 +198,27 @@ export default function UserResultPage() {
           </>
         ) : (
           /* 조회 실패 안내 */
-          <div className='user-result__status-card'>
-            <div className='result__status-icon result__status-icon--no'>
-              <AlertIcon />
+          <>
+            <div className='user-result__status-card'>
+              {eventTitle && <p className='user-result__event-title'>{eventTitle}</p>}
+              <div className='result__status-icon result__status-icon--no'>
+                <AlertIcon />
+              </div>
+              <h2 className='user-result__status-title'>{userSearchResult.userResultTitle}</h2>
+              <p className='user-result__status-subtitle'>{userSearchResult.userResultMessage}</p>
             </div>
-            <h2 className='user-result__status-title'>{userSearchResult.userResultTitle}</h2>
-            <p className='user-result__status-subtitle'>{userSearchResult.userResultMessage}</p>
-          </div>
+
+            {showFormSyncNotice && (
+              <aside className='user-result__sync-notice' role='note'>
+                <p className='user-result__sync-notice-title'>방금 신청하셨나요?</p>
+                <p className='user-result__sync-notice-body'>
+                  Google Form 응답은 반영까지 시간이 걸릴 수 있어요. 보통 1~2분 내에 반영되며,
+                  이벤트 개설 후 시간이 지난 경우 최대 1시간까지 걸릴 수 있으니 잠시 후 다시
+                  조회해 주세요.
+                </p>
+              </aside>
+            )}
+          </>
         )}
       </div>
     </LookupLayout>

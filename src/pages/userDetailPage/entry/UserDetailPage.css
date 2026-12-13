@@ -89,12 +89,11 @@
   font-family: var(--font-family);
   font-size: 16px;
   font-weight: var(--font-medium);
-  line-height: normal;
+  line-height: 1.35;
   text-align: center;
   width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   margin-bottom: 10px;
 }
 

@@ -11,6 +11,9 @@ const NO_INDEX_TITLES = {
   '/guide': '이용 방법 | 허브스페이스',
 }
 
+// 조회·결과 화면은 각 페이지가 이벤트 제목으로 document.title 을 직접 관리한다.
+const DYNAMIC_TITLE_PATHS = new Set(['/search', '/result'])
+
 const ensureMetaTag = (name) => {
   let metaTag = document.head.querySelector(`meta[name="${name}"]`)
 
@@ -50,7 +53,9 @@ export default function SeoController() {
       return
     }
 
-    document.title = NO_INDEX_TITLES[pathname] || '허브스페이스'
+    if (!DYNAMIC_TITLE_PATHS.has(pathname)) {
+      document.title = NO_INDEX_TITLES[pathname] || '허브스페이스'
+    }
     robotsMeta.setAttribute('content', 'noindex, nofollow')
     canonicalLink?.remove()
   }, [pathname])

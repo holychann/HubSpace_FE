@@ -1,9 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { processUserResult } from './UserFieldConfig.js'
+import {
+  formatLookupDocumentTitle,
+  getResultSuccessSubtitle,
+  processUserResult,
+} from './UserFieldConfig.js'
 
 const formEvent = { eventType: 'FORM', searchColumns: ['이름', '학번'] }
 const fileEvent = { eventType: 'FILE', searchColumns: ['이름', '학번'] }
+
+test('이벤트 유형별 조회 성공 부제 문구를 구분한다', () => {
+  assert.equal(getResultSuccessSubtitle(formEvent), '신청이 정상적으로 완료되었습니다.')
+  assert.equal(getResultSuccessSubtitle(fileEvent), '명단에 등록된 정보를 확인했습니다.')
+})
+
+test('브라우저 탭 제목은 이벤트 제목과 접미사를 조합한다', () => {
+  assert.equal(formatLookupDocumentTitle('여름 세미나 신청'), '여름 세미나 신청 | 허브스페이스')
+  assert.equal(formatLookupDocumentTitle('여름 세미나 신청', '조회 결과'), '여름 세미나 신청 조회 결과 | 허브스페이스')
+  assert.equal(formatLookupDocumentTitle('   '), '허브스페이스')
+  assert.equal(formatLookupDocumentTitle(null, '조회 결과'), '허브스페이스')
+})
 
 test('검색 중 이벤트가 종료되면(EVENT-410) 오타 안내 대신 eventClosed 를 돌려준다', () => {
   const res = { success: false, error: { errorCode: 'EVENT-410', errorMessage: '종료된 이벤트입니다.' } }

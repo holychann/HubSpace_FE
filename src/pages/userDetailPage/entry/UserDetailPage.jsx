@@ -9,6 +9,8 @@ import LoadingSpinner from '../../../components/loadingSpinner/LoadingSpinner'
 import LookupLayout from '../../../components/lookupLayout/LookupLayout'
 import UserDetailContent from '../component/UserDetailContent'
 import { createEventDetailState, getReusableEventDetail } from '../utils/eventDetailReuse'
+import { formatLookupDocumentTitle } from '../../userResultPage/utils/UserFieldConfig'
+import { saveResultSession } from '../../userResultPage/utils/resultSession'
 
 // 사용자 이벤트 신청 조회 페이지
 export default function UserDetailPage() {
@@ -23,6 +25,10 @@ export default function UserDetailPage() {
     reusableEventDetail,
     location.key,
   )
+
+  useEffect(() => {
+    document.title = formatLookupDocumentTitle(eventDetail?.eventTitle)
+  }, [eventDetail?.eventTitle])
 
   if (loading) {
     return <UserDetailLoading />
@@ -131,9 +137,14 @@ function UserDetailForm({ eventDetail, eventId, navigate, restoredUserSearchData
       state: { userSearchData: userFormData, ...eventDetailState },
     })
 
+    // 결과 화면 새로고침·웹뷰 state 유실 시 복구할 수 있도록 같은 탭 sessionStorage 에만 보관한다(URL 에는 eventId 만 둔다).
+    saveResultSession(eventId, { eventDetail, userSearchData: userFormData })
+
     // result 페이지로 이동
     // userSearchData -> 사용자가 입력한 값
-    navigate('/result', { state: { eventId, userSearchData: userFormData, ...eventDetailState } })
+    navigate(`/result?${searchParams.toString()}`, {
+      state: { eventId, userSearchData: userFormData, ...eventDetailState },
+    })
   }
 
   return (
