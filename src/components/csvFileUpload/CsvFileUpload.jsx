@@ -5,7 +5,8 @@ import { UPLOAD_ACCEPT } from '../../utils/excelFile'
 import RemoveIcon from '../../assets/detail/display-column-remove.svg?react'
 
 // CSV 생성·수정 화면이 함께 쓰는 데이터 파일 업로드 섹션. 파일 읽기와 검증은 각 페이지가 맡는다.
-// allowDrop: 화면 전체 끌어다 놓기를 지원하는 페이지(생성 화면)만 true 로 넘겨 안내 문구에 드래그를 넣는다.
+// allowDrop: 화면 전체 끌어다 놓기(useWindowFileDrop)를 지원하는 페이지만 true 로 넘겨 안내 문구에 드래그를 넣는다.
+// emptyTitle·dropTitle: 파일이 없을 때의 안내 문구를 바꿀 때 넘긴다. dropTitle 은 allowDrop 일 때 데스크톱에만 보인다.
 // optional: 수정 화면처럼 파일 첨부가 선택 항목일 때 true 로 넘긴다.
 // onClear: 첨부한 새 파일을 취소할 수 있는 화면(수정 화면)에서만 넘긴다.
 // fileNote: 파일을 읽은 뒤 '파일을 읽었어요' 대신 보여 줄 안내(예: 엑셀의 어느 시트를 읽었는지)
@@ -18,6 +19,7 @@ export default function CsvFileUpload({
   allowDrop = false,
   optional = false,
   emptyTitle = null,
+  dropTitle = '파일을 끌어다 놓거나 눌러서 선택하세요',
   fileNote = null,
   onFileSelect,
   onClear = null,
@@ -52,6 +54,7 @@ export default function CsvFileUpload({
   const hitAreaLabel = showFile
     ? `${fileName} 파일 변경`
     : (emptyTitle ?? '파일 선택')
+  const clickTitle = emptyTitle ?? '눌러서 파일을 선택하세요'
 
   return (
     <div className='csvFileUpload'>
@@ -129,18 +132,14 @@ export default function CsvFileUpload({
               <span className='csvFileUpload__uploadTitle'>
                 {isReading ? (
                   '파일을 읽는 중입니다'
-                ) : emptyTitle ? (
-                  emptyTitle
                 ) : allowDrop ? (
                   <>
                     {/* 터치 화면에는 끌어다 놓기가 없으므로 모바일에서는 누르기만 안내한다. */}
-                    <span className='csvFileUpload__text--desktop'>
-                      파일을 끌어다 놓거나 눌러서 선택하세요
-                    </span>
-                    <span className='csvFileUpload__text--mobile'>눌러서 파일을 선택하세요</span>
+                    <span className='csvFileUpload__text--desktop'>{dropTitle}</span>
+                    <span className='csvFileUpload__text--mobile'>{clickTitle}</span>
                   </>
                 ) : (
-                  '눌러서 파일을 선택하세요'
+                  clickTitle
                 )}
               </span>
               <span className='csvFileUpload__uploadCaption'>

@@ -1,5 +1,5 @@
-// FILE 명단 교체용 CSV/TSV 파서. 백엔드 FileDatasetParser 와 같은 규칙으로 파일 전체를 검증한다.
-// 생성 화면의 파서와 달리 문제가 있는 파일은 미리보기 없이 거부하며, 오류 메시지도 백엔드와 같게 맞춘다.
+// FILE 명단 CSV/TSV 파서. 생성·명단 교체 화면이 함께 쓰며, 백엔드 FileDatasetParser 와 같은 규칙으로 파일 전체를 검증한다.
+// 문제가 있는 파일은 미리보기 없이 거부하고, 오류 메시지도 백엔드와 같게 맞춘다.
 // 셀은 숫자로 바꾸지 않으므로 학번 등의 앞자리 0이 유지된다.
 
 export const PREVIEW_ROW_LIMIT = 5
@@ -8,7 +8,7 @@ const EOF = null
 const QUOTE = '"'
 
 // Java String#trim 과 같게 U+0020 이하 문자만 앞뒤에서 지운다. 전각 공백(U+3000)은 지우지 않는다.
-const javaTrim = (value) => {
+export const javaTrim = (value) => {
   let start = 0
   let end = value.length
   while (start < end && value.charCodeAt(start) <= 0x20) start += 1
@@ -123,10 +123,12 @@ const decodeUtf8 = (buffer) => {
 }
 
 /**
- * 파일 내용 전체를 검증하고 헤더, 데이터 행 수, 상위 미리보기 행을 돌려준다.
+ * 파일 내용 전체를 검증하고 헤더, 데이터 행 수, 상위 미리보기 행, 전체 데이터 행을 돌려준다.
  * 문제가 있으면 백엔드와 같은 문구의 Error 를 던진다. 행 번호는 헤더를 1행으로 센다.
+ * rows 의 rowNumber 는 파일의 실제 행 번호다. 건너뛴 빈 행도 세므로 엑셀에서 그 번호로 행을 찾을 수 있다.
  * @param {ArrayBuffer | Uint8Array} buffer 파일 바이트
  * @param {string} fileName 확장자가 .tsv 이면 탭, 그 외에는 쉼표로 구분한다
+ * @returns {{ headers: string[], rowCount: number, previewRows: string[][], rows: { rowNumber: number, cells: string[] }[] }}
  */
 export const parseCsvDataset = (buffer, fileName) => {
   if (buffer.byteLength === 0) {
@@ -153,8 +155,7 @@ export const parseCsvDataset = (buffer, fileName) => {
     seen.add(name)
   })
 
-  let rowCount = 0
-  const previewRows = []
+  const rows = []
   let line
   while ((line = reader.next()) !== null) {
     if (isBlankRow(line)) continue
@@ -164,16 +165,18 @@ export const parseCsvDataset = (buffer, fileName) => {
       )
     }
 
-    rowCount += 1
-    if (previewRows.length < PREVIEW_ROW_LIMIT) {
-      // 저장 시 백엔드가 앞뒤 공백을 지우므로 미리보기도 같게 보여준다.
-      previewRows.push(line.map(javaTrim))
-    }
+    // 저장 시 백엔드가 앞뒤 공백을 지우므로 미리보기와 중복 조회 정보 검사도 같은 값을 쓴다.
+    rows.push({ rowNumber: reader.recordNumber(), cells: line.map(javaTrim) })
   }
 
-  if (rowCount === 0) {
+  if (rows.length === 0) {
     throw new Error('데이터 행이 없습니다. 헤더 아래에 한 행 이상 입력해 주세요.')
   }
 
-  return { headers, rowCount, previewRows }
+  return {
+    headers,
+    rowCount: rows.length,
+    previewRows: rows.slice(0, PREVIEW_ROW_LIMIT).map((row) => row.cells),
+    rows,
+  }
 }

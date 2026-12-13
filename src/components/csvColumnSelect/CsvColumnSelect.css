@@ -66,6 +66,45 @@
   padding: 24px 0px 44px;
 }
 
+/* 조회 정보가 같은 행이 있을 때의 안내(Figma '18 UX-7' CsvDuplicateHint). 저장을 막지 않는 참고 정보라
+   배경·테두리 없이 드롭다운 아래에 글자만 둔다. 다음 섹션까지의 간격은 __field 의 아래 여백이 그대로 맡는다. */
+.csvColumnSelect__duplicate {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* 문구가 줄바꿈되어도 첫 줄 가운데에 오도록 줄 높이와의 차이만큼 내린다. */
+.csvColumnSelect__duplicateIcon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: #2d3b86;
+}
+
+.csvColumnSelect__duplicateText {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.csvColumnSelect__duplicateLead {
+  font-weight: var(--font-medium);
+  color: #2d3b86;
+}
+
+.csvColumnSelect__duplicateHelp {
+  font-weight: var(--font-regular);
+  color: var(--color-text-additional);
+}
+
 /* ================= Display Field / Dropdown ================= */
 .csvColumnSelect-display__field {
   position: relative;
@@ -315,6 +354,20 @@
     padding: 20px 0 32px;
   }
 
+  .csvColumnSelect__duplicate {
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .csvColumnSelect__duplicateIcon {
+    margin-top: 1px;
+  }
+
+  /* 좁은 화면에서는 어느 행인지와 할 일을 줄을 나눠 보여준다. */
+  .csvColumnSelect__duplicateText {
+    flex-direction: column;
+  }
+
   .csvColumnSelect .eventDropdown-multi {
     flex-direction: column;
     width: 100%;
@@ -415,7 +468,13 @@
   background: var(--home-dark-control);
 }
 
+[data-theme='dark'] .csvColumnSelect__duplicateIcon,
+[data-theme='dark'] .csvColumnSelect__duplicateLead {
+  color: var(--home-dark-icon);
+}
+
 [data-theme='dark'] .csvColumnSelect__info,
+[data-theme='dark'] .csvColumnSelect__duplicateHelp,
 [data-theme='dark'] .csvColumnSelect-display__title--selected,
 [data-theme='dark'] .csvColumnSelect-display__condition,
 [data-theme='dark'] .csvColumnSelect-display__action--clear {

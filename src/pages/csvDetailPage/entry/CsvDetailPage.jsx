@@ -1,12 +1,13 @@
 import './CsvDetailPage.css'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useBlocker, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import EventButton from '../../../components/eventButton/EventButton'
 import CsvFileUpload from '../../../components/csvFileUpload/CsvFileUpload'
 import CsvColumnSelect from '../../../components/csvColumnSelect/CsvColumnSelect'
 import CsvPreview from '../../../components/csvPreview/CsvPreview'
 import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
+import FileDropOverlay from '../../../components/fileDropOverlay/FileDropOverlay'
 import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { Icon } from '../../../components/icon/Icon'
 import CurrentSettingsSkeleton from '../component/CurrentSettingsSkeleton'
@@ -20,11 +21,11 @@ import {
   getSuccessToastMessage,
   getWorkOverlayCopy,
   saveFileEventEdits,
-  shouldBlockNavigation,
   toSearchValue,
   toSubmitError,
 } from '../utils/fileEventEdit'
 import { parseCsvDataset } from '../../../utils/csvDatasetParser'
+import { findDuplicateLookupKeys } from '../../../utils/csvDuplicateKeys'
 import {
   convertExcelFile,
   isExcelFileName,
@@ -34,6 +35,10 @@ import {
 } from '../../../utils/excelFile'
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection'
 import { UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
+import { useLeaveGuard } from '../../../utils/useLeaveGuard'
+import { useWindowFileDrop } from '../../../utils/useWindowFileDrop'
+
+const NO_DUPLICATE_KEY_GROUPS = []
 
 // 이벤트 ID 가 바뀌면 이름·파일·선택 상태를 모두 새로 시작한다.
 export default function CsvDetailPage() {
@@ -68,8 +73,6 @@ function CsvEventEditor({ eventId }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
   const isSubmittingRef = useRef(false)
-  // 저장 성공 직후 대시보드로 이동할 때는 이탈 확인창을 띄우지 않는다.
-  const allowLeaveRef = useRef(false)
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
   useEffect(() => {
@@ -119,38 +122,24 @@ function CsvEventEditor({ eventId }) {
   } = editState
 
   const displayedTitle = editedTitle ?? event?.eventTitle ?? ''
+  const blockedReason = event ? getBlockedReason(event) : null
 
-  const shouldBlockLeave = useCallback(
-    ({ currentLocation, nextLocation }) =>
-      shouldBlockNavigation({
-        hasChanges,
-        allowLeave: allowLeaveRef.current,
-        currentLocation,
-        nextLocation,
-      }),
-    [hasChanges],
+  // 명단 전체를 훑으므로 새 파일이나 조회 항목이 바뀔 때만 다시 계산한다(이름 입력 때는 다시 하지 않는다).
+  const duplicateKeyGroups = useMemo(
+    () =>
+      dataset
+        ? findDuplicateLookupKeys({
+            headers: dataset.headers,
+            rows: dataset.rows,
+            searchColumns: searchValue.filter((value) => value !== '선택'),
+          })
+        : NO_DUPLICATE_KEY_GROUPS,
+    [dataset, searchValue],
   )
-  const blocker = useBlocker(shouldBlockLeave)
 
-  useEffect(() => {
-    if (blocker.state === 'blocked' && !hasChanges) {
-      blocker.reset?.()
-    }
-  }, [blocker, hasChanges])
-
-  // 새로고침·탭 닫기처럼 라우터 밖에서 페이지를 떠날 때도 저장하지 않은 변경 사항을 지킨다.
-  useEffect(() => {
-    if (!hasChanges) return
-
-    const handleBeforeUnload = (e) => {
-      if (allowLeaveRef.current) return
-      e.preventDefault()
-      e.returnValue = ''
-    }
-
-    window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [hasChanges])
+  // 저장하지 않은 변경 사항이 있으면 다른 화면으로의 이동과 새로고침·탭 닫기를 막는다.
+  // 저장 성공 직후 대시보드로 이동할 때는 allowLeaveRef 로 풀어 이탈 확인창을 띄우지 않는다.
+  const { blocker, allowLeaveRef } = useLeaveGuard(hasChanges)
 
   const handleRetryLoad = async () => {
     setLoadError(null)
@@ -262,6 +251,19 @@ function CsvEventEditor({ eventId }) {
       if (readRequestRef.current === requestId) setIsReading(false)
     }
   }
+
+  // 화면 전체 드래그 업로드. 수정할 수 없는 상태이거나 읽기·저장 중, 확인 모달이 떠 있으면 받지 않는다.
+  const isDragging = useWindowFileDrop({
+    disabled:
+      !event ||
+      Boolean(loadError) ||
+      Boolean(blockedReason) ||
+      isReading ||
+      isSubmitting ||
+      isConfirmOpen ||
+      blocker.state === 'blocked',
+    onFile: handleFileSelect,
+  })
 
   const handleClearFile = () => {
     if (isSubmitting) return
@@ -399,8 +401,6 @@ function CsvEventEditor({ eventId }) {
     </div>
   )
 
-  const blockedReason = event ? getBlockedReason(event) : null
-
   let content
   if (loadError) {
     content = renderStatus({ title: '페이지 정보를 불러오지 못했습니다', message: loadError })
@@ -530,7 +530,9 @@ function CsvEventEditor({ eventId }) {
           error={fileError}
           disabled={isSubmitting}
           optional
+          allowDrop
           emptyTitle='눌러서 새 파일을 선택하세요'
+          dropTitle='새 파일을 끌어다 놓거나 눌러서 선택하세요'
           fileNote={dataset?.fileNote ?? null}
           onFileSelect={handleFileSelect}
           onClear={handleClearFile}
@@ -547,6 +549,7 @@ function CsvEventEditor({ eventId }) {
               displayValue={displayValue}
               onDisplayChange={handleDisplayChange}
               disabled={isSubmitting}
+              duplicateKeyGroups={duplicateKeyGroups}
             />
 
             {/* ================= CSV Preview ================= */}
@@ -636,6 +639,7 @@ function CsvEventEditor({ eventId }) {
 
   return (
     <div className='csvDetail'>
+      {isDragging && <FileDropOverlay />}
       <div className='csvDetail-container'>
         {/* ================= Header ================= */}
         <div className='csvDetail-header'>

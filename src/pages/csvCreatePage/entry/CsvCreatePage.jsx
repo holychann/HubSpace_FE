@@ -1,16 +1,20 @@
 import './CsvCreatePage.css'
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import EventInput from '../../../components/eventInput/EventInput'
 import EventButton from '../../../components/eventButton/EventButton'
 import CsvFileUpload from '../../../components/csvFileUpload/CsvFileUpload'
 import CsvColumnSelect from '../../../components/csvColumnSelect/CsvColumnSelect'
 import CsvPreview from '../../../components/csvPreview/CsvPreview'
+import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
+import FileDropOverlay from '../../../components/fileDropOverlay/FileDropOverlay'
 import { toast } from 'sonner'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { createFileEvent } from '../apis/createFileEvent'
 import { getFileCreateErrorMessage } from '../utils/fileEventCreate'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
 import CreateLoadingOverlay from '../../../components/createLoading/CreateLoadingOverlay'
+import { parseCsvDataset } from '../../../utils/csvDatasetParser'
+import { findDuplicateLookupKeys } from '../../../utils/csvDuplicateKeys'
 import {
   convertExcelFile,
   isExcelFileName,
@@ -18,6 +22,8 @@ import {
   sheetNotice,
   UPLOAD_TYPE_ERROR,
 } from '../../../utils/excelFile'
+import { useLeaveGuard } from '../../../utils/useLeaveGuard'
+import { useWindowFileDrop } from '../../../utils/useWindowFileDrop'
 
 const FileCreateGuide = lazy(() => import('../component/FileCreateGuide'))
 
@@ -43,85 +49,19 @@ const FILE_NOTICES = [
   },
 ]
 
-const parseDelimitedText = (text, delimiter) => {
-  const rows = []
-  let currentRow = []
-  let currentCell = ''
-  let inQuotes = false
-
-  const pushCell = () => {
-    currentRow.push(currentCell.trim())
-    currentCell = ''
-  }
-
-  const pushRow = () => {
-    if (currentRow.length === 1 && currentRow[0] === '') {
-      currentRow = []
-      return
-    }
-
-    rows.push(currentRow)
-    currentRow = []
-  }
-
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index]
-    const nextChar = text[index + 1]
-
-    if (char === '"') {
-      if (inQuotes && nextChar === '"') {
-        currentCell += '"'
-        index += 1
-      } else {
-        inQuotes = !inQuotes
-      }
-      continue
-    }
-
-    if (char === delimiter && !inQuotes) {
-      pushCell()
-      continue
-    }
-
-    if ((char === '\n' || char === '\r') && !inQuotes) {
-      if (char === '\r' && nextChar === '\n') {
-        index += 1
-      }
-
-      pushCell()
-      pushRow()
-      continue
-    }
-
-    currentCell += char
-  }
-
-  if (currentCell.length > 0 || currentRow.length > 0) {
-    pushCell()
-    pushRow()
-  }
-
-  return rows.filter((row) => row.some((cell) => cell !== ''))
-}
-
-// 확장자는 대소문자를 구분하지 않는다. 구분자 판별도 같은 기준을 쓴다.
-const isTsvFileName = (name) => name.toLowerCase().endsWith('.tsv')
-
-// 텍스트·링크 드래그는 types 에 'Files' 가 없다.
-const isFileDrag = (e) => Array.from(e.dataTransfer?.types ?? []).includes('Files')
+const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
+// 파일이 없을 때 넘기는 빈 값. 렌더마다 새 배열을 만들지 않는다.
+const NO_COLUMNS = []
+const NO_ROWS = []
+const NO_DUPLICATE_KEY_GROUPS = []
 
 export default function CsvCreatePage() {
   const [eventTitle, setEventTitle] = useState('')
-  const [uploadedFile, setUploadedFile] = useState(null)
-  const [columns, setColumns] = useState([])
-  const [previewRows, setPreviewRows] = useState([])
-  const [rowCount, setRowCount] = useState(0)
-  const [uploadedFileName, setUploadedFileName] = useState('')
-  // 엑셀에서 데이터가 있는 시트가 여러 개일 때 어느 시트를 읽었는지 알리는 문구
-  const [uploadedFileNote, setUploadedFileNote] = useState(null)
+  // 생성에 쓸 파일. 검증을 통과한 파일만 담는다.
+  const [dataset, setDataset] = useState(null)
+  const [fileError, setFileError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isReading, setIsReading] = useState(false)
-  const [isDragging, setIsDragging] = useState(false)
   // 생성 중 막: 'idle'(없음) → 'creating'(요청 중) → 'created'(완성 장면 재생 후 이동)
   const [loadingStatus, setLoadingStatus] = useState('idle')
   // 완성 장면이 끝난 뒤 할 이동
@@ -130,7 +70,7 @@ export default function CsvCreatePage() {
   const readRequestRef = useRef(0)
 
   // 폼 생성 필드 (3개)
-  const [selectedFields, setSelectedFields] = useState(['선택', '선택', '선택'])
+  const [selectedFields, setSelectedFields] = useState(EMPTY_SEARCH_VALUE)
 
   // 조회 표시 필드
   const [selectedColumns, setSelectedColumns] = useState([])
@@ -141,155 +81,78 @@ export default function CsvCreatePage() {
   const trimmedTitle = eventTitle.trim()
 
   // 실제 선택된 필드만
-  const validFields = selectedFields.filter((v) => v !== '선택')
+  const validFields = useMemo(() => selectedFields.filter((v) => v !== '선택'), [selectedFields])
+
+  // 명단 전체를 훑으므로 파일이나 조회 항목이 바뀔 때만 다시 계산한다(이름 입력 때는 다시 하지 않는다).
+  const duplicateKeyGroups = useMemo(
+    () =>
+      dataset
+        ? findDuplicateLookupKeys({
+            headers: dataset.headers,
+            rows: dataset.rows,
+            searchColumns: validFields,
+          })
+        : NO_DUPLICATE_KEY_GROUPS,
+    [dataset, validFields],
+  )
+
+  // 이름을 적었거나 파일을 첨부한 뒤에는 실수로 화면을 떠나지 않게 한다. 생성 성공이 확정된 뒤에만 푼다.
+  const hasDraft = (trimmedTitle !== '' || dataset !== null) && loadingStatus !== 'created'
+  const { blocker, allowLeaveRef } = useLeaveGuard(hasDraft)
 
   /* =========================
-     엑셀 파싱 (헤더 + 상위 5행)
-     클릭 선택과 드롭이 함께 쓴다. 실패하면 기존 첨부 파일과 선택값을 그대로 둔다.
-     엑셀은 첫 번째 시트를 CSV 로 바꾼 뒤 CSV 와 같은 흐름을 타고, 서버에도 바꾼 CSV 를 보낸다.
+     파일 읽기 (엑셀 → CSV 변환 → 전체 검증)
+     클릭 선택과 드롭이 함께 쓴다. 파일 변경 화면과 같은 파서(parseCsvDataset)로 서버와 같은 규칙을 미리 검사한다.
+     엑셀은 첫 번째 시트를 CSV 로 바꿔 검증하고, 서버에도 바꾼 CSV 를 보낸다. 이름은 원래 파일 이름을 둔다.
   ========================= */
-  const parseHeaderFromFile = async (file) => {
+  const handleFileSelect = async (file) => {
     if (isSubmitting) return
-
-    if (!isUploadFileName(file.name)) {
-      toast.error(UPLOAD_TYPE_ERROR)
-      return
-    }
 
     const requestId = readRequestRef.current + 1
     readRequestRef.current = requestId
+
+    // 이전 파일과 그 파일에서 고른 항목이 실수로 전송되지 않게 읽기 전에 비운다.
+    setDataset(null)
+    setFileError(null)
+    setSelectedFields(EMPTY_SEARCH_VALUE)
+    setSelectedColumns([])
     setIsReading(true)
 
     try {
+      // 파일 선택 창에서 '모든 파일'을 고르거나 끌어다 놓아 엑셀이 아닌 파일을 올릴 수 있으므로 여기서 막는다.
+      if (!isUploadFileName(file.name)) throw new Error(UPLOAD_TYPE_ERROR)
+
       let dataFile = file
       let fileNote = null
       if (isExcelFileName(file.name)) {
-        try {
-          const converted = await convertExcelFile(file)
-          dataFile = converted.file
-          fileNote = sheetNotice(converted)
-        } catch (err) {
-          if (readRequestRef.current === requestId) toast.error(err.message)
-          return
-        }
-        if (readRequestRef.current !== requestId) return
+        const converted = await convertExcelFile(file)
+        dataFile = converted.file
+        fileNote = sheetNotice(converted)
       }
 
-      let text
+      let buffer
       try {
-        text = await dataFile.text()
+        buffer = await dataFile.arrayBuffer()
       } catch {
-        if (readRequestRef.current === requestId) toast.error('파일을 읽을 수 없습니다.')
-        return
+        throw new Error('파일을 읽을 수 없습니다.')
       }
+      const parsed = parseCsvDataset(buffer, file.name)
       if (readRequestRef.current !== requestId) return
 
-      const delimiter = isTsvFileName(file.name) ? '\t' : ','
-      const parsedRows = parseDelimitedText(text, delimiter)
-
-      if (parsedRows.length < 2) {
-        toast.error('파일 데이터가 충분하지 않습니다.')
-        return
-      }
-
-      const headers = parsedRows[0].filter((header) => header !== '')
-
-      if (!headers.length) {
-        toast.error('파일 헤더를 읽을 수 없습니다.')
-        return
-      }
-
-      const dataRows = parsedRows
-        .slice(1)
-        .filter((row) => row.some((cell) => cell !== ''))
-        .map((row) => headers.map((_, index) => row[index] ?? ''))
-
-      setColumns(headers)
-      setPreviewRows(dataRows.slice(0, 5))
-      setRowCount(dataRows.length)
-      setUploadedFile(dataFile)
-      setUploadedFileName(file.name)
-      setUploadedFileNote(fileNote)
-      setSelectedFields(['선택', '선택', '선택'])
-      setSelectedColumns([])
+      setDataset({ ...parsed, file: dataFile, fileName: file.name, fileNote })
+    } catch (err) {
+      if (readRequestRef.current !== requestId) return
+      setFileError(`${file.name}: ${err.message}`)
     } finally {
       if (readRequestRef.current === requestId) setIsReading(false)
     }
   }
 
-  /* =========================
-     화면 전체 드래그 업로드
-  ========================= */
-  // 드롭은 서버에 보내지 않고 첨부만 한다. 폴더와 여러 파일은 받지 않는다.
-  const handleWindowDrop = useEffectEvent((dataTransfer) => {
-    if (isSubmitting) return
-
-    const { files, items } = dataTransfer
-    if (files.length === 0) return
-
-    if (files.length > 1) {
-      toast.error('파일은 한 번에 하나만 첨부해주세요.')
-      return
-    }
-
-    if (items?.[0]?.webkitGetAsEntry?.()?.isDirectory) {
-      toast.error('폴더는 첨부할 수 없습니다. 엑셀 파일을 놓아주세요.')
-      return
-    }
-
-    parseHeaderFromFile(files[0])
+  // 화면 전체 드래그 업로드. 생성 요청 중이거나 이탈 확인 모달이 떠 있으면 받지 않는다.
+  const isDragging = useWindowFileDrop({
+    disabled: isSubmitting || blocker.state === 'blocked',
+    onFile: handleFileSelect,
   })
-
-  const isDropBlocked = useEffectEvent(() => isSubmitting)
-
-  useEffect(() => {
-    // 하위 요소 사이를 이동할 때마다 enter/leave 가 쌍으로 발생하므로 깊이를 세어 오버레이 깜빡임을 막는다.
-    let dragDepth = 0
-
-    const resetDrag = () => {
-      dragDepth = 0
-      setIsDragging(false)
-    }
-
-    const handleDragEnter = (e) => {
-      if (!isFileDrag(e)) return
-      e.preventDefault()
-      dragDepth += 1
-      if (!isDropBlocked()) setIsDragging(true)
-    }
-
-    const handleDragOver = (e) => {
-      if (!isFileDrag(e)) return
-      // 기본 동작(브라우저가 파일을 여는 것)을 막아야 drop 이 발생한다.
-      e.preventDefault()
-      e.dataTransfer.dropEffect = isDropBlocked() ? 'none' : 'copy'
-    }
-
-    const handleDragLeave = (e) => {
-      if (!isFileDrag(e)) return
-      dragDepth = Math.max(0, dragDepth - 1)
-      if (dragDepth === 0) setIsDragging(false)
-    }
-
-    const handleDrop = (e) => {
-      if (!isFileDrag(e)) return
-      e.preventDefault()
-      resetDrag()
-      handleWindowDrop(e.dataTransfer)
-    }
-
-    window.addEventListener('dragenter', handleDragEnter)
-    window.addEventListener('dragover', handleDragOver)
-    window.addEventListener('dragleave', handleDragLeave)
-    window.addEventListener('drop', handleDrop)
-
-    return () => {
-      window.removeEventListener('dragenter', handleDragEnter)
-      window.removeEventListener('dragover', handleDragOver)
-      window.removeEventListener('dragleave', handleDragLeave)
-      window.removeEventListener('drop', handleDrop)
-    }
-  }, [])
 
   // 입력값을 검사한 뒤 바로 생성 요청을 보낸다. 실패하면 입력값을 유지해 바로 다시 시도할 수 있게 한다.
   const handleCreateCsv = async () => {
@@ -297,6 +160,12 @@ export default function CsvCreatePage() {
 
     if (!trimmedTitle) {
       toast.error('페이지 이름을 입력해주세요.', { duration: 2000 })
+      return
+    }
+
+    // 파일이 없으면 고를 조회 항목도 없으므로 항목 안내보다 먼저 알린다.
+    if (!dataset) {
+      toast.error('파일을 먼저 첨부해주세요.', { duration: 2000 })
       return
     }
 
@@ -318,16 +187,20 @@ export default function CsvCreatePage() {
       setLoadingStatus('creating')
 
       await createFileEvent({
-        file: uploadedFile,
+        file: dataset.file,
         eventTitle: trimmedTitle,
-        count: rowCount,
+        count: dataset.rowCount,
         searchColumns: validFields,
         displayColumns: selectedColumns.length ? selectedColumns : null,
       })
 
       // 완성 장면의 "만들어졌어요!"가 완료 토스트를 대신한다.
       created = true
-      finishCreateRef.current = () => navigate('/dashboard')
+      finishCreateRef.current = () => {
+        // 생성이 끝났으므로 이탈 확인 없이 옮긴다.
+        allowLeaveRef.current = true
+        navigate('/dashboard')
+      }
       setLoadingStatus('created')
     } catch (err) {
       // 오버레이만 닫고 입력값은 그대로 두어 바로 다시 시도할 수 있게 한다.
@@ -340,11 +213,7 @@ export default function CsvCreatePage() {
 
   return (
     <div className='csvCreate'>
-      {isDragging && (
-        <div className='csvCreate-dropOverlay' aria-hidden='true'>
-          <span className='csvCreate-dropOverlay__plus' />
-        </div>
-      )}
+      {isDragging && <FileDropOverlay />}
       <CreateLoadingOverlay
         status={loadingStatus}
         theme={theme}
@@ -376,29 +245,31 @@ export default function CsvCreatePage() {
         {/* ================= File Upload ================= */}
         <CsvFileUpload
           inputId='csvCreateFileInput'
-          fileName={uploadedFileName}
+          fileName={dataset?.fileName ?? ''}
           isReading={isReading}
+          error={fileError}
           disabled={isSubmitting}
           allowDrop
-          fileNote={uploadedFileNote}
-          onFileSelect={parseHeaderFromFile}
+          fileNote={dataset?.fileNote ?? null}
+          onFileSelect={handleFileSelect}
         />
 
         {/* ================= Form Fields ================= */}
         <CsvColumnSelect
-          columns={columns}
+          columns={dataset?.headers ?? NO_COLUMNS}
           searchValue={selectedFields}
           onSearchChange={setSelectedFields}
           displayValue={selectedColumns}
           onDisplayChange={setSelectedColumns}
+          duplicateKeyGroups={duplicateKeyGroups}
         />
 
         {/* ================= File Preview ================= */}
         <CsvPreview
-          fileName={uploadedFileName}
-          rowCount={rowCount}
-          columns={columns}
-          previewRows={previewRows}
+          fileName={dataset?.fileName ?? ''}
+          rowCount={dataset?.rowCount ?? 0}
+          columns={dataset?.headers ?? NO_COLUMNS}
+          previewRows={dataset?.previewRows ?? NO_ROWS}
         />
 
         <div className='csvCreate-action'>
@@ -411,6 +282,17 @@ export default function CsvCreatePage() {
           />
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={blocker.state === 'blocked'}
+        title='작성을 그만두고 나갈까요?'
+        description='작성 중인 내용이 저장되지 않고 사라집니다.'
+        cancelText='계속 작성'
+        confirmText='나가기'
+        variant='danger'
+        onConfirm={() => blocker.proceed?.()}
+        onClose={() => blocker.reset?.()}
+      />
     </div>
   )
 }

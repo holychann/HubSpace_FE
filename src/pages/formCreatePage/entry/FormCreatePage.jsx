@@ -10,11 +10,14 @@ import {
 } from '../apis/createFormEvent'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
 import CreateLoadingOverlay from '../../../components/createLoading/CreateLoadingOverlay'
+import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
 import GooglePermissionModal from '../component/GooglePermissionModal'
 import {
   consumeGoogleConsentDraft,
   saveGoogleConsentRequest,
 } from '../../../utils/googleConsentStorage'
+import { useLeaveGuard } from '../../../utils/useLeaveGuard'
+import { shouldBlockFormCreateLeave } from '../utils/formCreateLeave'
 
 const FormCreateGuide = lazy(() => import('../component/FormCreateGuide'))
 
@@ -35,6 +38,10 @@ const FORM_NOTICES = [
     title: '띄어쓰기나 하이픈(-), 대소문자가 달라도 조회돼요',
     description:
       '폼 응답과 조회 입력의 띄어쓰기, 하이픈(-), 영문 대소문자가 달라도 조회됩니다. 단, 자릿수가 다른 값(예: 990101과 19990101)은 다르게 인식됩니다.',
+  },
+  {
+    title: '조회하면 받은 정보와 신청 완료 안내가 표시돼요',
+    description: '신청자가 조회하면 아래에 적은 항목의 값과 신청 완료 안내가 함께 표시됩니다.',
   },
 ]
 
@@ -91,6 +98,11 @@ export default function FormCreatePage() {
     validFields.length <= 3 &&
     new Set(validFields).size === validFields.length // 중복 방지
 
+  // 이름이나 받을 정보를 적은 뒤에는 실수로 화면을 떠나지 않게 한다. 생성 성공이 확정된 뒤에만 푼다.
+  // Google 권한 화면에서 돌아와 주소의 쿼리만 지우는 이동(위 effect)은 shouldBlockFormCreateLeave 가 통과시킨다.
+  const hasDraft = (trimmedTitle.length > 0 || validFields.length > 0) && loadingStatus !== 'created'
+  const { blocker, allowLeaveRef } = useLeaveGuard(hasDraft, shouldBlockFormCreateLeave)
+
   const handleFieldChange = (index, value) => {
     const nextFields = [...selectedFields]
     nextFields[index] = value
@@ -123,12 +135,16 @@ export default function FormCreatePage() {
 
       // 대시보드가 방금 만든 카드를 강조하고 안내 말풍선을 띄운다. 완성 장면의 "만들어졌어요!"와 그 안내가 완료 토스트를 대신한다.
       created = true
-      finishCreateRef.current = createdFormUrl
-        ? () =>
-            navigate('/dashboard', {
-              state: { createdForm: { formUrl: createdFormUrl, searchColumns: validFields } },
-            })
-        : () => navigate('/dashboard')
+      finishCreateRef.current = () => {
+        // 생성이 끝났으므로 이탈 확인 없이 옮긴다.
+        allowLeaveRef.current = true
+        navigate(
+          '/dashboard',
+          createdFormUrl
+            ? { state: { createdForm: { formUrl: createdFormUrl, searchColumns: validFields } } }
+            : undefined,
+        )
+      }
       setLoadingStatus('created')
     } catch (err) {
       setLoadingStatus('idle')
@@ -147,6 +163,8 @@ export default function FormCreatePage() {
 
   const handlePermissionConfirm = () => {
     saveGoogleConsentRequest({ eventTitle, selectedFields })
+    // 입력값은 방금 저장했고 돌아오면 되살리므로, Google 권한 화면으로 떠날 때 브라우저 확인창을 띄우지 않는다.
+    allowLeaveRef.current = true
     window.location.href = `${import.meta.env.VITE_SERVER_DOMAIN}/oauth2/authorization/google?reauthorize=true`
   }
 
@@ -241,6 +259,17 @@ export default function FormCreatePage() {
         isOpen={isPermissionModalOpen}
         onClose={() => setIsPermissionModalOpen(false)}
         onConfirm={handlePermissionConfirm}
+      />
+
+      <ConfirmModal
+        isOpen={blocker.state === 'blocked'}
+        title='작성을 그만두고 나갈까요?'
+        description='작성 중인 내용이 저장되지 않고 사라집니다.'
+        cancelText='계속 작성'
+        confirmText='나가기'
+        variant='danger'
+        onConfirm={() => blocker.proceed?.()}
+        onClose={() => blocker.reset?.()}
       />
     </div>
   )

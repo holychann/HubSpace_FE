@@ -58,6 +58,31 @@ test('빈 행은 건너뛰고 컬럼 수도 검사하지 않는다', () => {
   assert.equal(result.rowCount, 1)
 })
 
+test('전체 데이터 행을 실제 파일 행 번호와 앞뒤 공백을 지운 셀로 돌려준다', () => {
+  const lines = Array.from({ length: 7 }, (_, i) => ` 이름${i} ,${i}`).join('\n')
+  const result = parse(`이름,번호\n${lines}\n`)
+
+  assert.equal(result.rows.length, result.rowCount)
+  assert.deepEqual(result.rows[0], { rowNumber: 2, cells: ['이름0', '0'] })
+  assert.deepEqual(result.rows[6], { rowNumber: 8, cells: ['이름6', '6'] })
+  assert.deepEqual(
+    result.previewRows,
+    result.rows.slice(0, 5).map((row) => row.cells),
+  )
+})
+
+test('행 번호는 건너뛴 빈 행과 여러 줄 값을 지나도 엑셀의 행 번호와 같다', () => {
+  // 1행 헤더, 2행 빈 행, 3행 홍길동, 4행 공백뿐인 행, 5행 여러 줄 값, 6행 박영희
+  const result = parse('이름,메모\r\n\r\n홍길동,a\r\n , \r\n김철수,"두\r\n줄"\r\n박영희,c\r\n')
+
+  assert.equal(result.rowCount, 3)
+  assert.deepEqual(
+    result.rows.map((row) => row.rowNumber),
+    [3, 5, 6],
+  )
+  assert.deepEqual(result.rows[1].cells, ['김철수', '두\n줄'])
+})
+
 test('줄바꿈 없는 공백(U+00A0)만 있는 행은 빈 행이 아니다 (Java isBlank 와 같음)', () => {
   rejects('이름,번호\n\u00A0\n홍길동,1\n', '2행: 값이 1개입니다. 헤더와 같은 2개여야 합니다.')
 })

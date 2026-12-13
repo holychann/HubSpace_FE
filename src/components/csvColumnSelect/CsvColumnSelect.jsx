@@ -4,11 +4,15 @@ import EventDropdown from '../eventDropdown/EventDropdown'
 import { Icon } from '../icon/Icon'
 // 다크 테마에서 선 색을 바꿀 수 있게 SVG 를 직접 그린다.
 import DisplayColumnRemoveIcon from '../../assets/detail/display-column-remove.svg?react'
+import InfoIcon from '../../assets/create/create-info.svg?react'
+import { getDuplicateKeyNotice } from '../../utils/csvDuplicateKeys'
 
 const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
+const NO_DUPLICATE_KEY_GROUPS = []
 
 // CSV 생성·파일 변경 화면이 함께 쓰는 검색(조회) 컬럼·표시 컬럼 선택 섹션.
 // searchValue 는 EventDropdown 형식(3칸, 빈 칸은 '선택')이고 displayValue 는 선택된 컬럼 목록이다.
+// duplicateKeyGroups: 고른 조회 항목의 값이 서로 같은 행 묶음(findDuplicateLookupKeys 의 결과). 있으면 드롭다운 아래에 알린다.
 export default function CsvColumnSelect({
   columns,
   searchValue,
@@ -16,6 +20,7 @@ export default function CsvColumnSelect({
   displayValue,
   onDisplayChange,
   disabled = false,
+  duplicateKeyGroups = NO_DUPLICATE_KEY_GROUPS,
 }) {
   // 연 시점의 columns 를 기억해, 새 파일을 읽어 columns 가 바뀌면 목록이 닫히게 한다.
   const [openedColumns, setOpenedColumns] = useState(null)
@@ -30,6 +35,11 @@ export default function CsvColumnSelect({
 
   // 표시 필드로 선택 가능한 컬럼 (조회 필드와 중복 제외)
   const displayColumnOptions = columns.filter((col) => !validFields.includes(col))
+
+  // 저장을 막지 않는 참고 안내다. 파일이 없으면 이전 파일의 결과를 보여주지 않는다.
+  const duplicateNotice = columns.length
+    ? getDuplicateKeyNotice(duplicateKeyGroups, validFields.length)
+    : null
 
   // 조회 필드와 중복된 표시 필드는 선택 해제한다.
   const handleSearchChange = (nextValue) => {
@@ -76,6 +86,20 @@ export default function CsvColumnSelect({
             onChange={handleSearchChange}
             disabled={isDisabled}
           />
+          {/* 화면 낭독기가 새로 생긴 안내를 읽도록 status 영역은 항상 두고 내용만 바꾼다. */}
+          <div role='status' aria-live='polite'>
+            {duplicateNotice && (
+              <div className='csvColumnSelect__duplicate'>
+                <InfoIcon className='csvColumnSelect__duplicateIcon' aria-hidden='true' />
+                <div className='csvColumnSelect__duplicateText'>
+                  <span className='csvColumnSelect__duplicateLead'>{duplicateNotice.emphasis}</span>
+                  <span className='csvColumnSelect__duplicateHelp'>
+                    {duplicateNotice.secondary}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

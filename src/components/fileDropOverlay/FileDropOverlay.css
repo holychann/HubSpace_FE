@@ -1,0 +1,51 @@
+/* 화면 전체 드래그 안내. 드래그 이벤트를 가로채지 않도록 pointer-events 를 끈다. */
+.fileDropOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(240, 244, 255, 0.68);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.fileDropOverlay__plus {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+
+.fileDropOverlay__plus::before,
+.fileDropOverlay__plus::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 999px;
+  background-color: #2d3b86;
+  transform: translate(-50%, -50%);
+}
+
+.fileDropOverlay__plus::before {
+  width: 100%;
+  height: 6px;
+}
+
+.fileDropOverlay__plus::after {
+  width: 6px;
+  height: 100%;
+}
+
+/* 다크 테마. 색은 palette.css 의 --home-dark-* 다. */
+[data-theme='dark'] .fileDropOverlay {
+  background: rgb(16 21 34 / 0.72);
+}
+
+[data-theme='dark'] .fileDropOverlay__plus::before,
+[data-theme='dark'] .fileDropOverlay__plus::after {
+  background-color: var(--home-dark-icon);
+}
