@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react'
 import { apiGetPublic } from '../../../utils/ApiUtil'
-import { getEventDetailViewState, isLoadedForVisit, readEventDetailResponse } from '../utils/eventDetailReuse'
+import {
+  classifySummaryError,
+  getEventDetailViewState,
+  isLoadedForVisit,
+  readEventDetailResponse,
+} from '../utils/eventDetailReuse'
 import { createInFlightLoader, parseSummaryResponse } from '../utils/summaryRequest'
 
 // 같은 이벤트의 /summary 응답을 기다리는 중에 화면이 다시 마운트되면(앞으로→뒤로 이동 등) 새로 요청하지 않고 같은 응답을 나눠 받는다.
@@ -29,7 +34,7 @@ export const useFetchEventDetail = (eventId, reusableEventDetail = null, locatio
     let cancelled = false
     loadEventDetail(eventId).then(
       (eventDetail) => {
-        if (!cancelled) setLoaded({ eventId, locationKey, eventDetail, error: null })
+        if (!cancelled) setLoaded({ eventId, locationKey, eventDetail, error: null, errorStatus: null })
       },
       (err) => {
         if (cancelled) return
@@ -38,6 +43,7 @@ export const useFetchEventDetail = (eventId, reusableEventDetail = null, locatio
           locationKey,
           eventDetail: null,
           error: err?.response?.data?.message || err?.message || '이벤트 조회에 실패했습니다',
+          errorStatus: classifySummaryError(err),
         })
       },
     )

@@ -11,6 +11,7 @@ import UserDetailContent from '../../userDetailPage/component/UserDetailContent'
 import { pickEventDetailState } from '../../userDetailPage/utils/eventDetailReuse'
 import AnimatedCheck from '../../../components/animatedCheck/AnimatedCheck'
 import AlertIcon from '../../../assets/result/result-alert.svg?react'
+import EventStatusScreen from '../../../components/eventStatusScreen/EventStatusScreen'
 
 // 사용자 이벤트 신청 조회 결과 페이지
 export default function UserResultPage() {
@@ -152,6 +153,14 @@ export default function UserResultPage() {
         </div>
       </LookupLayout>
     )
+  }
+
+  // 조회 화면을 열어둔 사이 이벤트가 종료되거나 삭제된 경우 오타 안내 대신 상태 안내 화면을 보여준다.
+  if (userSearchResult.userResultType === 'eventClosed') {
+    return <EventStatusScreen status='closed' />
+  }
+  if (userSearchResult.userResultType === 'eventNotFound') {
+    return <EventStatusScreen status='notFound' />
   }
   const detailEntries =
     userSearchResult.userResultType === 'detail'

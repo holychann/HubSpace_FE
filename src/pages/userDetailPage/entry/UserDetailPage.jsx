@@ -1,6 +1,6 @@
 import './UserDetailPage.css'
-import GradientButton from '../../../components/gradientButton/GradientButton'
 import GradientLayout from '../../../components/gradientLayout/GradientLayout'
+import EventStatusScreen from '../../../components/eventStatusScreen/EventStatusScreen'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -18,37 +18,27 @@ export default function UserDetailPage() {
 
   // api로 이벤트 정보 조회. 결과 화면에서 같은 페이지 로드 안에 돌아왔으면 기록에 남긴 정보를 그대로 쓴다.
   const reusableEventDetail = getReusableEventDetail(location.state, eventId)
-  const { eventDetail, loading, error } = useFetchEventDetail(eventId, reusableEventDetail, location.key)
+  const { eventDetail, loading, error, errorStatus } = useFetchEventDetail(
+    eventId,
+    reusableEventDetail,
+    location.key,
+  )
 
   if (loading) {
     return <UserDetailLoading />
   }
 
-  if (error) {
+  if (errorStatus || error) {
     return (
-      <GradientLayout>
-        <div className='user-detail__container'>
-          <div className='user-detail__card'>
-            <h1 className='user-detail__title'>오류 발생</h1>
-            <p className='user-detail__description'>{error}</p>
-            <GradientButton onClick={() => window.location.reload()}>다시 시도</GradientButton>
-          </div>
-        </div>
-      </GradientLayout>
+      <EventStatusScreen
+        status={errorStatus || 'error'}
+        onRetry={() => window.location.reload()}
+      />
     )
   }
 
   if (!eventDetail) {
-    return (
-      <GradientLayout>
-        <div className='user-detail__container'>
-          <div className='user-detail__card'>
-            <h1 className='user-detail__title'>이벤트를 찾을 수 없습니다</h1>
-            <p className='user-detail__description'>올바른 링크로 접속했는지 확인해주세요</p>
-          </div>
-        </div>
-      </GradientLayout>
-    )
+    return <EventStatusScreen status='notFound' />
   }
 
   return (

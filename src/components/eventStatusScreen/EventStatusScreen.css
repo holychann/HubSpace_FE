@@ -1,0 +1,576 @@
+/* Figma '조회 페이지 · 상태 안내 시안 (UX-3 · 인프런 404 스타일)'.
+   전체 화면 부유 브랜드 오브젝트 + 중앙 대형 상태 타이포 + 좌측 하단(모바일 하단 중앙) 글래스 카드 구성. */
+.gradient-layout.event-status {
+  --sticker-form-back: #ede4ff;
+  --sticker-form-front: #7e22ce;
+  --sticker-form-ink: #ffffff;
+  --sticker-file-back: #dcebff;
+  --sticker-file-front: #3280ff;
+  --sticker-file-ink: #ffffff;
+  --sticker-view-back: #ccf5ec;
+  --sticker-view-front: #1c7a72;
+  --sticker-view-ink: #ffffff;
+  --sticker-qr-back: #e5e9f8;
+  --sticker-qr-front: #ffffff;
+  --sticker-qr-ink: #2d3b86;
+  --sticker-alert-back: #ffd9d9;
+  --sticker-alert-front: #ff6b6b;
+  --sticker-alert-inner: #ffffff;
+  --sticker-clock-back: #dce2f5;
+  --sticker-clock-front: #4b5682;
+  --sticker-clock-ink: #ffffff;
+  --sticker-orbit-core: #2d3b86;
+  --sticker-orbit-ring: #3280ff;
+  --sticker-orbit-dot: #05cb45;
+  --sticker-squiggle-purple: #9f67ff;
+  --sticker-squiggle-teal: #22b8a6;
+  --sticker-check-back: #d3f7e0;
+  --sticker-check-front: #05cb45;
+  --sticker-check-ink: #ffffff;
+  --sticker-sparkle: #ffffff;
+  --sticker-shadow: rgba(45, 59, 134, 0.16);
+
+  --status-hero-color: #3280ff;
+  --status-hero-extrude: #bdd5ff;
+  --status-glow: rgba(50, 128, 255, 0.24);
+  --status-badge-bg: #e6f0ff;
+  --status-badge-color: #2563eb;
+
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100svh;
+  min-height: 100svh;
+  padding: 0;
+  overflow: hidden;
+  display: block;
+}
+
+.gradient-layout.event-status--closed {
+  --status-hero-color: #4b5682;
+  --status-hero-extrude: #cbd3ee;
+  --status-glow: rgba(75, 86, 130, 0.22);
+  --status-badge-bg: #e8ecf8;
+  --status-badge-color: #4b5682;
+}
+
+.gradient-layout.event-status--error {
+  --status-hero-color: #ff6b6b;
+  --status-hero-extrude: #ffc9c9;
+  --status-glow: rgba(255, 107, 107, 0.24);
+  --status-badge-bg: #fff0f0;
+  --status-badge-color: #dc2626;
+}
+
+/* 부유 캔버스: 클릭을 가로막지 않고 화면 전체를 덮는다 */
+.event-status__stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.event-status__orbitRing {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: min(760px, 86vw);
+  height: min(280px, 34vw);
+  border: 2px dashed rgba(45, 59, 134, 0.1);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-10deg);
+}
+
+.event-status__glow {
+  position: absolute;
+  left: 14%;
+  bottom: 4%;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: var(--status-glow);
+  filter: blur(72px);
+}
+
+.event-status__hero {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-family);
+  font-size: clamp(92px, 14vw, 180px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--status-hero-color);
+  text-shadow:
+    3px 4px 0 var(--status-hero-extrude),
+    6px 8px 0 var(--status-hero-extrude),
+    0 18px 34px rgba(45, 59, 134, 0.18);
+  white-space: nowrap;
+}
+
+.event-status--notFound .event-status__hero {
+  font-size: clamp(120px, 18vw, 224px);
+}
+
+/* 부유 브랜드 스티커 */
+.event-status__sticker {
+  position: absolute;
+  width: 96px;
+  filter: drop-shadow(0 14px 20px var(--sticker-shadow));
+  transform: rotate(var(--sticker-rot, 0deg));
+  animation: eventStatusFloat var(--float-duration, 7s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+.event-status__sticker svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.event-status__sticker--orbitPlanet {
+  width: 124px;
+}
+
+.event-status__sticker--sparkle {
+  width: 34px;
+  filter: none;
+}
+
+.event-status__sticker--squigglePurple,
+.event-status__sticker--squiggleTeal {
+  width: 78px;
+}
+
+/* 데스크톱 기본 위치 슬롯 */
+.event-status__sticker--tl {
+  top: 16%;
+  left: 22%;
+  --sticker-rot: -12deg;
+}
+
+.event-status__sticker--tr {
+  top: 14%;
+  right: 21%;
+  --sticker-rot: 10deg;
+}
+
+.event-status__sticker--ml {
+  top: 40%;
+  left: 10%;
+  --sticker-rot: -15deg;
+}
+
+.event-status__sticker--mr {
+  top: 36%;
+  right: 11%;
+  --sticker-rot: 14deg;
+}
+
+.event-status__sticker--bc {
+  bottom: 18%;
+  left: 48%;
+  --sticker-rot: -8deg;
+}
+
+.event-status__sticker--br-inner {
+  bottom: 22%;
+  right: 22%;
+  --sticker-rot: -10deg;
+}
+
+.event-status__sticker--br-outer {
+  bottom: 14%;
+  right: 10%;
+  --sticker-rot: 12deg;
+}
+
+.event-status__sticker--far-tl {
+  top: 15%;
+  left: 9%;
+  --sticker-rot: -18deg;
+}
+
+.event-status__sticker--far-tr {
+  top: 17%;
+  right: 9%;
+  --sticker-rot: 15deg;
+}
+
+.event-status__sticker--tc {
+  top: 17%;
+  left: 46%;
+  --sticker-rot: 0deg;
+}
+
+.event-status__sticker--mid-br {
+  bottom: 36%;
+  right: 26%;
+  --sticker-rot: 15deg;
+}
+
+@keyframes eventStatusFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--sticker-rot, 0deg));
+  }
+
+  50% {
+    transform: translateY(-10px) rotate(calc(var(--sticker-rot, 0deg) + 3deg));
+  }
+}
+
+/* 좌측 하단 반투명 글래스 안내 카드 */
+.event-status__card {
+  position: absolute;
+  left: 48px;
+  bottom: 48px;
+  z-index: 10;
+  width: min(440px, calc(100vw - 96px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 26px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.64);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 16px 36px rgba(45, 59, 134, 0.12);
+  box-sizing: border-box;
+}
+
+.event-status__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--status-badge-bg);
+  color: var(--status-badge-color);
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: var(--font-bold);
+  line-height: 16px;
+}
+
+.event-status__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.event-status__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-family);
+  font-size: 22px;
+  font-weight: var(--font-bold);
+  line-height: 1.36;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.event-status__description {
+  margin: 0;
+  color: var(--color-text-additional);
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: var(--font-regular);
+  line-height: 1.55;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
+.event-status__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  line-height: 20px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.event-status__button--secondary {
+  border: 1px solid #d6dceb;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--color-text-strong);
+  box-shadow: 0 2px 6px rgba(45, 59, 134, 0.06);
+}
+
+.event-status__button--primary {
+  border: none;
+  background: #2d3b86;
+  color: var(--color-white);
+}
+
+.event-status__button:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .event-status__button--secondary:hover {
+    background: #ffffff;
+    border-color: #b8c2dc;
+  }
+
+  .event-status__button--primary:hover {
+    background: var(--color-text);
+  }
+}
+
+/* 태블릿·모바일 (<= 1023px): 하단 중앙 배치로 고정 푸터와 겹치지 않게 올린다 */
+@media (max-width: 1023px) {
+  .event-status__hero {
+    top: 31%;
+  }
+
+  .event-status__orbitRing {
+    top: 31%;
+  }
+
+  .event-status__glow {
+    left: 50%;
+    bottom: 12%;
+    width: 240px;
+    height: 240px;
+    transform: translateX(-50%);
+    filter: blur(56px);
+  }
+
+  .event-status__card {
+    left: 50%;
+    bottom: 76px;
+    width: min(440px, calc(100vw - 48px));
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 767px) {
+  .event-status__hero {
+    top: 30%;
+    font-size: clamp(56px, 16vw, 76px);
+    text-shadow:
+      2px 3px 0 var(--status-hero-extrude),
+      4px 5px 0 var(--status-hero-extrude),
+      0 12px 24px rgba(45, 59, 134, 0.16);
+  }
+
+  .event-status--notFound .event-status__hero {
+    font-size: clamp(88px, 26vw, 118px);
+  }
+
+  .event-status__orbitRing {
+    top: 30%;
+    width: 320px;
+    height: 136px;
+  }
+
+  .event-status__sticker {
+    width: 62px;
+  }
+
+  .event-status__sticker--orbitPlanet {
+    width: 82px;
+  }
+
+  .event-status__sticker--squigglePurple,
+  .event-status__sticker--squiggleTeal {
+    width: 46px;
+  }
+
+  .event-status__sticker--sparkle {
+    width: 22px;
+  }
+
+  .event-status__sticker--tl {
+    top: 12%;
+    left: 8%;
+  }
+
+  .event-status__sticker--tr {
+    top: 11%;
+    right: 8%;
+  }
+
+  .event-status__sticker--ml {
+    top: 40%;
+    left: 7%;
+  }
+
+  .event-status__sticker--mr {
+    top: 38%;
+    right: 7%;
+  }
+
+  .event-status__sticker--bc {
+    top: 44%;
+    bottom: auto;
+    left: 42%;
+    right: auto;
+  }
+
+  .event-status__sticker--br-inner {
+    top: 40%;
+    bottom: auto;
+    left: 7%;
+    right: auto;
+  }
+
+  .event-status--closed .event-status__sticker--br-inner {
+    top: 44%;
+    left: 43%;
+  }
+
+  .event-status__sticker--far-tl {
+    top: 11%;
+    left: 44%;
+  }
+
+  .event-status__sticker--desktopOnly {
+    display: none;
+  }
+
+  .event-status__card {
+    bottom: 64px;
+    width: calc(100vw - 40px);
+    max-width: 360px;
+    padding: 20px;
+    gap: 14px;
+  }
+
+  .event-status__title {
+    font-size: 18px;
+  }
+
+  .event-status__description {
+    font-size: 13px;
+  }
+
+  .event-status__button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-status__sticker {
+    animation: none;
+  }
+}
+
+/* 다크 테마 */
+.gradient-layout[data-theme='dark'].event-status {
+  --sticker-form-back: #3b2f63;
+  --sticker-form-front: #9d7bff;
+  --sticker-form-ink: #241f3a;
+  --sticker-file-back: #1c355e;
+  --sticker-file-front: #5c92ff;
+  --sticker-file-ink: #101e38;
+  --sticker-view-back: #184240;
+  --sticker-view-front: #4ec9b0;
+  --sticker-view-ink: #0f2928;
+  --sticker-qr-back: #27334a;
+  --sticker-qr-front: #38486b;
+  --sticker-qr-ink: #adb9f4;
+  --sticker-alert-back: #542730;
+  --sticker-alert-front: #ff8f8f;
+  --sticker-alert-inner: #241318;
+  --sticker-clock-back: #27354d;
+  --sticker-clock-front: #8fa4d4;
+  --sticker-clock-ink: #151d2c;
+  --sticker-orbit-core: #6e7fd9;
+  --sticker-orbit-ring: #adb9f4;
+  --sticker-orbit-dot: #8fe3d2;
+  --sticker-squiggle-purple: #baa3ff;
+  --sticker-squiggle-teal: #7cdcc7;
+  --sticker-check-back: #1c4234;
+  --sticker-check-front: #68c994;
+  --sticker-check-ink: #0e261d;
+  --sticker-sparkle: #adb9f4;
+  --sticker-shadow: rgba(0, 0, 0, 0.42);
+
+  --status-hero-color: #8fb0ff;
+  --status-hero-extrude: #152547;
+  --status-glow: rgba(92, 146, 255, 0.28);
+  --status-badge-bg: #1b2f4f;
+  --status-badge-color: #8fb0ff;
+}
+
+.gradient-layout[data-theme='dark'].event-status--closed {
+  --status-hero-color: #9aa9c4;
+  --status-hero-extrude: #141d2e;
+  --status-glow: rgba(154, 169, 196, 0.22);
+  --status-badge-bg: #27334a;
+  --status-badge-color: #b5bfd3;
+}
+
+.gradient-layout[data-theme='dark'].event-status--error {
+  --status-hero-color: #ff8f8f;
+  --status-hero-extrude: #451a22;
+  --status-glow: rgba(255, 107, 107, 0.28);
+  --status-badge-bg: #3a1f27;
+  --status-badge-color: #ff8f8f;
+}
+
+.gradient-layout[data-theme='dark'] .event-status__orbitRing {
+  border-color: rgba(173, 185, 244, 0.14);
+}
+
+.gradient-layout[data-theme='dark'] .event-status__hero {
+  text-shadow:
+    3px 4px 0 var(--status-hero-extrude),
+    6px 8px 0 var(--status-hero-extrude),
+    0 18px 36px rgba(0, 0, 0, 0.5);
+}
+
+.gradient-layout[data-theme='dark'] .event-status__card {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(28, 38, 56, 0.68);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+}
+
+.gradient-layout[data-theme='dark'] .event-status__title {
+  color: var(--home-dark-text);
+}
+
+.gradient-layout[data-theme='dark'] .event-status__description {
+  color: var(--home-dark-text-secondary);
+}
+
+.gradient-layout[data-theme='dark'] .event-status__button--secondary {
+  border-color: var(--home-dark-border);
+  background: rgba(39, 51, 74, 0.92);
+  color: var(--home-dark-text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.gradient-layout[data-theme='dark'] .event-status__button--primary {
+  background: var(--home-dark-accent);
+  color: var(--home-dark-on-accent);
+}
+
+.gradient-layout[data-theme='dark'] .event-status__button:focus-visible {
+  outline-color: var(--home-dark-accent);
+}
+
+@media (hover: hover) {
+  .gradient-layout[data-theme='dark'] .event-status__button--secondary:hover {
+    background: #31405c;
+    border-color: var(--home-dark-border-strong);
+  }
+
+  .gradient-layout[data-theme='dark'] .event-status__button--primary:hover {
+    background: #bcc6f6;
+  }
+}

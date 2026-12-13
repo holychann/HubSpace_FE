@@ -239,14 +239,42 @@ export const getLocalPreviewPrivatePut = (url) => {
 
 export const getLocalPreviewPublicGet = (url) => {
   const request = new URL(url, 'http://hubspace.local')
-  const match = request.pathname.match(/^\/v1\/events\/([^/]+)\/(summary|search)$/)
-  const event = match && previewEvents.find((item) => item.id === match[1])
+  const match = request.pathname.match(/^\/v1\/events\/([^/]+)\/(summary|search|isActive)$/)
+  if (!match) {
+    return Promise.reject(new Error(`로컬 미리보기 응답이 없는 요청입니다: ${url}`))
+  }
+
+  const [, eventId, endpoint] = match
+  if (eventId === 'preview-not-found') {
+    if (endpoint === 'isActive') {
+      return Promise.resolve({ success: true, data: { eventId, isActive: false } })
+    }
+    return Promise.resolve({
+      success: false,
+      error: { errorCode: 'EVENT-404', errorMessage: '이벤트가 존재하지 않습니다.' },
+    })
+  }
+
+  const event =
+    previewEvents.find((item) => item.id === eventId) ??
+    previewClosedEvents.find((item) => item.id === eventId)
   if (!event) {
     return Promise.reject(new Error(`로컬 미리보기 응답이 없는 요청입니다: ${url}`))
   }
 
+  if (endpoint === 'isActive') {
+    return Promise.resolve({ success: true, data: { eventId: event.id, isActive: event.isActive === true } })
+  }
+
+  if (event.isActive !== true) {
+    return Promise.resolve({
+      success: false,
+      error: { errorCode: 'EVENT-410', errorMessage: '종료된 이벤트입니다.' },
+    })
+  }
+
   const searchColumns = [...(previewFileDetails[event.id]?.searchColumns ?? ['이름', '학번'])]
-  if (match[2] === 'summary') {
+  if (endpoint === 'summary') {
     // 실제 서버 응답(SearchColumnsAndEventId)처럼 eventId 를 담는다
     return Promise.resolve({ success: true, data: { ...event, eventId: event.id, searchColumns } })
   }

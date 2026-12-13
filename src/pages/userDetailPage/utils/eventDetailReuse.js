@@ -54,11 +54,59 @@ export const getReusableEventDetail = (state, eventId, pageLoadToken = PAGE_LOAD
   return detail
 }
 
+export const EVENT_ERROR_CODES = {
+  CLOSED: 'EVENT-410',
+  NOT_FOUND: 'EVENT-404',
+  INVALID_PARAMETER: 'INVALID_PARAMETER',
+}
+
+const createSummaryError = (message, eventStatus) => {
+  const err = new Error(message)
+  err.eventStatus = eventStatus
+  return err
+}
+
+// /summary 실패 원인을 전용 화면 상태('closed' | 'notFound' | 'error')로 분류한다.
+export const classifySummaryError = (err) => {
+  if (err?.eventStatus === 'closed' || err?.eventStatus === 'notFound' || err?.eventStatus === 'error') {
+    return err.eventStatus
+  }
+  const status = err?.response?.status
+  const errorCode = err?.response?.data?.error?.errorCode ?? err?.response?.data?.errorCode
+  const legacyError = err?.response?.data?.error
+
+  if (errorCode === EVENT_ERROR_CODES.CLOSED || status === 410) return 'closed'
+  if (
+    errorCode === EVENT_ERROR_CODES.NOT_FOUND ||
+    status === 404 ||
+    (status === 400 && legacyError === EVENT_ERROR_CODES.INVALID_PARAMETER)
+  ) {
+    return 'notFound'
+  }
+  return 'error'
+}
+
 // /summary 응답({ success: true, data })에서 이벤트 정보를 꺼낸다.
-// success 가 true 가 아니거나(false·누락) data 가 없거나 형식이 맞지 않으면 오류를 던진다.
+// 종료(EVENT-410)·없음(EVENT-404)은 상태 코드를 보존해 전용 안내 화면으로 분기하고,
+// 그 밖의 실패·깨진 형식은 일시 오류('error')로 던진다.
 export const readEventDetailResponse = (response) => {
+  if (response?.success === false) {
+    const errorCode = response?.error?.errorCode
+    const serverMessage =
+      typeof response?.error?.errorMessage === 'string' && response.error.errorMessage.trim()
+        ? response.error.errorMessage.trim()
+        : null
+
+    if (errorCode === EVENT_ERROR_CODES.CLOSED) {
+      throw createSummaryError(serverMessage || '종료된 이벤트입니다.', 'closed')
+    }
+    if (errorCode === EVENT_ERROR_CODES.NOT_FOUND) {
+      throw createSummaryError(serverMessage || '이벤트가 존재하지 않습니다.', 'notFound')
+    }
+  }
+
   if (response?.success !== true || !isValidEventDetail(response.data)) {
-    throw new Error('이벤트 정보를 불러오지 못했습니다')
+    throw createSummaryError('이벤트 정보를 불러오지 못했습니다', 'error')
   }
   return response.data
 }
@@ -69,12 +117,21 @@ export const isLoadedForVisit = (loaded, eventId, locationKey = null) =>
   Boolean(eventId) && loaded?.eventId === eventId && (loaded.locationKey ?? null) === (locationKey ?? null)
 
 // 조회 화면이 보여 줄 상태.
-// 다시 쓸 정보가 있으면 그것을 먼저 쓰고, 없으면 지금 방문에서 받은 결과(loaded: { eventId, locationKey, eventDetail, error })를 쓴다.
+// 다시 쓸 정보가 있으면 그것을 먼저 쓰고, 없으면 지금 방문에서 받은 결과(loaded: { eventId, locationKey, eventDetail, error, errorStatus })를 쓴다.
 export const getEventDetailViewState = ({ eventId, locationKey = null, loaded, reusableEventDetail }) => {
-  if (!eventId) return { eventDetail: null, loading: false, error: '이벤트 ID가 없습니다' }
-  if (reusableEventDetail) return { eventDetail: reusableEventDetail, loading: false, error: null }
-  if (isLoadedForVisit(loaded, eventId, locationKey)) {
-    return { eventDetail: loaded.eventDetail, loading: false, error: loaded.error }
+  if (!eventId) {
+    return { eventDetail: null, loading: false, error: '이벤트 ID가 없습니다', errorStatus: 'notFound' }
   }
-  return { eventDetail: null, loading: true, error: null }
+  if (reusableEventDetail) {
+    return { eventDetail: reusableEventDetail, loading: false, error: null, errorStatus: null }
+  }
+  if (isLoadedForVisit(loaded, eventId, locationKey)) {
+    return {
+      eventDetail: loaded.eventDetail,
+      loading: false,
+      error: loaded.error,
+      errorStatus: loaded.errorStatus ?? (loaded.error ? 'error' : null),
+    }
+  }
+  return { eventDetail: null, loading: true, error: null, errorStatus: null }
 }

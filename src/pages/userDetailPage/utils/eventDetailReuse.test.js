@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  classifySummaryError,
   createEventDetailState,
   getEventDetailViewState,
   getReusableEventDetail,
@@ -66,13 +67,14 @@ test('형식이 깨진 정보는 다시 쓰지 않는다', () => {
   }
 })
 
-test('eventId 가 없으면 재사용하지 않고 오류 상태를 유지한다', () => {
+test('eventId 가 없으면 재사용하지 않고 notFound 상태를 유지한다', () => {
   for (const eventId of [null, undefined, '']) {
     assert.equal(getReusableEventDetail(createEventDetailState('123', formDetail), eventId), null)
     assert.deepEqual(getEventDetailViewState({ eventId, loaded: null, reusableEventDetail: formDetail }), {
       eventDetail: null,
       loading: false,
       error: '이벤트 ID가 없습니다',
+      errorStatus: 'notFound',
     })
   }
 })
@@ -150,28 +152,44 @@ test('화면에 그릴 수 없는 검색 항목·제목·표시 항목은 거부
 })
 
 test('불러온 결과가 지금 eventId 의 것일 때만 보여 주고, 아니면 불러오는 중이다', () => {
-  const loaded = { eventId: '123', eventDetail: formDetail, error: null }
+  const loaded = { eventId: '123', eventDetail: formDetail, error: null, errorStatus: null }
   assert.deepEqual(getEventDetailViewState({ eventId: '123', loaded, reusableEventDetail: null }), {
     eventDetail: formDetail,
     loading: false,
     error: null,
+    errorStatus: null,
   })
   // eventId 가 바뀐 직후에는 이전 이벤트의 정보를 보여 주지 않는다
   assert.deepEqual(getEventDetailViewState({ eventId: '124', loaded, reusableEventDetail: null }), {
     eventDetail: null,
     loading: true,
     error: null,
+    errorStatus: null,
   })
-  const failed = { eventId: '124', eventDetail: null, error: '이벤트 정보를 불러오지 못했습니다' }
+  const failed = { eventId: '124', eventDetail: null, error: '이벤트 정보를 불러오지 못했습니다', errorStatus: 'error' }
   assert.deepEqual(getEventDetailViewState({ eventId: '124', loaded: failed, reusableEventDetail: null }), {
     eventDetail: null,
     loading: false,
     error: '이벤트 정보를 불러오지 못했습니다',
+    errorStatus: 'error',
+  })
+  const closed = { eventId: '125', eventDetail: null, error: '종료된 이벤트입니다.', errorStatus: 'closed' }
+  assert.deepEqual(getEventDetailViewState({ eventId: '125', loaded: closed, reusableEventDetail: null }), {
+    eventDetail: null,
+    loading: false,
+    error: '종료된 이벤트입니다.',
+    errorStatus: 'closed',
   })
 })
 
 test('불러온 결과는 그 방문(location.key)에서만 쓰고, 다시 쓸 정보가 있으면 그것을 먼저 쓴다', () => {
-  const failedB = { eventId: 'B', locationKey: 'k1', eventDetail: null, error: 'Request failed with status code 500' }
+  const failedB = {
+    eventId: 'B',
+    locationKey: 'k1',
+    eventDetail: null,
+    error: 'Request failed with status code 500',
+    errorStatus: 'error',
+  }
   const detailA = { ...formDetail, eventId: 'A' }
   const detailB = { ...formDetail, eventId: 'B' }
 
@@ -180,18 +198,21 @@ test('불러온 결과는 그 방문(location.key)에서만 쓰고, 다시 쓸 �
     eventDetail: null,
     loading: false,
     error: 'Request failed with status code 500',
+    errorStatus: 'error',
   })
   // 같은 화면에서 A 로 이동하면 A 의 복귀 정보를 쓴다(loaded 는 B 실패로 남아 있다)
   assert.deepEqual(getEventDetailViewState({ eventId: 'A', locationKey: 'k2', loaded: failedB, reusableEventDetail: detailA }), {
     eventDetail: detailA,
     loading: false,
     error: null,
+    errorStatus: null,
   })
   // B 로 다시 이동하면 지난 실패를 보여 주지 않고 다시 불러온다
   assert.deepEqual(getEventDetailViewState({ eventId: 'B', locationKey: 'k3', loaded: failedB, reusableEventDetail: null }), {
     eventDetail: null,
     loading: true,
     error: null,
+    errorStatus: null,
   })
   // B 에 다시 쓸 정보가 있으면 지난 실패에 가리지 않고 바로 보여 준다
   for (const locationKey of ['k1', 'k3']) {
@@ -199,6 +220,7 @@ test('불러온 결과는 그 방문(location.key)에서만 쓰고, 다시 쓸 �
       eventDetail: detailB,
       loading: false,
       error: null,
+      errorStatus: null,
     })
   }
   assert.equal(isLoadedForVisit(failedB, 'B', 'k1'), true)
@@ -212,13 +234,25 @@ test('다시 쓸 정보가 있으면 첫 화면부터 불러오는 중이 아니
     eventDetail: formDetail,
     loading: false,
     error: null,
+    errorStatus: null,
   })
 })
 
-test('/summary 응답에서 이벤트 정보를 꺼내고, 형식이 맞지 않으면 오류로 본다', () => {
+test('/summary 응답에서 이벤트 정보를 꺼내고, 종료·없음·형식 오류를 구분한다', () => {
   assert.equal(readEventDetailResponse({ success: true, data: formDetail }), formDetail)
+
+  assert.throws(
+    () => readEventDetailResponse({ success: false, error: { errorCode: 'EVENT-410', errorMessage: '종료된 이벤트입니다.' } }),
+    (err) => err.eventStatus === 'closed' && err.message === '종료된 이벤트입니다.',
+  )
+
+  assert.throws(
+    () => readEventDetailResponse({ success: false, error: { errorCode: 'EVENT-404', errorMessage: '이벤트가 존재하지 않습니다.' } }),
+    (err) => err.eventStatus === 'notFound' && err.message === '이벤트가 존재하지 않습니다.',
+  )
+
   for (const response of [
-    { success: false, error: { errorCode: 'EVENT_NOT_FOUND', errorMessage: '이벤트를 찾을 수 없습니다' } },
+    { success: false, error: { errorCode: 'COMMON-500', errorMessage: '서버 내부 오류입니다.' } },
     { success: true, data: { ...formDetail, eventType: 'SURVEY' } },
     { success: true, data: { ...formDetail, searchColumns: null } },
     // 성공이 아니거나 성공 여부·data 가 빠진 응답은 이벤트 정보가 들어 있어도 실패다
@@ -230,6 +264,19 @@ test('/summary 응답에서 이벤트 정보를 꺼내고, 형식이 맞지 않�
     null,
     '<html>502 Bad Gateway</html>',
   ]) {
-    assert.throws(() => readEventDetailResponse(response), /이벤트 정보를 불러오지 못했습니다/)
+    assert.throws(
+      () => readEventDetailResponse(response),
+      (err) => err.eventStatus === 'error' && /이벤트 정보를 불러오지 못했습니다/.test(err.message),
+    )
   }
+})
+
+test('classifySummaryError 는 HTTP 오류와 비즈니스 오류 코드를 전용 상태로 분류한다', () => {
+  assert.equal(classifySummaryError({ eventStatus: 'closed' }), 'closed')
+  assert.equal(classifySummaryError({ eventStatus: 'notFound' }), 'notFound')
+  assert.equal(classifySummaryError({ response: { status: 400, data: { error: 'INVALID_PARAMETER' } } }), 'notFound')
+  assert.equal(classifySummaryError({ response: { status: 404 } }), 'notFound')
+  assert.equal(classifySummaryError({ response: { status: 410 } }), 'closed')
+  assert.equal(classifySummaryError({ response: { status: 500 } }), 'error')
+  assert.equal(classifySummaryError(new Error('Network Error')), 'error')
 })

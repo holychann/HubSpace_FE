@@ -1,3 +1,5 @@
+import { EVENT_ERROR_CODES } from '../../userDetailPage/utils/eventDetailReuse.js'
+
 export const getUserFieldPlaceholder = (columnName) => {
   return `${columnName}을(를) 입력해주세요.`
 }
@@ -16,6 +18,14 @@ export const processUserResult = (userApiResponse, eventDetail) => {
 
   // 조회 실패
   if (!isSuccess) {
+    const errorCode = userApiResponse?.error?.errorCode
+    if (errorCode === EVENT_ERROR_CODES.CLOSED) {
+      return { userResultType: 'eventClosed' }
+    }
+    if (errorCode === EVENT_ERROR_CODES.NOT_FOUND) {
+      return { userResultType: 'eventNotFound' }
+    }
+
     if (isGoogleFormsEvent(eventDetail)) {
       return {
         userResultType: 'notFound',
