@@ -25,6 +25,9 @@ export const getEditState = ({
     : (editedTitle ?? event?.eventTitle ?? '').trim()
   const isTitleValid = effectiveTitle.length > 0
   const isTitleChanged = Boolean(event) && isTitleValid && effectiveTitle !== event.eventTitle
+  // 입력칸에서 확인한 이름. 다시 편집하면서 입력칸을 비워도 사라지지 않으므로 이탈은 계속 막는다.
+  const hasConfirmedTitleDraft =
+    Boolean(event) && editedTitle !== null && editedTitle !== event.eventTitle
   const isFileChanged = dataset !== null
 
   const validSearch = searchValue.filter((value) => value !== '선택')
@@ -33,11 +36,11 @@ export const getEditState = ({
     validSearch.length <= 3 &&
     new Set(validSearch).size === validSearch.length
 
-  const hasChanges = isTitleChanged || isFileChanged
+  const hasChanges = isTitleChanged || hasConfirmedTitleDraft || isFileChanged
   const canSubmit =
     Boolean(event) &&
-    hasChanges &&
     isTitleValid &&
+    (isTitleChanged || isFileChanged) &&
     (!isFileChanged || isSearchValid) &&
     !isReading &&
     !isSubmitting &&
@@ -64,6 +67,23 @@ export const getEditState = ({
   }
 }
 
+// '최신 정보 불러오기'로 받은 이벤트에 바꾸려던 이름이 이미 들어 있고 더 저장할 것이 없는지 판단한다.
+// 이름은 저장됐는데 응답만 받지 못한 경우다. event 는 새로 불러오기 전의 이벤트다.
+export const isTitleAlreadySaved = ({
+  event,
+  nextEvent,
+  editedTitle = null,
+  isEditingTitle = false,
+  titleInput = '',
+  dataset = null,
+}) => {
+  // 서버 이름이 그대로면 원래 이름을 다시 적은 것일 뿐 반영된 변경이 아니다.
+  if (dataset !== null || nextEvent.eventTitle === event.eventTitle) return false
+  // 입력 중인 이름이 우선이고, 입력칸이 비어 있으면 앞서 확인한 이름을 본다.
+  const typedTitle = isEditingTitle ? titleInput.trim() : ''
+  return (typedTitle || editedTitle) === nextEvent.eventTitle
+}
+
 export const getWorkOverlayCopy = ({ isTitleChanged, isFileChanged, eventTitle, targetTitle }) => {
   if (isFileChanged && isTitleChanged) {
     return { message: '변경 사항을 저장하고 있어요', detail: targetTitle }
@@ -79,6 +99,11 @@ export const getSuccessToastMessage = ({ isTitleChanged, isFileChanged }) => {
   if (isFileChanged) return '파일이 변경되었습니다!'
   return '페이지 이름이 수정되었습니다!'
 }
+
+export const getRefreshToastMessage = ({ isTitleSaved }) =>
+  isTitleSaved
+    ? '최신 정보를 불러왔습니다. 변경한 이름이 이미 반영되어 있어요.'
+    : '최신 정보를 불러왔습니다. 현재 설정을 확인한 뒤 다시 저장해 주세요.'
 
 // 409 와 응답 없는 실패는 저장 여부를 단정할 수 없으므로 최신 정보를 다시 불러오게 한다.
 export const toSubmitError = (err, { isFileChanged = false, fileAlreadyReplaced = false } = {}) => {

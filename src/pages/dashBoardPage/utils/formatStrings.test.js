@@ -13,6 +13,14 @@ test('읽을 수 없는 생성일은 빈 문자열로 둔다', () => {
   assert.equal(formatDate(undefined), '')
 })
 
+// 서버의 생성일은 시간대 없는 LocalDateTime 이고 소수 초가 붙을 수 있다. 적힌 날짜가 그대로 나와야 한다.
+test('시간대 없는 서버 시각은 적힌 날짜 그대로 읽는다', () => {
+  assert.equal(formatDate('2026-12-14T00:00:00'), '2026.12.14')
+  assert.equal(formatDate('2026-12-14T23:59:59'), '2026.12.14')
+  assert.equal(formatDate('2026-12-14T01:30:00.123'), '2026.12.14')
+  assert.equal(formatDate('2026-12-14T01:30:00.123456789'), '2026.12.14')
+})
+
 // 기준일 2026-12-14. 생성일은 서버처럼 시간대 없는 시각이다.
 const NOW = new Date(2026, 11, 14, 15)
 const fileEvent = {
@@ -36,13 +44,20 @@ const formEvent = {
 const texts = (event, now = NOW) => getEventMetaItems(event, now).map((item) => item.text)
 const findItem = (event, key, now = NOW) => getEventMetaItems(event, now).find((item) => item.key === key)
 
-test('카드 메타 줄은 생성일·인원·조회 수·만료 예정일 순서다', () => {
+test('카드 메타 줄은 인원·조회 수·만료 예정일 3개를 이 순서로 보여준다', () => {
   assert.deepEqual(getEventMetaItems(fileEvent, NOW), [
-    { key: 'created', text: '2026.12.14 생성', isSoon: false },
     { key: 'count', text: '명단 248명', isSoon: false },
     { key: 'view', text: '조회 94회', isSoon: false },
     { key: 'expires', text: '2027.01.13 만료', isSoon: false },
   ])
+  assert.deepEqual(texts(formEvent), ['응답 128건', '조회 86회', '2026.12.19 만료'])
+})
+
+test('생성일은 있어도 카드 메타 줄에 넣지 않는다', () => {
+  for (const event of [fileEvent, formEvent]) {
+    assert.equal(findItem(event, 'created'), undefined)
+    assert.ok(texts(event).every((text) => !text.includes('생성')))
+  }
 })
 
 test('FILE 은 명단 N명, FORM 은 응답 N건으로 보여준다', () => {
@@ -59,7 +74,7 @@ test('인원이 0이어도 그대로 보여주고 천 단위로 끊는다', () =
 
 test('인원이 숫자가 아니면 그 항목만 뺀다', () => {
   for (const count of [undefined, null, '248', NaN, Infinity, {}]) {
-    assert.deepEqual(texts({ ...fileEvent, count }), ['2026.12.14 생성', '조회 94회', '2027.01.13 만료'], String(count))
+    assert.deepEqual(texts({ ...fileEvent, count }), ['조회 94회', '2027.01.13 만료'], String(count))
   }
   const withoutCount = { ...formEvent }
   delete withoutCount.count
@@ -109,19 +124,12 @@ test('진행 중이 아니거나 예정일을 읽을 수 없으면 만료 예정
     assert.equal(findItem({ ...fileEvent, isActive }, 'expires'), undefined, String(isActive))
   }
   for (const activeUntil of [null, undefined, '', 'invalid', '2026-02-31']) {
-    assert.deepEqual(texts({ ...fileEvent, activeUntil }), ['2026.12.14 생성', '명단 248명', '조회 94회'], String(activeUntil))
+    assert.deepEqual(texts({ ...fileEvent, activeUntil }), ['명단 248명', '조회 94회'], String(activeUntil))
   }
 })
 
-test('생성일을 읽을 수 없으면 생성일만 뺀다', () => {
-  for (const createdAt of [null, undefined, '', 'invalid']) {
-    assert.deepEqual(texts({ ...fileEvent, createdAt }), ['명단 248명', '조회 94회', '2027.01.13 만료'], String(createdAt))
-  }
-})
-
-test('인원·예정일이 없는 예전 응답도 생성일과 조회 수는 보여준다', () => {
+test('인원·예정일이 없는 예전 응답도 조회 수는 보여준다', () => {
   assert.deepEqual(texts({ id: '3', eventType: 'FORM', isActive: true, createdAt: '2026-07-14T09:00:00', viewCount: 128 }), [
-    '2026.07.14 생성',
     '조회 128회',
   ])
 })

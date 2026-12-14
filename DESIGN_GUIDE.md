@@ -6,13 +6,13 @@
 
 | 계열 | 화면 | 특징 |
 |---|---|---|
-| 관리자 화면 | 대시보드, 종료된 이벤트, 이벤트 생성(CSV·폼), 이벤트 편집 | `AdminLayout` 안에서 회색 배경(`--color-background`) 위에 흰 카드 섹션을 쌓는다. 종료된 이벤트(`/dashboard/closed`)만 진행 중 목록과 헷갈리지 않게 카드 대신 한 장의 표를 쓰고 첫 열에 종료일을 둔다(`src/pages/closedEventsPage`, 767px 이하는 머리글 없이 종료일·제목·조회 수만 보이는 행 목록과 연도 묶음 머리). 대시보드·종료된 이벤트·이벤트 생성 화면(`/newcsv`·`/newform`)·파일 이벤트 수정 화면(`/editcsv/:id`)만 홈과 같은 다크 테마를 쓰고 폼 이벤트 수정 화면은 라이트다(`AdminLayout` 이 경로를 보고 정함, 다크 색 상수는 `palette.css` 의 `--home-dark-*`, 공통 헤더 다크는 `Header.css`) |
-| 공개 화면 | 조회(`/search`), 결과(`/result`), 약관 | `GradientLayout`의 그라데이션 SVG 배경 위에 가운데 정렬된 좁은 카드(최대 411px). 조회·결과는 홈과 같은 다크 테마를 쓴다(`GradientLayout` 이 정함, 다크 배경은 `auth-gradient-background-dark.svg`). 767px 이하 조회 화면은 제목~조회 버튼을 로고와 푸터 사이 가운데에 두고, 입력칸과 조회 버튼은 최대 300px로 폭을 맞춘다(`LookupLayout.css` 의 `--lookup-form-max-width`). 조회 화면 제목은 22px semibold(1024px 이상 24px)이고, 그 아래 8px(768px 이상 10px) 떨어진 곳에 한 줄 안내 문구를 14px regular 보조 색(다크 `--home-dark-text-secondary`)으로 둔다(768px 이상 15px, 1024px 이상 16px). 문구는 조회 페이지 유형에 따라 다르다(`UserFieldConfig.js` 의 `getLookupDescription`). 입력칸은 높이 48px·모서리 10px에 옅은 면(라이트 `rgb(255 255 255 / 0.6)`, 다크 `rgb(28 38 56 / 0.72)`)을 깔고, 조회 버튼은 모서리 10px·semibold다(`UserDetailPage.css`) |
+| 관리자 화면 | 대시보드, 종료된 이벤트, 이벤트 생성(CSV·폼), 조회 페이지 상세정보(FILE·FORM) | `AdminLayout` 안에서 회색 배경(`--color-background`) 위에 흰 카드 섹션을 쌓는다. 종료된 이벤트(`/dashboard/closed`)만 진행 중 목록과 헷갈리지 않게 카드 대신 한 장의 표를 쓰고 첫 열에 종료일을 둔다(`src/pages/closedEventsPage`, 767px 이하는 머리글 없이 종료일·제목·조회 수만 보이는 행 목록과 연도 묶음 머리). 모든 관리자 화면(대시보드·종료된 이벤트·이벤트 생성 `/newcsv`·`/newform`·상세정보 `/editcsv/:id`·`/editform/:id`)이 홈과 같은 다크 테마를 쓴다(`AdminLayout` 이 `homeTheme.js` 의 경로 목록을 보고 정함. 첫 화면 바탕색은 `index.html` 의 인라인 스크립트가 같은 목록으로 먼저 칠하므로 경로를 더할 때 둘 다 고친다, 다크 색 상수는 `palette.css` 의 `--home-dark-*`, 공통 헤더 다크는 `Header.css`) |
+| 공개 화면 | 조회(`/search`), 결과(`/result`), 약관 | `GradientLayout`의 그라데이션 SVG 배경 위에 가운데 정렬된 좁은 카드(최대 411px). 조회·결과는 홈과 같은 다크 테마를 쓴다(`GradientLayout` 이 정함, 다크 배경은 `auth-gradient-background-dark.svg`). 767px 이하 조회 화면은 제목~조회 버튼을 로고와 푸터 사이 가운데에 두고, 입력칸과 조회 버튼은 최대 300px로 폭을 맞춘다(`LookupLayout.css` 의 `--lookup-form-max-width`). 조회 화면 제목은 22px semibold(1024px 이상 24px)이고, 그 아래 8px(768px 이상 10px) 떨어진 곳에 한 줄 안내 문구를 14px regular 보조 색(다크 `--home-dark-text-secondary`)으로 둔다(768px 이상 15px, 1024px 이상 16px). 문구는 조회 페이지 유형에 따라 다르다(`UserFieldConfig.js` 의 `getLookupDescription`). 입력칸은 높이 48px·모서리 10px에 옅은 면(라이트 `rgb(255 255 255 / 0.6)`, 다크 `rgb(28 38 56 / 0.72)`)을 깔고, 조회 버튼은 모서리 10px·semibold다(`UserDetailPage.css`). 결과 화면은 조회 화면의 제목 자리를 재서 그보다 20px(768px 이상 28px) 위에서 시작하고(`LookupLayout.css` 의 `--lookup-result-lift`), 화면이 낮으면 로고 헤더 바로 아래에서 멈춘다. 조회 성공과 '방금 신청하셨나요?' 카드가 있는 FORM 미조회는 이 위 기준과 본문~버튼 간격을 함께 쓰고, 카드가 없는 FILE 미조회만 본문 위아래에 여백(767px 이하 64px, 768px 이상 128px)을 더 둔다(`centerContent`) |
 | 홈 | 홈(`/`, 로그인 버튼 포함) | 흰 바탕의 소개 화면. 공통 헤더(`src/components/header`)와 자체 푸터를 쓰고, 공통 푸터는 붙이지 않는다. 첫 화면은 궤도 그림(`HomeOrbit`), 버튼은 알약 모양(`src/pages/homePage`). 홈만 다크 테마가 있다: 기본은 기기 설정을 따르고, 푸터의 자동·라이트·다크 스위치로 고르면 저장한다(`useHomeTheme`, 색은 `HomePage.css` 끝의 다크 블록) |
 | 문의하기 | 문의하기(`/contact`) | 공통 헤더(`src/components/header`)와 흰 바탕에 FAQ·이메일 문의 영역. 아래에는 공통 푸터를 붙인다(`src/pages/contactPage`). 홈과 같은 다크 테마를 쓴다(색은 `ContactPage.css` 끝의 다크 블록, 떠 있는 공통 푸터는 `Footer.css`) |
 | 이용 방법 | 이용 방법(`/guide`) | 공통 헤더와 흰 바탕에 Google Forms·파일 업로드 탭, 단계별 설명과 화면 예시. 화면 예시는 실제 화면을 단순하게 옮긴 그림이다. 아래에는 공통 푸터를 붙인다(`src/pages/guidePage`). 홈과 같은 다크 테마를 쓴다(색은 `GuidePage.css` 끝의 다크 블록) |
 
-관리자 화면을 새로 만들 때는 `src/pages/csvCreatePage`와 `src/pages/csvDetailPage`(파일 이벤트 수정)를 기준 화면으로 삼는다. 두 화면은 데이터 파일 업로드·컬럼 선택·미리보기를 공통 컴포넌트 `CsvFileUpload`, `CsvColumnSelect`, `CsvPreview`(`src/components`)로 함께 쓴다. 파일 검증(`src/utils/csvDatasetParser.js`), 화면 전체 끌어다 놓기(5.2절), 미저장 이탈 방지(5.7절)도 같은 코드를 쓴다.
+관리자 화면을 새로 만들 때는 `src/pages/csvCreatePage`와 `src/pages/csvDetailPage`(FILE 상세정보)를 기준 화면으로 삼는다. 두 화면은 데이터 파일 업로드·컬럼 선택·미리보기를 공통 컴포넌트 `CsvFileUpload`, `CsvColumnSelect`, `CsvPreview`(`src/components`)로 함께 쓴다. 파일 검증(`src/utils/csvDatasetParser.js`), 화면 전체 끌어다 놓기(5.2절), 미저장 이탈 방지(5.7절)도 같은 코드를 쓴다. FORM 상세정보(`src/pages/formDetailPage`)는 FILE 상세정보의 `csvDetail-*` 클래스와 이름 편집 행(`EventTitleRow`)을 그대로 쓰고 '연결된 폼' 행만 따로 둔다(5.9절).
 
 ## 2. 색상
 
@@ -58,8 +58,8 @@
 | 역할 | 크기 / 굵기 | 예 |
 |---|---|---|
 | 대시보드 제목 | 28px / semibold, `letter-spacing: -0.025em` | `.dashBoard-header__title` |
-| 모달 제목 | 22px / semibold | `.editTitleModal-header__title` |
-| 생성·파일 변경 화면 제목 | 24px / semibold, `letter-spacing: -0.02em` (모바일 22px) | `.csvCreate-title` |
+| 모달 제목 | 22px / semibold | `.googlePermissionModal-title` |
+| 생성·상세정보 화면 제목 | 24px / semibold, `letter-spacing: -0.02em` (모바일 22px) | `.csvCreate-title` |
 | 섹션 제목, 카드 제목 | 18px / medium (모바일 16px) | `.csvFileUpload__title--title`, `.eventItem-title__title` |
 | 본문, 버튼 | 14~15px / regular·medium | `.eventItem-info__info`, `.eventButton-button` |
 | 표, 미리보기 설명 | 13px | `.csvPreview__table td` |
@@ -133,9 +133,9 @@
 | 종류 | 모양 | 쓰는 곳 |
 |---|---|---|
 | 페이지 주요 행동 | `EventButton`: 흰 배경, `--color-main` 글자·테두리, 모서리 14px. `disabled` 지원 | 생성·편집 화면 하단 오른쪽 |
-| 페이지 보조 행동 | `EventButton`과 같은 크기, `--color-border` 테두리, `--color-text-additional` 글자 | 편집 화면의 "취소" (`.csvDetail-secondaryButton`) |
-| 모달 확인 | `--color-text` 배경 흰 글자, 모서리 10px, 최소 폭 84px | 이름 수정 모달 |
-| 모달 취소 | `--color-border` 테두리, `--color-text-additional` 글자 | 이름 수정 모달 |
+| 페이지 보조 행동 | `EventButton`과 같은 크기, `--color-border` 테두리, `--color-text-additional` 글자 | 상세정보 화면의 "취소" (`.csvDetail-secondaryButton`) |
+| 모달 확인 | `--color-text` 배경 흰 글자, 모서리 10px, 최소 높이 44px | `ConfirmModal`의 확인 |
+| 모달 취소 | 테두리 없이 `--color-background` 배경, `--color-text-additional` 글자 | `ConfirmModal`의 취소 |
 | 위험 행동 | `--color-exit` 글자 | 대시보드 더보기 메뉴의 "페이지 삭제" |
 
 비활성 버튼은 `opacity: 0.45~0.6`과 `cursor: default` 또는 `not-allowed`로 표시한다. 이벤트 생성처럼 버튼에서 진행을 보여 주는 곳은 진행 중에 문구를 "생성 중..."처럼 바꾸고, 이벤트 생성은 여기에 더해 화면 전체를 덮는 `CreateLoadingOverlay`를 띄운다(5.6절). 이벤트 삭제·종료, 이름 수정, 파일 변경은 버튼 대신 5.6의 화면 전체 작업 오버레이가 진행을 보여 준다.
@@ -145,7 +145,7 @@
 - `LoadingSpinner`(`src/components/loadingSpinner`): 점 4개가 가운데로 모였다 퍼지며(1.6초) 돈다(한 바퀴 2.4초). 로고 궤도 모티프(신청자 점이 가운데 조회창으로 모인다)에서 왔다. 색은 `color` 속성, 기본은 대표 남색 `--color-text`. 동작 줄이기 설정에서는 회전·이동 없이 점 진하기만 차례로 바뀐다. 로그인 확인·로그인 처리·조회 결과·이벤트 정보 로딩 화면이 size 48로 쓴다.
 - 화면 전체 작업(`WorkOverlay`, `src/components/workOverlay`): 고정 오버레이 `rgba(240, 244, 255, 0.68)` + `backdrop-filter: blur(4px)` + `LoadingSpinner`(size 48) + 15px medium 문구, 그 아래 13px `#667196` 한 줄 보조 문구(이벤트 이름, 넘치면 말줄임). 다크 화면에서는 `rgba(16, 21, 34, 0.72)` 와 `--home-dark-*` 글자색. 이벤트 삭제·종료, 이벤트 이름 수정, 파일 변경이 `runWork({ message, detail }, task)` 로 쓴다. 시작하는 즉시 클릭·키보드·스크롤을 모두 막고(`#root` 에 `inert`, 스크롤바는 숨기지 않음) 0.2초 동안 서서히 보인다. 마우스 커서는 대기 모양(`progress`·`wait`)으로 바꾸지 않고 평소 화살표(`default`)로 둔다. 금방 끝나도 최소 0.6초는 유지해 깜빡이지 않게 한다. 15초가 지나면 "응답이 평소보다 늦어지고 있어요. 조금만 기다려 주세요."를 덧붙인다. 성공 토스트·화면 이동은 오버레이가 걷힌 뒤에 한다.
 - `CreateLoadingOverlay`(`src/components/createLoading`): 이벤트 생성 요청 중에만 쓰는 화면 전체 막으로, `WorkOverlay`와 따로 둔다. 배경은 `WorkOverlay`와 같은 `rgba(240, 244, 255, 0.68)`(다크 `rgb(16 21 34 / 0.72)`) + `backdrop-filter: blur(4px)`이고, 헤더(100)·공통 푸터(200) 위·모달(1000) 아래인 z-index 300이다. 신청자 점이 모여 조회 페이지가 만들어지는 Jitter Lottie 애니메이션(320px, 767px 이하 260px)을 재생한다. 시작(0~1초) 뒤 응답이 올 때까지 반복(1~2.2초)하고, 응답이 오면 재생 중인 구간을 마저 끝낸 뒤 완성(2.2~3.2초) 장면을 보여주고 `onFinish`를 부른다. 그래서 응답이 빨라도 2초 남짓은 보인다. 문구("조회 페이지가 만들어지고 있어요" → "만들어졌어요!")는 애니메이션 안에 도형으로 들어 있어, 같은 뜻의 문구를 화면 낭독기용으로 따로 둔다(`role='status'`). 파일은 테마별로 `src/assets/animations/event-create-loading.json`(라이트)과 `event-create-loading-dark.json`(다크)이고, 원본은 Jitter "이벤트 생성 로딩 (초안)" 파일의 '(내보내기·투명)' 아트보드다. 동작 줄이기 설정에서는 빈 틀 장면에 멈춰 있다가 완성되면 마지막 장면을 0.6초 보여준다. 애니메이션을 불러오지 못하거나 lottie 오류가 나면 `LoadingSpinner`(size 48)와 15px medium 문구로 대신한다. 파일이 오지 않거나 재생이 멈춰도 갇히지 않도록, 응답 뒤 4초 안에 끝나지 않으면 막을 닫고 넘어간다. 재생 순서는 `createLoadingPlayer.js`가 맡고 테스트로 확인한다.
-- 데이터 조회 대기: 내용이 들어올 자리에 `Skeleton`(`src/components/skeleton`)을 실제 요소와 같은 크기로 둔다. 감싸는 요소에 `role='status'`와 `aria-label`로 불러오는 중임을 알린다. 대시보드 카드 목록(`EventItemSkeleton`), 파일 변경 화면의 '현재 설정' 카드(`CurrentSettingsSkeleton`), 헤더 닉네임, 홈 시작 버튼이 이 방식이다. 버튼처럼 화면 폭마다 크기가 달라지는 요소는 크기 클래스를 그대로 두고 `skeleton-fill` 클래스로 칠한다.
+- 데이터 조회 대기: 내용이 들어올 자리에 `Skeleton`(`src/components/skeleton`)을 실제 요소와 같은 크기로 둔다. 감싸는 요소에 `role='status'`와 `aria-label`로 불러오는 중임을 알린다. 대시보드 카드 목록(`EventItemSkeleton`), 상세정보 화면의 '현재 설정' 카드(`CurrentSettingsSkeleton`, `eventType` 으로 FILE·FORM 행 구성을 고른다), 헤더 닉네임, 홈 시작 버튼이 이 방식이다. 버튼처럼 화면 폭마다 크기가 달라지는 요소는 크기 클래스를 그대로 두고 `skeleton-fill` 클래스로 칠한다.
 - 확인 모달에서 시작한 작업(이벤트 삭제·종료, 파일 변경): 확인하면 모달을 닫고 화면 전체 작업 오버레이가 진행을 보여준다. 모달의 `isProcessing` 은 생성 확인처럼 모달 안에서 진행을 보여야 하는 곳만 쓴다.
 - 결과 알림: `sonner` 토스트, 상단 가운데, 기본 2초, `richColors` (`src/App.jsx`).
 - 문구 톤: 성공은 "~되었습니다!", 실패는 "~에 실패했습니다.", 요청은 "~해주세요." 화면 용어는 맥락을 여는 자리(화면 제목·빈 상태·조회자 안내)에 "조회 페이지", 반복 UI(버튼·입력 라벨·메뉴·모달·토스트·작업 오버레이)에 "페이지"를 쓴다(코드·URL·API 식별자는 `event` 유지).
@@ -156,24 +156,48 @@
 
 되돌리기 어려운 작업이나 미저장 이탈 확인은 공통 확인 모달 `ConfirmModal`(`src/components/confirmModal`)을 쓴다. 폭 최대 380px, 여백 `24px 24px 20px`, 모서리 16px, 1px 옅은 테두리를 두며, 기본 확인 모달에는 상단 닫기(`×`) 버튼을 두지 않는다(QR·내용 확인 모달처럼 필요한 곳만 `showCloseButton` 전달). 하단 버튼은 2열 균등 분할(최소 높이 44px)이고 취소 버튼에 처음 포커스를 두고 Tab 이동을 모달 안에 가둔다. `variant='danger'`(미저장 이탈·이벤트 삭제)는 부드러운 레드 틴트(`rgba(224, 54, 54, 0.07)` 배경 + 테두리 + `--color-exit`, 다크는 `rgb(255 143 143 / 0.1)` + `--home-dark-danger`)로 통일한다. API 호출과 오류 처리는 호출 화면이 맡는다. `children`(제목과 버튼 사이 본문), `cancelText`, `showCloseButton`, `className`(크기·배치 덮어쓰기)을 받는다.
 
-미저장 이탈 방지는 생성(FILE·FORM)·파일 이벤트 수정 화면이 `useLeaveGuard`(`src/utils`)로 함께 쓴다. 지킬 내용이 있으면 앱 안의 이동은 멈추고 위 `ConfirmModal`(`variant='danger'`, 확인 '나가기')을 띄우며, 새로고침·탭 닫기는 브라우저 확인창이 막는다. 문구는 생성 화면이 "작성을 그만두고 나갈까요?" / '계속 작성', 수정 화면이 "저장하지 않고 나갈까요?" / '계속 수정'이다. 지킬 내용은 생성 화면에서는 이름을 적었거나 파일 첨부·받을 정보 입력이 있을 때, 수정 화면에서는 저장하지 않은 변경이 있을 때다. 생성 요청을 보낸 뒤에는 막지 않고, 저장·생성에 성공해 대시보드로 옮기거나 Google 권한 화면으로 보낼 때는 이동 직전에 `allowLeaveRef.current = true`로 푼다. Google 권한 화면에서 돌아와 주소의 쿼리만 지우는 이동은 막지 않는다(`formCreateLeave.js`).
+미저장 이탈 방지는 생성(FILE·FORM)·상세정보(FILE·FORM) 화면이 `useLeaveGuard`(`src/utils`)로 함께 쓴다. 지킬 내용이 있으면 앱 안의 이동은 멈추고 위 `ConfirmModal`(`variant='danger'`, 확인 '나가기')을 띄우며, 새로고침·탭 닫기는 브라우저 확인창이 막는다. 문구는 생성 화면이 "작성을 그만두고 나갈까요?" / '계속 작성', 상세정보 화면이 "저장하지 않고 나갈까요?" / '계속 수정'이다. 지킬 내용은 생성 화면에서는 이름을 적었거나 파일 첨부·받을 정보 입력이 있을 때, 상세정보 화면에서는 저장하지 않은 변경이 있을 때다. 생성 요청을 보낸 뒤에는 막지 않고, 저장·생성에 성공해 대시보드로 옮기거나 Google 권한 화면으로 보낼 때는 이동 직전에 `allowLeaveRef.current = true`로 푼다. Google 권한 화면에서 돌아와 주소의 쿼리만 지우는 이동은 막지 않는다(`formCreateLeave.js`).
 
 이벤트 생성(FORM·FILE)은 하단 '페이지 생성' 버튼이 입력값을 검사한 뒤 확인 모달 없이 바로 요청을 보내고, 진행 중에는 버튼 문구가 "생성 중..."으로 바뀌고 `CreateLoadingOverlay`가 화면을 덮는다(작성 화면은 `inert`). 성공하면 완성 장면이 끝난 뒤 대시보드로 이동하고, 성공 토스트는 띄우지 않는다. FORM은 대시보드에서 방금 만든 카드를 폼 색 2px 테두리와 바깥 빛, 폼 링크 아래 안내 말풍선으로 강조한다(`EventItem`). 테두리는 0.3초 페이드로, 말풍선은 살짝 내려오며 0.32초에 나타나고, '확인'을 누르면 말풍선이 0.16초, 테두리가 0.24초에 걸쳐 사라진 뒤 강조 상태를 지운다. 동작 줄이기 설정에서는 빛의 맥박과 말풍선의 움직임 없이 투명도만 바뀐다. 실패하면 막이 바로 닫히고 입력값을 유지해 다시 시도할 수 있다. 서비스 초기에는 생성 단계를 줄이려고 최종 확인 모달 `EventCreateConfirmModal`(`src/components/eventCreateConfirmModal`)을 쓰지 않고 코드만 남겨 두었다. 이 모달은 최대 560px, 여백 32px(모바일 20px), 모서리 16px이고 생성 정보 요약(`--color-box-default`)과 주의사항 박스를 담으며, 내용이 길면 본문만 스크롤하고 제목과 버튼은 계속 보인다. 작성 화면의 모션 그래픽 아래 안내('확인해주세요', 항목마다 앞에 대시. 첫 화면에서 입력칸이 가려지지 않게 항목 제목만 보이고, 오른쪽 '자세히 보기'로 설명을 한꺼번에 펼친다)와 모달의 '필수 확인'은 같은 `CreateNotice`(`src/components/createNotice`, `--color-box-conditional` 배경, 모서리 16px, 여백 24px·모바일 16px)를 쓴다.
 
-### 5.8 대시보드 카드 메타 줄과 자동 종료 예정일
+### 5.8 대시보드 카드와 자동 종료 예정일
 
-진행 중 카드(`EventItem`)는 제목·파일명 아래 한 줄에 생성일 · 등록/응답 인원 · 조회 수 · 만료 예정일을 이 순서로 보여준다(Figma '19 · 대시보드 인원·만료 예정일 노출'). 아이콘·구분점·배지 없이 같은 크기의 글자(14px/22px regular, `--color-text-additional`, 다크 `--home-dark-text-secondary`)를 간격으로만 나눈다: `display: flex; flex-wrap: wrap; gap: 4px 13px`, 항목마다 `white-space: nowrap`. 폭이 좁으면 항목 단위로 줄이 바뀐다(390px에서 2+2).
+진행 중 카드(`EventItem`, Figma '20 · 대시보드 카드 간소화 · 상세 페이지 통일')는 유형 배지(FILE·FORM)를 제목 앞에 한 줄로 둔다: 간격 10px(모바일 8px), 세로 가운데 정렬. 대시보드에는 진행 중인 페이지만 나오므로 활성·비활성 배지는 두지 않는다. 767px 이하에서 긴 제목은 한 줄로 말줄임하고 배지는 줄이지 않는다.
+
+제목·파일명 아래 한 줄에는 등록/응답 인원 · 조회 수 · 만료 예정일을 이 순서로 보여준다. 생성일은 상세정보 화면에서만 보여준다(5.9절). 아이콘·구분점·배지 없이 같은 크기의 글자(14px/22px regular, `--color-text-additional`, 다크 `--home-dark-text-secondary`)를 간격으로만 나눈다: `display: flex; flex-wrap: wrap; gap: 4px 13px`(모바일 `4px 10px`), 항목마다 `white-space: nowrap`. 390px에서는 한 줄에 들어가고, 더 좁으면 항목 단위로 줄이 바뀐다.
 
 | 항목 | 표기 | 보이는 조건 |
 |---|---|---|
-| 생성일 | `2026.12.14 생성` | `createdAt`을 읽을 수 있을 때 |
 | 인원 | FILE `명단 248명`, FORM `응답 128건`. 천 단위 쉼표, 0도 그대로 | `count`가 유한한 숫자일 때 |
 | 조회 수 | `조회 94회` | 항상. 숫자가 아니면 0회 |
 | 만료 예정일 | `2027.01.13 만료` | 진행 중(`isActive === true`)이고 `activeUntil`을 읽을 수 있을 때 |
 
 만료 예정일은 날짜만 보여주고 D-day는 붙이지 않는다. 오늘부터 예정일까지 남은 날이 7일 이하이면 배지·테두리 없이 굵기(medium)와 강조색(`#2d3b86`, 다크 `--home-dark-icon`)으로만 강조한다. 당일도 강조하고, 종료 처리가 1시간마다 돌아 예정 시각을 막 넘긴 페이지가 잠시 진행 중으로 남을 때도 날짜를 그대로 두고 강조한다. 남은 날은 시각을 빼고 기기 날짜로 세며, 서버가 보내는 시간대 없는 시각은 날짜 부분만 읽는다(`src/utils/eventExpiration.js`). 항목의 문구와 표시 조건은 `getEventMetaItems`(`dashBoardPage/utils/formatStrings.js`)가 정한다.
 
-파일 이벤트 수정 화면의 '현재 설정' 카드는 `현재 명단` 아래 `자동 종료 예정` 행에 같은 날짜(`2027.01.13`)를 보여주고, 7일 이내이면 같은 강조색을 쓴다. 예정일이 없는 예전 페이지는 대시보드 항목과 이 행을 모두 숨긴다. 생성 화면의 '확인해주세요'(`CreateNotice`)는 FILE·FORM 모두 마지막 항목으로 30일 뒤 자동 종료를 안내한다.
+링크 상자는 데스크톱에서 라벨 아래 주소를 두 줄로, 767px 이하에서는 주소 없이 라벨과 ↗ 아이콘만 한 줄로 보여준다(1줄 액션 바: 최소 높이 44px, 여백 `12px 16px`, 상자 사이 8px, 카드 여백 20px·간격 14px). 모바일에서도 라벨 링크와 QR·복사 버튼의 누르는 높이는 44px이다. 여는 링크는 하나만 두고 안의 내용만 CSS로 바꿔, 키보드 포커스와 화면 낭독기에 같은 링크가 두 번 나오지 않게 한다.
+
+더보기 메뉴는 FILE·FORM 모두 `상세정보/수정` · `페이지 종료` · `페이지 삭제` 세 항목이다. 이름은 모달이 아니라 상세정보 화면에서 고친다.
+
+예정일이 없는 예전 페이지는 대시보드 항목과 상세정보 화면의 `자동 종료 예정` 행을 모두 숨긴다. 생성 화면의 '확인해주세요'(`CreateNotice`)는 FILE·FORM 모두 마지막 항목으로 30일 뒤 자동 종료를 안내한다.
+
+### 5.9 조회 페이지 상세정보 화면
+
+`/editcsv/:id`(FILE)와 `/editform/:id`(FORM)는 제목(`조회 페이지 상세정보 - FILE`·`- FORM`), '현재 설정' 카드, 하단 취소·저장 버튼의 모양이 같다. 카드의 행은 아래 순서다.
+
+| FILE | FORM | 표기 |
+|---|---|---|
+| 페이지 이름 | 페이지 이름 | 연필 버튼을 누르면 그 자리에서 고친다(`EventTitleRow`). Enter는 확인, Escape는 취소 |
+| 현재 파일 | | 파일명. 모르면 안내 문구 |
+| 페이지 ID | 페이지 ID | 복사 버튼은 모바일에서 숨긴다 |
+| 생성일 | 생성일 | `2026.12.14`. 읽을 수 없으면 행을 숨긴다 |
+| 현재 명단 | 현재 응답 | FILE `248개 행`, FORM `128건`. FORM은 숫자를 받지 못하면 행을 숨긴다 |
+| 조회 수 | 조회 수 | `94회` |
+| 자동 종료 예정 | 자동 종료 예정 | `2027.01.13`. 7일 이내이면 5.8절과 같은 강조색 |
+| 조회에 사용할 정보 | 조회에 사용할 정보 | 칩 |
+| 조회 결과에 표시할 정보 | | 칩 |
+| | 연결된 폼 | 새 탭으로 여는 폼 주소(한 줄 말줄임, 폼 색) + ↗ 아이콘 + 복사 버튼. 767px 이하는 주소 대신 `Google Form 열기` |
+
+값의 문구와 숨김 조건은 `getSettingTexts`(`csvDetailPage/utils/adminEventDetail.js`)가 정한다. FILE은 카드 아래에서 파일을 새로 첨부해 명단을 교체할 수 있고, FORM은 이름만 고칠 수 있다. 저장할 변경이 없으면 저장 버튼이 비활성이고, 저장에 실패하면 버튼 위 배너에 이유를 보여주고 입력값은 유지한다. 종료된 페이지나 유형이 다른 주소로 들어오면 카드 대신 이유와 '대시보드로 돌아가기'를 보여준다.
 
 ## 6. 접근성과 상호작용
 

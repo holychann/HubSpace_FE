@@ -14,16 +14,14 @@ export function formatDate(createdAt) {
   return `${year}.${month}.${day}`
 }
 
-const toCountText = (value) => value.toLocaleString('ko-KR')
-const isCount = (value) => typeof value === 'number' && Number.isFinite(value)
+export const toCountText = (value) => value.toLocaleString('ko-KR')
+export const isCount = (value) => typeof value === 'number' && Number.isFinite(value)
 
-// 진행 중 카드의 메타 줄. 생성일 · 등록/응답 인원 · 조회 수 · 자동 종료 예정일 순서이고, 값이 없거나 읽을 수 없는 항목은 뺀다.
+// 진행 중 카드의 메타 줄. 등록/응답 인원 · 조회 수 · 자동 종료 예정일 순서이고, 값이 없거나 읽을 수 없는 항목은 뺀다.
+// 생성일은 카드에 두지 않고 상세정보 화면(/editcsv, /editform)에서 보여준다.
 // isSoon 은 종료가 7일 이내로 다가온 예정일에만 true 다.
 export function getEventMetaItems(event, now = new Date()) {
   const items = []
-
-  const createdDate = formatDate(event.createdAt)
-  if (createdDate) items.push({ key: 'created', text: `${createdDate} 생성`, isSoon: false })
 
   // 예전 캐시나 예외 응답에는 인원이 없을 수 있다. 0 은 정상 값이라 그대로 보여준다.
   if (isCount(event.count)) {

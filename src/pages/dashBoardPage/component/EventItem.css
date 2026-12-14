@@ -1,4 +1,7 @@
 .eventItem {
+  /* 링크 상자 높이. 불러오는 중 카드(EventItemSkeleton)가 실제 상자와 같은 높이로 자리를 잡을 때 쓴다. */
+  --event-link-height: 69px;
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -24,16 +27,15 @@
   min-width: 0;
 }
 
+/* 유형 배지(파일·폼)를 제목 앞에 한 줄로 둔다. 활성 페이지만 보이는 목록이라 상태 배지는 두지 않는다. */
 .eventItem-title {
   display: flex;
-  gap: 16px;
+  gap: 10px;
   align-items: center;
 }
 
-.eventItem-title__badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.eventItem-title__format {
+  flex-shrink: 0;
 }
 
 .eventItem-title__title {
@@ -51,7 +53,7 @@
   color: #4b5682;
 }
 
-/* 메타 줄 (Figma '19 · 대시보드 인원·만료 예정일 노출'): 생성일 · 인원 · 조회 수 · 만료 예정일.
+/* 메타 줄 (Figma '20 · 대시보드 카드 간소화 · 상세 페이지 통일'): 인원 · 조회 수 · 만료 예정일.
    아이콘·구분점 없이 같은 크기의 글자를 간격으로만 나누고, 폭이 좁으면 항목 단위로 줄을 바꾼다.
    불러오는 중 카드(EventItemSkeleton)도 이 줄을 쓰므로 한 줄 높이를 글자 줄 높이와 같게 잡아 둔다. */
 .eventItem-info {
@@ -121,6 +123,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 라벨 한 줄(주소 대신)은 모바일 링크 바에서만 보인다. */
+.eventItem-link__label {
+  display: none;
 }
 
 .eventItem-link__anchor {
@@ -212,7 +219,7 @@
   position: absolute;
   top: calc(100% + 2px);
   right: -8px;
-  min-width: 110px;
+  min-width: 124px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background-color: var(--color-white);
@@ -228,6 +235,7 @@
   padding: 8px 10px;
   border-radius: 6px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .eventItem-actionMenu__edit {
@@ -438,6 +446,13 @@
 }
 
 @media (max-width: 767px) {
+  .eventItem {
+    --event-link-height: 44px;
+
+    gap: 14px;
+    padding: 20px;
+  }
+
   .eventItem-header {
     gap: 12px;
   }
@@ -448,20 +463,21 @@
   }
 
   .eventItem-title {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: 12px;
+    gap: 8px;
+    min-width: 0;
   }
 
-  .eventItem-title__badges {
-    transform: translateX(-2px);
-  }
-
+  /* 긴 제목은 배지를 밀어내지 않고 말줄임한다. 줄 높이는 배지 높이와 같게 두어 영문의 아래 획이 잘리지 않게 한다. */
   .eventItem-title__title {
-    max-width: 100%;
+    min-width: 0;
+    line-height: 21px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .eventItem-info {
+    gap: 4px 10px;
   }
 
   .eventItem-actions {
@@ -474,6 +490,49 @@
     margin: -10px -14px -10px 0;
   }
 
+  /* 링크 상자를 1줄 액션 바로 줄인다. 잘려서 읽을 수 없는 주소 대신 라벨이 링크가 되고,
+     링크와 버튼의 누르는 영역은 상자 높이(44px)를 꽉 채운다. */
+  .eventItem-links {
+    gap: 8px;
+  }
+
+  .eventItem-search,
+  .eventItem-apply {
+    min-height: var(--event-link-height);
+    padding: 12px 16px;
+  }
+
+  .eventItem-link__title,
+  .eventItem-link__url {
+    display: none;
+  }
+
+  .eventItem-link__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .eventItem-link__link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    margin-block: -12px;
+  }
+
+  .eventItem-link__anchor {
+    margin-left: -8px;
+    padding: 0 8px;
+    border-radius: 10px;
+    text-decoration: none;
+  }
+
+  .eventItem-link__anchor:focus-visible {
+    outline-offset: -4px;
+    border-radius: 10px;
+  }
+
   .eventItem-link__actions {
     margin-right: -10px;
   }
@@ -481,7 +540,7 @@
   .eventItem-link__action {
     width: 38px;
     height: 44px;
-    margin-block: -6px;
+    margin-block: -12px;
   }
 
   .eventItem-createdTip {
@@ -530,24 +589,8 @@
 }
 
 /* 배지: 첫 사각형은 면, 둘째는 테두리, 나머지는 글자 */
-[data-theme='dark'] .eventItem-title__badges rect:nth-of-type(2) {
+[data-theme='dark'] .eventItem-title__format rect:nth-of-type(2) {
   stroke: none;
-}
-
-[data-theme='dark'] .eventItem-title__status--active rect:first-of-type {
-  fill: var(--home-dark-card-active-bg);
-}
-
-[data-theme='dark'] .eventItem-title__status--active :is(path, text) {
-  fill: var(--home-dark-positive);
-}
-
-[data-theme='dark'] .eventItem-title__status--inactive rect:first-of-type {
-  fill: var(--home-dark-card-inactive-bg);
-}
-
-[data-theme='dark'] .eventItem-title__status--inactive :is(path, text) {
-  fill: var(--home-dark-text-muted);
 }
 
 [data-theme='dark'] .eventItem-title__format--form rect:first-of-type {

@@ -393,6 +393,13 @@
   opacity: 0.45;
 }
 
+/* '대시보드로 돌아가기'는 '취소'의 고정 폭(132px)에 들어가지 않아, 줄이 나뉘지 않게 글자 폭에 맞춘다. */
+.csvDetail-status__actions .csvDetail-secondaryButton {
+  width: auto;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
 /* 터치 기기에서만 누르는 동안 살짝 작아졌다가 손을 떼면 돌아온다. 마우스 환경에는 적용하지 않는다. */
 @media (hover: none) and (pointer: coarse) {
   .csvDetail-secondaryButton {
@@ -463,6 +470,15 @@
     grid-auto-rows: auto;
   }
 
+  /* 불러오는 동안에도 연필 버튼(36px)·폼 링크(28px) 행을 실제 카드와 같은 높이로 둔다. */
+  .csvDetail-summary__list--loading .csvDetail-summary__value--title {
+    min-height: 36px;
+  }
+
+  .csvDetail-summary__list--loading .csvDetail-summary__value--form {
+    min-height: 28px;
+  }
+
   .csvDetail-summary__row {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
@@ -483,6 +499,8 @@
   }
 
   .csvDetail-summary__titleInput {
+    /* 세로로 쌓이는 배치에서 flex: 1 이 높이를 줄이지 않게 한다. */
+    flex: none;
     width: 100%;
     max-width: none;
     height: 48px;
@@ -525,6 +543,11 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: 100%;
+  }
+
+  /* 좁은 화면에서도 '대시보드로 돌아가기'가 한 줄에 들어가게 남는 폭만 '다시 시도'에 준다. */
+  .csvDetail-status__actions {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .csvDetail-actions__buttons .eventButton-button,

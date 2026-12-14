@@ -2,7 +2,6 @@ import './DashBoardPage.css'
 import EventItem from '../component/EventItem'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import EventCreateModal from '../component/EventCreateModal'
-import EventTitleEditModal from '../component/EventTitleEditModal'
 import EventButton from '../../../components/eventButton/EventButton'
 import { useFetchEvents } from '../apis/fetchEvents'
 import EventItemSkeleton from '../component/EventItemSkeleton'
@@ -37,9 +36,7 @@ export default function DashBoardPage() {
   const [createdForm, setCreatedForm] = useState(() => location.state?.createdForm ?? null)
   const createButtonRef = useRef(null)
   const closeCreateModal = useCallback(() => setIsModalOpen(false), [])
-  const [editingEvent, setEditingEvent] = useState(null)
-  const { events, count, loading, error, updateEventTitleLocally, removeEventLocally } =
-    useFetchEvents()
+  const { events, count, loading, error, removeEventLocally } = useFetchEvents()
 
   // 새로고침하거나 뒤로 돌아왔을 때 안내가 다시 뜨지 않도록, 넘겨받은 값은 주소 기록에서 바로 지운다.
   useEffect(() => {
@@ -110,7 +107,6 @@ export default function DashBoardPage() {
             <EventItem
               key={`${event.id}-${event.createdAt}-${index}`}
               event={event}
-              onEditTitle={setEditingEvent}
               onDeleted={removeEventLocally}
               onClosed={removeEventLocally}
               createdSearchColumns={
@@ -127,11 +123,6 @@ export default function DashBoardPage() {
         isOpen={isModalOpen}
         onClose={closeCreateModal}
         anchorRef={createButtonRef}
-      />
-      <EventTitleEditModal
-        event={editingEvent}
-        onClose={() => setEditingEvent(null)}
-        onUpdated={updateEventTitleLocally}
       />
     </div>
   )

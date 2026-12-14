@@ -1,0 +1,90 @@
+/* FORM 상세정보 화면의 '연결된 폼' 행. 나머지는 FILE 상세정보 화면(CsvDetailPage.css)과 같은 클래스를 쓴다. */
+.formDetail-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.formDetail-form__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border-radius: 4px;
+  color: var(--color-action-apply);
+}
+
+.formDetail-form__link svg {
+  flex-shrink: 0;
+}
+
+/* 폼 주소는 길어도 카드 폭을 넘지 않게 한 줄로 말줄임한다. */
+.formDetail-form__url {
+  min-width: 0;
+  padding-bottom: 3px;
+  margin-bottom: -3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.formDetail-form__label {
+  display: none;
+}
+
+.formDetail-form__url,
+.formDetail-form__label {
+  line-height: 1.25;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .formDetail-form__link:hover :is(.formDetail-form__url, .formDetail-form__label) {
+    text-decoration-color: currentColor;
+  }
+}
+
+.formDetail-form__link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .formDetail-form {
+    gap: 4px;
+  }
+
+  .formDetail-form__url {
+    display: none;
+  }
+
+  .formDetail-form__label {
+    display: inline;
+  }
+
+  /* 글자 크기는 그대로 두고 누르는 영역만 44px 로 넓힌다. 위아래로 넘친 만큼은 여백으로 되돌려 줄 간격을 지킨다. */
+  .formDetail-form__link {
+    min-height: 44px;
+    margin-block: -8px;
+  }
+
+  .formDetail-form__link:focus-visible {
+    outline-offset: -4px;
+  }
+
+  /* 모바일에서는 페이지 ID 복사 버튼만 숨기고 폼 링크 복사 버튼은 남긴다. */
+  .csvDetail-summary__copy.formDetail-form__copy {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    margin-block: -8px;
+  }
+}
+
+/* 다크 테마. 대시보드 카드의 폼 링크와 같은 보라를 쓴다. */
+[data-theme='dark'] .formDetail-form__link {
+  color: var(--home-dark-card-apply-link);
+}

@@ -32,6 +32,9 @@
 }
 
 .gradient-layout.lookup-layout--result {
+  /* 결과 본문을 조회 화면의 제목 자리보다 이만큼 올린다. 조회 화면(--query)에는 쓰지 않는다. */
+  --lookup-result-lift: 20px;
+
   position: relative;
   grid-template-rows: auto 52px;
   align-content: start;
@@ -91,7 +94,8 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding-top: var(--lookup-content-offset, 0px);
+  /* 화면이 낮아 올릴 자리가 없으면 0 에서 멈춰 로고 헤더를 침범하지 않는다. */
+  padding-top: max(0px, calc(var(--lookup-content-offset, 0px) - var(--lookup-result-lift, 20px)));
   box-sizing: border-box;
 }
 
@@ -139,6 +143,10 @@
     --lookup-action-max-width: 411px;
     --lookup-form-max-width: 411px;
     padding-inline: 40px;
+  }
+
+  .gradient-layout.lookup-layout--result {
+    --lookup-result-lift: 28px;
   }
 
   .lookup-layout__query-group {

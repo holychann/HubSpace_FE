@@ -13,9 +13,42 @@ import EventQrModal from './EventQrModal'
 // 방금 만든 카드의 강조가 사라지는 데 걸리는 시간. EventItem.css의 강조 사라짐 애니메이션 중 가장 긴 것과 맞춘다.
 const CREATED_EXIT_MS = 240
 
+// 링크 상자의 왼쪽. 데스크톱은 라벨 아래 주소를, 모바일(767px 이하)은 주소 없이 라벨 한 줄을 보여준다.
+// 여는 링크는 하나만 두고 안의 내용만 CSS 로 바꿔, 키보드 포커스와 화면 낭독기에 같은 링크가 두 번 나오지 않게 한다.
+function EventLinkInfo({ label, url, href, eventTitle }) {
+  const content = (
+    <>
+      <span className='eventItem-link__url'>{url}</span>
+      <span className='eventItem-link__label'>
+        {label}
+        {href && <Icon name='button-external' width={13} height={13} aria-hidden='true' />}
+      </span>
+    </>
+  )
+
+  return (
+    <div className='eventItem-link__info'>
+      <div className='eventItem-link__title'>{label}</div>
+      {href ? (
+        <a
+          href={href}
+          target='_blank'
+          rel='noopener noreferrer'
+          className='eventItem-link__link eventItem-link__anchor'
+          aria-label={`'${eventTitle}' ${label} 새 탭에서 열기`}
+          title={url}
+        >
+          {content}
+        </a>
+      ) : (
+        <div className='eventItem-link__link'>{content}</div>
+      )}
+    </div>
+  )
+}
+
 export default function EventItem({
   event,
-  onEditTitle,
   onDeleted,
   onClosed,
   // 방금 만든 FORM 카드일 때만 조회 항목 이름 배열이 온다. 그 밖에는 null.
@@ -34,7 +67,6 @@ export default function EventItem({
   const actionMenuRef = useRef(null)
   const moreButtonRef = useRef(null)
   const navigate = useNavigate()
-  const canEditFileEvent = event.eventType === 'FILE' && event.isActive === true
   const fileNameLabel = toFileNameLabel(event.fileName)
   const isJustCreated = event.eventType === 'FORM' && Array.isArray(createdSearchColumns)
   const searchUrl = makeSearchUrl(event.id)
@@ -77,14 +109,9 @@ export default function EventItem({
 
   const handleMoreClick = () => setIsActionMenuOpen((prev) => !prev)
 
-  const handleEditTitle = () => {
+  const handleOpenDetail = () => {
     setIsActionMenuOpen(false)
-    onEditTitle(event)
-  }
-
-  const handleEditFileEvent = () => {
-    setIsActionMenuOpen(false)
-    navigate(`/editcsv/${event.id}`)
+    navigate(event.eventType === 'FORM' ? `/editform/${event.id}` : `/editcsv/${event.id}`)
   }
 
   const handleCopyUrl = (url) => {
@@ -190,20 +217,13 @@ export default function EventItem({
       <div className='eventItem-header'>
         <div className='eventItem-header__header'>
           <div className='eventItem-title'>
+            <Icon
+              name={event.eventType === 'FORM' ? 'dashboard-form' : 'dashboard-csv'}
+              height={21}
+              // 다크 테마에서 배지 색을 유형별로 덮어쓰려고 유형을 클래스로도 남긴다.
+              className={`eventItem-title__format eventItem-title__format--${event.eventType === 'FORM' ? 'form' : 'file'}`}
+            />
             <div className='eventItem-title__title'>{event.eventTitle}</div>
-            <div className='eventItem-title__badges'>
-              <Icon
-                name={event.isActive === true ? 'dashboard-active' : 'dashboard-disable'}
-                height={21}
-                // 다크 테마에서 배지 색을 상태별로 덮어쓰려고 상태를 클래스로도 남긴다.
-                className={`eventItem-title__status eventItem-title__status--${event.isActive === true ? 'active' : 'inactive'}`}
-              />
-              <Icon
-                name={event.eventType === 'FORM' ? 'dashboard-form' : 'dashboard-csv'}
-                height={21}
-                className={`eventItem-title__format eventItem-title__format--${event.eventType === 'FORM' ? 'form' : 'file'}`}
-              />
-            </div>
           </div>
           {event.eventType === 'FILE' && (
             <div className='eventItem-file' title={fileNameLabel ?? UNKNOWN_FILE_NAME}>
@@ -235,25 +255,14 @@ export default function EventItem({
           </button>
           {isActionMenuOpen && (
             <div className='eventItem-actionMenu' role='menu'>
-              {canEditFileEvent ? (
-                <button
-                  type='button'
-                  role='menuitem'
-                  className='eventItem-actionMenu__edit'
-                  onClick={handleEditFileEvent}
-                >
-                  수정
-                </button>
-              ) : (
-                <button
-                  type='button'
-                  role='menuitem'
-                  className='eventItem-actionMenu__edit'
-                  onClick={handleEditTitle}
-                >
-                  이름 수정
-                </button>
-              )}
+              <button
+                type='button'
+                role='menuitem'
+                className='eventItem-actionMenu__edit'
+                onClick={handleOpenDetail}
+              >
+                상세정보/수정
+              </button>
               <button
                 type='button'
                 role='menuitem'
@@ -276,23 +285,12 @@ export default function EventItem({
       </div>
       <div className='eventItem-links'>
         <div className='eventItem-search'>
-          <div className='eventItem-link__info'>
-            <div className='eventItem-link__title'>조회용 링크</div>
-            {safeSearchHref ? (
-              <a
-                href={safeSearchHref}
-                target='_blank'
-                rel='noopener noreferrer'
-                className='eventItem-link__link eventItem-link__anchor'
-                aria-label={`'${event.eventTitle}' 조회용 링크 새 탭에서 열기`}
-                title={searchUrl}
-              >
-                {searchUrl}
-              </a>
-            ) : (
-              <div className='eventItem-link__link'>{searchUrl}</div>
-            )}
-          </div>
+          <EventLinkInfo
+            label='조회용 링크'
+            url={searchUrl}
+            href={safeSearchHref}
+            eventTitle={event.eventTitle}
+          />
           <div className='eventItem-link__actions'>
             <button
               type='button'
@@ -316,23 +314,12 @@ export default function EventItem({
         </div>
         {event.eventType === 'FORM' && (
           <div className='eventItem-apply'>
-            <div className='eventItem-link__info'>
-              <div className='eventItem-link__title'>폼 링크</div>
-              {safeFormHref ? (
-                <a
-                  href={safeFormHref}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='eventItem-link__link eventItem-link__anchor'
-                  aria-label={`'${event.eventTitle}' 폼 링크 새 탭에서 열기`}
-                  title={event.formUrl}
-                >
-                  {event.formUrl}
-                </a>
-              ) : (
-                <div className='eventItem-link__link'>{event.formUrl}</div>
-              )}
-            </div>
+            <EventLinkInfo
+              label='폼 링크'
+              url={event.formUrl}
+              href={safeFormHref}
+              eventTitle={event.eventTitle}
+            />
             <div className='eventItem-link__actions'>
               <button
                 type='button'

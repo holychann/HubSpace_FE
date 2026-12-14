@@ -1,0 +1,63 @@
+import { formatDate, isCount, toCountText } from '../../dashBoardPage/utils/formatStrings.js'
+import { getExpiration } from '../../../utils/eventExpiration.js'
+import { toFileNameLabel } from '../../../utils/fileNameLabel.js'
+
+const LOAD_ERROR_MESSAGE = '페이지 정보를 불러오지 못했습니다.'
+
+// 이벤트 상세 응답에서 상세정보 화면(FILE·FORM)이 쓰는 값만 꺼낸다. 이 API 는 실패해도 HTTP 200 에 success: false 로 응답할 수 있다.
+export const toAdminEventDetail = (res) => {
+  if (res?.success !== true || !res.data) {
+    throw new Error(res?.error?.errorMessage || LOAD_ERROR_MESSAGE)
+  }
+
+  const {
+    id,
+    eventTitle,
+    eventType,
+    isActive,
+    createdAt,
+    count,
+    viewCount,
+    searchColumns,
+    displayColumns,
+    fileName,
+    formUrl,
+    activeUntil,
+  } = res.data
+  if (!Array.isArray(searchColumns)) throw new Error(LOAD_ERROR_MESSAGE)
+
+  // 이벤트 ID 는 서버가 준 문자열 그대로 쓴다.
+  return {
+    id: String(id),
+    eventTitle,
+    eventType,
+    isActive,
+    // 생성 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss')
+    createdAt: createdAt ?? null,
+    count,
+    viewCount: isCount(viewCount) ? viewCount : 0,
+    searchColumns,
+    displayColumns: Array.isArray(displayColumns) ? displayColumns : [],
+    // 서버에 저장된 현재 명단의 원본 파일명(FILE). 알 수 없으면 null
+    fileName: toFileNameLabel(fileName),
+    // 연결된 Google Form 주소(FORM)
+    formUrl: formUrl ?? null,
+    // 자동 종료 예정 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss'). 예전에 만든 페이지는 null
+    activeUntil: activeUntil ?? null,
+  }
+}
+
+// FILE 은 명단 행 수를 항상 보여주고, FORM 은 대시보드 카드처럼 인원이 빠진 응답이면 숨긴다.
+const getCountText = ({ eventType, count }) => {
+  if (eventType !== 'FORM') return `${toCountText(isCount(count) ? count : 0)}개 행`
+  return isCount(count) ? `${toCountText(count)}건` : null
+}
+
+// '현재 설정' 카드의 날짜·숫자 행 문구. null 이면 그 행을 보여주지 않는다.
+export const getSettingTexts = (event, now = new Date()) => ({
+  createdDate: formatDate(event.createdAt) || null,
+  count: getCountText(event),
+  viewCount: `${toCountText(isCount(event.viewCount) ? event.viewCount : 0)}회`,
+  // { date, isSoon }. 예정일이 없는 예전 페이지는 null
+  expiration: getExpiration(event.activeUntil, now),
+})

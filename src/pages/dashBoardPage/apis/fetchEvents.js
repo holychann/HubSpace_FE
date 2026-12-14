@@ -7,7 +7,6 @@ import {
   loadEventList,
   removeCachedEvent,
   subscribeEventListCache,
-  updateCachedEventTitle,
 } from '../../../utils/eventListCache'
 
 const fetchEventList = async () => {
@@ -55,7 +54,6 @@ export const useFetchEvents = () => {
     count: cache.count,
     loading,
     error,
-    updateEventTitleLocally: updateCachedEventTitle,
     removeEventLocally: removeCachedEvent,
   }
 }

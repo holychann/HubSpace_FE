@@ -11,15 +11,19 @@ import FileDropOverlay from '../../../components/fileDropOverlay/FileDropOverlay
 import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { Icon } from '../../../components/icon/Icon'
 import CurrentSettingsSkeleton from '../component/CurrentSettingsSkeleton'
-import { fetchFileEventDetail } from '../apis/fetchFileEventDetail'
+import EventTitleRow from '../component/EventTitleRow'
+import { fetchAdminEventDetail } from '../apis/fetchAdminEventDetail'
 import { replaceFileDataset } from '../apis/replaceFileDataset'
 import { updateEventTitle } from '../apis/updateEventTitle'
+import { getSettingTexts } from '../utils/adminEventDetail'
 import {
   EMPTY_SEARCH_VALUE,
   getBlockedReason,
   getEditState,
+  getRefreshToastMessage,
   getSuccessToastMessage,
   getWorkOverlayCopy,
+  isTitleAlreadySaved,
   saveFileEventEdits,
   toSearchValue,
   toSubmitError,
@@ -33,8 +37,8 @@ import {
   sheetNotice,
   UPLOAD_TYPE_ERROR,
 } from '../../../utils/excelFile'
+import { syncCachedEvent } from '../../../utils/eventListCache'
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection'
-import { getExpiration } from '../../../utils/eventExpiration'
 import { UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { useWindowFileDrop } from '../../../utils/useWindowFileDrop'
@@ -58,8 +62,6 @@ function CsvEventEditor({ eventId }) {
   const [editedTitle, setEditedTitle] = useState(null)
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleInput, setTitleInput] = useState('')
-  const titleInputRef = useRef(null)
-  const editTitleButtonRef = useRef(null)
 
   // 저장 후보. 검증을 통과한 파일만 담는다.
   const [dataset, setDataset] = useState(null)
@@ -79,7 +81,7 @@ function CsvEventEditor({ eventId }) {
   useEffect(() => {
     let ignore = false
 
-    fetchFileEventDetail(eventId)
+    fetchAdminEventDetail(eventId)
       .then((nextEvent) => {
         if (!ignore) setEvent(nextEvent)
       })
@@ -91,12 +93,6 @@ function CsvEventEditor({ eventId }) {
       ignore = true
     }
   }, [eventId])
-
-  useEffect(() => {
-    if (isEditingTitle) {
-      titleInputRef.current?.focus()
-    }
-  }, [isEditingTitle])
 
   const searchValue = selection?.searchValue ?? EMPTY_SEARCH_VALUE
   const displayValue = selection?.displayValue ?? []
@@ -124,8 +120,7 @@ function CsvEventEditor({ eventId }) {
 
   const displayedTitle = editedTitle ?? event?.eventTitle ?? ''
   const blockedReason = event ? getBlockedReason(event) : null
-  // 자동 종료 예정일. 예정일이 없는 예전 페이지는 null 이라 행을 보여주지 않는다.
-  const expiration = event ? getExpiration(event.activeUntil) : null
+  const settingTexts = event ? getSettingTexts(event) : null
 
   // 명단 전체를 훑으므로 새 파일이나 조회 항목이 바뀔 때만 다시 계산한다(이름 입력 때는 다시 하지 않는다).
   const duplicateKeyGroups = useMemo(
@@ -142,12 +137,19 @@ function CsvEventEditor({ eventId }) {
 
   // 저장하지 않은 변경 사항이 있으면 다른 화면으로의 이동과 새로고침·탭 닫기를 막는다.
   // 저장 성공 직후 대시보드로 이동할 때는 allowLeaveRef 로 풀어 이탈 확인창을 띄우지 않는다.
-  const { blocker, allowLeaveRef } = useLeaveGuard(hasChanges)
+  // 종료·오류 안내로 바뀐 뒤에는 저장할 수도, 확인창을 띄울 수도 없으므로 막지 않는다.
+  const { blocker, allowLeaveRef } = useLeaveGuard(hasChanges && !blockedReason && !loadError)
+
+  // 최신 정보를 기다리는 동안에도 이름과 파일을 바꿀 수 있어, 응답이 온 시점의 초안을 읽는다.
+  const draftRef = useRef(null)
+  useEffect(() => {
+    draftRef.current = { editedTitle, isEditingTitle, titleInput, dataset }
+  }, [editedTitle, isEditingTitle, titleInput, dataset])
 
   const handleRetryLoad = async () => {
     setLoadError(null)
     try {
-      setEvent(await fetchFileEventDetail(eventId))
+      setEvent(await fetchAdminEventDetail(eventId))
     } catch (err) {
       setLoadError(err?.message || '페이지 정보를 불러오지 못했습니다.')
     }
@@ -159,11 +161,16 @@ function CsvEventEditor({ eventId }) {
 
     setIsRefreshing(true)
     try {
-      const nextEvent = await fetchFileEventDetail(eventId)
+      const nextEvent = await fetchAdminEventDetail(eventId)
+      const isTitleSaved = isTitleAlreadySaved({ event, nextEvent, ...draftRef.current })
+      syncCachedEvent(nextEvent)
       setEvent(nextEvent)
-      setEditedTitle((current) => (current === nextEvent.eventTitle ? null : current))
+      setEditedTitle((current) =>
+        isTitleSaved || current === nextEvent.eventTitle ? null : current,
+      )
+      if (isTitleSaved) setIsEditingTitle(false)
       setSubmitError(null)
-      toast.success('최신 정보를 불러왔습니다. 현재 설정을 확인한 뒤 다시 저장해 주세요.')
+      toast.success(getRefreshToastMessage({ isTitleSaved }))
     } catch (err) {
       toast.error(err?.message || '최신 정보를 불러오지 못했습니다.', { duration: 2000 })
     } finally {
@@ -183,24 +190,11 @@ function CsvEventEditor({ eventId }) {
     setEditedTitle(trimmed === event.eventTitle ? null : trimmed)
     setIsEditingTitle(false)
     setSubmitError((current) => (current?.needsRefresh ? current : null))
-    requestAnimationFrame(() => editTitleButtonRef.current?.focus())
   }
 
   const handleCancelEditTitle = () => {
     setIsEditingTitle(false)
     setTitleInput(editedTitle ?? event?.eventTitle ?? '')
-    requestAnimationFrame(() => editTitleButtonRef.current?.focus())
-  }
-
-  const handleTitleKeyDown = (e) => {
-    if (e.nativeEvent?.isComposing) return
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      handleConfirmEditTitle()
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      handleCancelEditTitle()
-    }
   }
 
   const handleFileSelect = async (file) => {
@@ -348,7 +342,7 @@ function CsvEventEditor({ eventId }) {
         setSelection(null)
         let refreshed = false
         try {
-          setEvent(await fetchFileEventDetail(event.id))
+          setEvent(await fetchAdminEventDetail(event.id))
           refreshed = true
         } catch {
           refreshed = false
@@ -419,57 +413,16 @@ function CsvEventEditor({ eventId }) {
         <div className='csvDetail-summary'>
           <div className='csvDetail-summary__title'>현재 설정</div>
           <dl className='csvDetail-summary__list'>
-            <div className='csvDetail-summary__row'>
-              <dt className='csvDetail-summary__label'>페이지 이름</dt>
-              {isEditingTitle ? (
-                <dd className='csvDetail-summary__value csvDetail-summary__value--editing'>
-                  <input
-                    ref={titleInputRef}
-                    type='text'
-                    className='csvDetail-summary__titleInput'
-                    value={titleInput}
-                    onChange={(e) => setTitleInput(e.target.value)}
-                    onKeyDown={handleTitleKeyDown}
-                    placeholder='페이지 이름을 입력하세요.'
-                    aria-label='페이지 이름'
-                    disabled={isSubmitting}
-                  />
-                  <div className='csvDetail-summary__titleActions'>
-                    <button
-                      type='button'
-                      className='csvDetail-summary__titleConfirm'
-                      onClick={handleConfirmEditTitle}
-                      disabled={isSubmitting || titleInput.trim().length === 0}
-                    >
-                      확인
-                    </button>
-                    <button
-                      type='button'
-                      className='csvDetail-summary__titleCancel'
-                      onClick={handleCancelEditTitle}
-                      disabled={isSubmitting}
-                    >
-                      취소
-                    </button>
-                  </div>
-                </dd>
-              ) : (
-                <dd className='csvDetail-summary__value csvDetail-summary__value--title'>
-                  <span className='csvDetail-summary__titleText'>{displayedTitle}</span>
-                  <button
-                    ref={editTitleButtonRef}
-                    type='button'
-                    className='csvDetail-summary__editBtn'
-                    onClick={handleStartEditTitle}
-                    disabled={isSubmitting}
-                    aria-label='페이지 이름 편집'
-                    title='이름 편집'
-                  >
-                    <Icon name='detail-input' height={13} />
-                  </button>
-                </dd>
-              )}
-            </div>
+            <EventTitleRow
+              title={displayedTitle}
+              isEditing={isEditingTitle}
+              input={titleInput}
+              onInputChange={setTitleInput}
+              onStart={handleStartEditTitle}
+              onConfirm={handleConfirmEditTitle}
+              onCancel={handleCancelEditTitle}
+              disabled={isSubmitting}
+            />
             {/* 새 파일을 골라도 저장 전까지는 서버에 저장된 파일명을 보여준다. */}
             <div className='csvDetail-summary__row'>
               <dt className='csvDetail-summary__label'>현재 파일</dt>
@@ -491,17 +444,27 @@ function CsvEventEditor({ eventId }) {
                 </button>
               </dd>
             </div>
+            {settingTexts.createdDate && (
+              <div className='csvDetail-summary__row'>
+                <dt className='csvDetail-summary__label'>생성일</dt>
+                <dd className='csvDetail-summary__value'>{settingTexts.createdDate}</dd>
+              </div>
+            )}
             <div className='csvDetail-summary__row'>
               <dt className='csvDetail-summary__label'>현재 명단</dt>
-              <dd className='csvDetail-summary__value'>{`${event.count ?? 0}개 행`}</dd>
+              <dd className='csvDetail-summary__value'>{settingTexts.count}</dd>
             </div>
-            {expiration && (
+            <div className='csvDetail-summary__row'>
+              <dt className='csvDetail-summary__label'>조회 수</dt>
+              <dd className='csvDetail-summary__value'>{settingTexts.viewCount}</dd>
+            </div>
+            {settingTexts.expiration && (
               <div className='csvDetail-summary__row'>
                 <dt className='csvDetail-summary__label'>자동 종료 예정</dt>
                 <dd
-                  className={`csvDetail-summary__value${expiration.isSoon ? ' csvDetail-summary__value--soon' : ''}`}
+                  className={`csvDetail-summary__value${settingTexts.expiration.isSoon ? ' csvDetail-summary__value--soon' : ''}`}
                 >
-                  {expiration.date}
+                  {settingTexts.expiration.date}
                 </dd>
               </div>
             )}
@@ -656,7 +619,7 @@ function CsvEventEditor({ eventId }) {
       <div className='csvDetail-container'>
         {/* ================= Header ================= */}
         <div className='csvDetail-header'>
-          <div className='csvDetail-title'>조회 페이지 수정 - FILE</div>
+          <div className='csvDetail-title'>조회 페이지 상세정보 - FILE</div>
         </div>
 
         {content}

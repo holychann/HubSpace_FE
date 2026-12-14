@@ -7,12 +7,11 @@ import buttonMore from '../../assets/button/button-more.svg?react'
 import buttonUpload from '../../assets/button/button-upload.svg?react'
 import buttonQrSearch from '../../assets/button/button-qr-search.svg?react'
 import buttonDownload from '../../assets/button/button-download.svg?react'
+import buttonExternal from '../../assets/button/button-external.svg?react'
 
 /* dashboard 대시보드 사용 아이콘 */
-import dashboardActive from '../../assets/dashboard/dashboard-active.svg?react'
 import dashboardCsv from '../../assets/dashboard/dashboard-csv.svg?react'
 import dashboardDate from '../../assets/dashboard/dashboard-date.svg?react'
-import dashboardDisable from '../../assets/dashboard/dashboard-disable.svg?react'
 import dashboardForm from '../../assets/dashboard/dashboard-form.svg?react'
 import dashboardImageForm from '../../assets/dashboard/dashboard-image-form.svg?react'
 import dashboardImageCsv from '../../assets/dashboard/dashboard-image-csv.svg?react'
@@ -36,10 +35,9 @@ export const IconMap = {
   'button-upload': buttonUpload,
   'button-qr-search': buttonQrSearch,
   'button-download': buttonDownload,
-  'dashboard-active': dashboardActive,
+  'button-external': buttonExternal,
   'dashboard-csv': dashboardCsv,
   'dashboard-date': dashboardDate,
-  'dashboard-disable': dashboardDisable,
   'dashboard-form': dashboardForm,
   'dashboard-image-form': dashboardImageForm,
   'dashboard-image-csv': dashboardImageCsv,

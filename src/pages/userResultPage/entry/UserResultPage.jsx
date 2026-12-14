@@ -196,9 +196,12 @@ export default function UserResultPage() {
       : []
   const hasDetail = userSearchResult.userResultType === 'detail'
   const showFormSyncNotice = !hasDetail && isGoogleFormsEvent(eventDetail)
+  // '방금 신청하셨나요?' 카드가 있으면 본문이 조회 성공 화면만큼 길다. 가운데 정렬의 큰 위아래 여백까지 두면
+  // '다시 조회하기' 버튼이 카드 높이만큼 더 내려가므로, 성공 화면과 같은 위 기준과 간격을 쓴다.
+  const centerContent = !hasDetail && !showFormSyncNotice
 
   return (
-    <LookupLayout action={backAction} centerContent={!hasDetail} {...layoutAlignment}>
+    <LookupLayout action={backAction} centerContent={centerContent} {...layoutAlignment}>
       <div className={`user-result__container${hasDetail ? '' : ' user-result__container--not-found'}`}>
         {hasDetail ? (
           <>

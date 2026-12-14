@@ -149,8 +149,8 @@ const previewClosedEvents = [
   },
 ]
 
-// 파일 변경 화면 확인용 FILE 이벤트 상세. 실제 API 처럼 { success, data } 로 감싼다.
-// 명단 행 수(count)와 자동 종료 예정 시각(activeUntil)은 위 목록의 값을 그대로 쓴다.
+// 상세정보 화면 확인용 이벤트 상세. 실제 API 처럼 { success, data } 로 감싼다.
+// 생성일·인원(count)·조회 수·자동 종료 예정 시각(activeUntil)·폼 주소는 위 목록의 값을 그대로 쓴다.
 const previewFileDetails = {
   'preview-file-002': {
     searchColumns: ['이름', '학번'],
@@ -166,6 +166,13 @@ const previewFileDetails = {
   },
 }
 
+// 폼은 결과 표시 항목을 따로 고르지 않아 서버가 displayColumns 를 null 로 준다.
+const previewFormDetails = {
+  'preview-form-001': { searchColumns: ['이름', '학번'], displayColumns: null, closedAt: null },
+  'preview-form-003': { searchColumns: ['이름', '학번'], displayColumns: null, closedAt: '2026-08-01T09:00:00' },
+  'preview-form-005': { searchColumns: ['이름', '학번'], displayColumns: null, closedAt: null },
+}
+
 const previewFormAnswers = {
   이름: '조성찬',
   학번: '24',
@@ -178,15 +185,12 @@ const previewFileAnswers = {
   'preview-file-006': { 이름: '조성찬', 수험번호: '2026001', 결과: '선발', '안내 사항': '신분증을 지참해주세요.' },
 }
 
-const getPreviewFileDetail = (eventId) => {
+const getPreviewEventDetail = (eventId) => {
   const event = previewEvents.find((item) => item.id === eventId)
-  const detail = previewFileDetails[eventId]
+  const detail = previewFileDetails[eventId] ?? previewFormDetails[eventId]
   if (!event || !detail) return null
 
-  return {
-    success: true,
-    data: { ...event, ...detail, searchColumns: [...detail.searchColumns], displayColumns: [...detail.displayColumns] },
-  }
+  return { success: true, data: structuredClone({ ...event, ...detail }) }
 }
 
 export const getLocalPreviewPrivateGet = (url) => {
@@ -208,9 +212,9 @@ export const getLocalPreviewPrivateGet = (url) => {
     })
   }
 
-  const fileDetail = getPreviewFileDetail(url.replace('/v1/events/', ''))
-  if (url.startsWith('/v1/events/') && fileDetail) {
-    return Promise.resolve(fileDetail)
+  const eventDetail = getPreviewEventDetail(url.replace('/v1/events/', ''))
+  if (url.startsWith('/v1/events/') && eventDetail) {
+    return Promise.resolve(eventDetail)
   }
 
   return Promise.reject(new Error(`로컬 미리보기 응답이 없는 요청입니다: ${url}`))
@@ -299,7 +303,9 @@ export const getLocalPreviewPublicGet = (url) => {
     })
   }
 
-  const searchColumns = [...(previewFileDetails[event.id]?.searchColumns ?? ['이름', '학번'])]
+  const searchColumns = [
+    ...((previewFileDetails[event.id] ?? previewFormDetails[event.id])?.searchColumns ?? ['이름', '학번']),
+  ]
   if (endpoint === 'summary') {
     // 실제 서버 응답(SearchColumnsAndEventId)처럼 eventId 를 담는다
     return Promise.resolve({ success: true, data: { ...event, eventId: event.id, searchColumns } })

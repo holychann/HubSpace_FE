@@ -7,6 +7,7 @@ import {
   getLocalPreviewPrivatePut,
   getLocalPreviewPublicGet,
 } from './localPreview.js'
+import { formatDate } from '../pages/dashBoardPage/utils/formatStrings.js'
 import { getRemainingDays } from '../utils/eventExpiration.js'
 
 const searchUrl = (id, values) => `/v1/events/${id}/search?${new URLSearchParams(values)}`
@@ -115,6 +116,43 @@ test('파일 상세는 목록과 같은 명단 수와 자동 종료 예정 시�
   }
 })
 
+test('폼 상세는 목록과 같은 값에 조회 항목을 더해 돌려준다', async () => {
+  const { events } = await getLocalPreviewPrivateGet('/v1/events')
+  for (const id of ['preview-form-001', 'preview-form-003', 'preview-form-005']) {
+    const listed = events.find((event) => event.id === id)
+    const { success, data } = await getLocalPreviewPrivateGet(`/v1/events/${id}`)
+    assert.equal(success, true, id)
+    assert.equal(data.eventType, 'FORM')
+    assert.ok(Array.isArray(data.searchColumns) && data.searchColumns.length >= 2, id)
+    for (const key of ['eventTitle', 'isActive', 'createdAt', 'count', 'viewCount', 'activeUntil', 'formUrl']) {
+      assert.equal(data[key], listed[key], `${id} ${key}`)
+    }
+  }
+})
+
+test('파일·폼 상세는 생성일과 조회 수를 목록과 같게 담는다', async () => {
+  const { events } = await getLocalPreviewPrivateGet('/v1/events')
+  for (const listed of events) {
+    const { data } = await getLocalPreviewPrivateGet(`/v1/events/${listed.id}`)
+    assert.equal(data.createdAt, listed.createdAt, listed.id)
+    assert.equal(data.viewCount, listed.viewCount, listed.id)
+    assert.ok(formatDate(data.createdAt), `${listed.id} 생성일`)
+    assert.equal(typeof data.viewCount, 'number', `${listed.id} 조회 수`)
+  }
+})
+
+test('폼 상세의 조회 항목은 공개 조회 화면과 같고, 바꿔도 다음 응답에 남지 않는다', async () => {
+  const { data } = await getLocalPreviewPrivateGet('/v1/events/preview-form-001')
+  const summary = await getLocalPreviewPublicGet('/v1/events/preview-form-001/summary')
+  assert.deepEqual(data.searchColumns, summary.data.searchColumns)
+  data.searchColumns.push('추가 항목')
+  assert.deepEqual((await getLocalPreviewPrivateGet('/v1/events/preview-form-001')).data.searchColumns, ['이름', '학번'])
+})
+
+test('샘플에 없는 이벤트의 상세 조회는 오류를 돌려준다', async () => {
+  await assert.rejects(getLocalPreviewPrivateGet('/v1/events/preview-form-999'), /로컬 미리보기 응답이 없는 요청/)
+})
+
 test('이벤트 종료는 진행 중 샘플 이벤트에만 성공을 돌려준다', async () => {
   assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/preview-file-002/close'), { success: true })
   for (const url of ['/v1/events/preview-file-999/close', '/v1/events/preview-file-002/delete']) {
@@ -132,6 +170,7 @@ test('로컬 미리보기에서 이벤트 생성은 서버 데이터를 바꾸�
 
 test('로컬 미리보기에서 샘플 이벤트 이름 수정과 활성 파일 이벤트 교체는 성공을 돌려준다', async () => {
   assert.deepEqual(await getLocalPreviewPrivatePatch('/v1/events/preview-file-002/title'), { success: true })
+  assert.deepEqual(await getLocalPreviewPrivatePatch('/v1/events/preview-form-001/title'), { success: true })
   assert.deepEqual(await getLocalPreviewPrivatePut('/v1/events/preview-file-002/file'), {
     success: true,
     data: { eventId: 'preview-file-002' },

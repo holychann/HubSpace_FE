@@ -72,6 +72,12 @@ export const removeCachedEvent = (eventId) => {
   setSnapshot({ ...snapshot, events, count: Math.max(snapshot.count - removedCount, 0) })
 }
 
+// 상세정보를 다시 불러왔을 때 진행 중 목록을 서버 상태에 맞춘다. 저장 응답을 받지 못해도 목록에 예전 이름이 남지 않게 한다.
+export const syncCachedEvent = ({ id, eventTitle, isActive }) => {
+  if (isActive === true) updateCachedEventTitle(id, eventTitle)
+  else if (isActive === false) removeCachedEvent(id)
+}
+
 export const clearEventListCache = () => {
   markChanged()
   setSnapshot({ events: null, count: 0, fetchedAt: 0, session: snapshot.session + 1 })

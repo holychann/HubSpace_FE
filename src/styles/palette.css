@@ -109,10 +109,8 @@
   --home-dark-card-view-link: #8fe3d2;
   --home-dark-card-apply-bg: #29264a;
   --home-dark-card-apply-link: #cdb9ff;
-  /* 같은 카드의 배지(활성·비활성·폼·파일) 면. 링크 상자와 같은 방식으로 카드에 살짝 물든 정도만 두고,
-     글자는 공용 positive·text-muted·form·file 색을 그대로 쓴다. */
+  /* 같은 카드의 유형 배지(파일·폼) 면. 링크 상자와 같은 방식으로 카드에 살짝 물든 정도만 두고,
+     글자는 공용 form·file 색을 그대로 쓴다. */
   --home-dark-card-file-bg: #1b2f4f;
-  --home-dark-card-active-bg: #1a3a2e;
-  --home-dark-card-inactive-bg: #263247;
   --home-dark-card-form-bg: #29264a;
 }
