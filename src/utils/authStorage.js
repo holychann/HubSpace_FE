@@ -24,9 +24,11 @@ export const isProtectedPath = (pathname = window.location.pathname) =>
 // 소셜 로그인 직후 OAuth 임시 쿠키를 교환하는 화면. exchange 가 먼저 끝나야 하므로 여기서는 refresh 하지 않는다.
 export const isExchangePath = (pathname = window.location.pathname) => pathname === '/cookie'
 
-// 다른 탭에서 로그인·로그아웃·토큰 갱신이 일어나면 이 탭의 이벤트 목록 캐시를 버린다.
+// 다른 탭에서 로그인·로그아웃해 세션 id 가 바뀌거나 저장소가 통째로 지워지면(key null) 이 탭의 이벤트 목록 캐시를 버린다.
+// 같은 세션의 토큰 갱신에는 버리지 않는다. 갱신 한 번에 storage 이벤트가 키마다 따로 와서,
+// 첫 이벤트로 다시 조회하던 요청이 다음 이벤트의 같은 조회와 겹쳐 중복 요청 차단에 걸리고 목록이 사라졌다.
 window.addEventListener('storage', (e) => {
-  if (e.key === null || [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, EXPIRES_AT_KEY, SESSION_ID_KEY].includes(e.key)) {
+  if (e.key === null || e.key === SESSION_ID_KEY) {
     clearEventListCache()
   }
 })
