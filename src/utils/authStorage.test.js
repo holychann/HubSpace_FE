@@ -35,13 +35,38 @@ beforeEach(() => {
   cache.clearEventListCache()
 })
 
-test('로그인하면 토큰을 모두 저장한 뒤 마지막에 세션 id 를 바꾼다', () => {
-  auth.setAuthSession({ accessToken: makeToken(inOneHour()) })
+// 다른 탭은 이 탭의 쓰기를 한 키씩 쓴 순서대로 본다. 어느 순간에도 토큰과 세션 id 가 서로 다른 계정의 것이면,
+// 이전 계정의 요청이 새 계정 토큰으로 다시 전송되거나 새 세션이 이전 토큰으로 조회할 수 있다.
+test('다른 계정으로 로그인하는 어느 쓰기 시점에도 토큰과 세션 id 가 어긋나 보이지 않는다', () => {
+  const previousToken = makeToken(inOneHour())
+  auth.setAuthSession({ accessToken: previousToken })
+  const previousSessionId = auth.getAuthSessionId()
+  const seen = []
+  const { setItem, removeItem } = globalThis.localStorage
+  const snapshot = () => seen.push([store.get('accessToken') ?? null, store.get('authSessionId') ?? null])
+  globalThis.localStorage.setItem = (key, value) => {
+    setItem(key, value)
+    snapshot()
+  }
+  globalThis.localStorage.removeItem = (key) => {
+    removeItem(key)
+    snapshot()
+  }
 
-  const sets = writes.filter((write) => write.startsWith('set '))
-  assert.equal(sets.at(-1), 'set authSessionId')
-  assert.ok(sets.indexOf('set accessToken') < sets.indexOf('set authSessionId'))
-  assert.ok(sets.indexOf('set authExpiresAt') < sets.indexOf('set authSessionId'))
+  const nextToken = makeToken(inOneHour() + 60)
+  try {
+    auth.setAuthSession({ accessToken: nextToken })
+  } finally {
+    globalThis.localStorage.setItem = setItem
+    globalThis.localStorage.removeItem = removeItem
+  }
+
+  const nextSessionId = auth.getAuthSessionId()
+  for (const [token, sessionId] of seen) {
+    if (token === null) continue
+    assert.equal(sessionId, token === previousToken ? previousSessionId : nextSessionId)
+  }
+  assert.deepEqual(seen.at(-1), [nextToken, nextSessionId])
 })
 
 test('로그인 알림을 받을 때는 새 토큰과 새 세션 id 가 이미 저장돼 있다', () => {

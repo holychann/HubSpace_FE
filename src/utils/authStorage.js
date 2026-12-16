@@ -50,24 +50,27 @@ const writeAuthTokens = ({ accessToken, refreshToken }) => {
   )
 }
 
-// 새 로그인은 다른 계정일 수 있으므로 이전 세션의 이벤트 목록·닉네임 캐시를 비운다.
-export const setAuthSession = (session) => {
-  clearEventListCache()
-  clearNicknameCache()
-  writeAuthTokens(session)
-  // 세션 id 는 토큰 다음, 맨 마지막에 쓴다. 다른 탭은 세션 id 가 바뀐 것을 보고 목록을 다시 조회하는데,
-  // 탭 사이 변경은 쓴 순서대로 전달되므로 그때 새 토큰이 이미 보여야 이전 계정 토큰으로 조회하지 않는다.
-  localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID())
-  emitAuthChange()
-}
-
-export const clearAuthSession = () => {
+// 이전 세션의 캐시와 토큰을 지운 뒤 새 세션 id 를 쓴다. 로그인·로그아웃이 같이 쓴다.
+// 다른 탭은 이 쓰기를 한 키씩 쓴 순서대로 보므로, 토큰을 먼저 지워야 이전 세션 id 와 새 토큰이나
+// 새 세션 id 와 이전 토큰이 함께 보이는 순간이 없다. 토큰이 없는 동안의 요청은 갱신 잠금을 기다려 세션 변경을 알아챈다.
+const startEmptySession = () => {
   clearEventListCache()
   clearNicknameCache()
   localStorage.removeItem(ACCESS_TOKEN_KEY)
   localStorage.removeItem(REFRESH_TOKEN_KEY)
   localStorage.removeItem(EXPIRES_AT_KEY)
   localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID())
+}
+
+// 새 로그인은 다른 계정일 수 있으므로 이전 세션의 이벤트 목록·닉네임 캐시를 비운다.
+export const setAuthSession = (session) => {
+  startEmptySession()
+  writeAuthTokens(session)
+  emitAuthChange()
+}
+
+export const clearAuthSession = () => {
+  startEmptySession()
   emitAuthChange()
 }
 
