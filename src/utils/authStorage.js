@@ -1,6 +1,6 @@
-import { clearEventListCache } from './eventListCache'
-import { getTokenExpiresAt, REFRESH_THRESHOLD_MS } from './authToken'
-import { clearNicknameCache } from './nicknameCache'
+import { clearEventListCache } from './eventListCache.js'
+import { getTokenExpiresAt, REFRESH_THRESHOLD_MS } from './authToken.js'
+import { clearNicknameCache } from './nicknameCache.js'
 
 const ACCESS_TOKEN_KEY = 'accessToken'
 const REFRESH_TOKEN_KEY = 'refreshToken'
@@ -31,7 +31,8 @@ window.addEventListener('storage', (e) => {
   }
 })
 
-const writeAuthSession = ({ accessToken, refreshToken }) => {
+// 토큰만 쓴다. 세션 변경 알림은 부르는 쪽이 쓰기를 모두 마친 뒤 한 번 보낸다.
+const writeAuthTokens = ({ accessToken, refreshToken }) => {
   if (accessToken) {
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
   }
@@ -45,15 +46,17 @@ const writeAuthSession = ({ accessToken, refreshToken }) => {
     EXPIRES_AT_KEY,
     String(getTokenExpiresAt(localStorage.getItem(ACCESS_TOKEN_KEY)) || Date.now() + SESSION_DURATION_MS),
   )
-  emitAuthChange()
 }
 
 // 새 로그인은 다른 계정일 수 있으므로 이전 세션의 이벤트 목록·닉네임 캐시를 비운다.
 export const setAuthSession = (session) => {
   clearEventListCache()
   clearNicknameCache()
+  writeAuthTokens(session)
+  // 세션 id 는 토큰 다음, 맨 마지막에 쓴다. 다른 탭은 세션 id 가 바뀐 것을 보고 목록을 다시 조회하는데,
+  // 탭 사이 변경은 쓴 순서대로 전달되므로 그때 새 토큰이 이미 보여야 이전 계정 토큰으로 조회하지 않는다.
   localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID())
-  writeAuthSession(session)
+  emitAuthChange()
 }
 
 export const clearAuthSession = () => {
@@ -105,10 +108,11 @@ export const refreshAuthSession = (accessToken) => {
   if (!accessToken) return
 
   // 같은 세션의 토큰 갱신이므로 이벤트 목록 캐시는 유지한다.
-  writeAuthSession({
+  writeAuthTokens({
     accessToken,
     refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY),
   })
+  emitAuthChange()
 }
 
 export const getAuthEventName = () => AUTH_EVENT_NAME
