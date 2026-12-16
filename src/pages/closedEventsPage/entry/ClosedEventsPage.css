@@ -116,6 +116,34 @@
   height: 160px;
   font-size: 14px;
   color: var(--closedEvents-text-secondary);
+  /* reset.css 가 표 칸을 baseline 으로 두어 문구와 버튼이 칸 위에 붙으므로 가운데에 둔다. 767px 이하는 flex 로 가운데 정렬한다. */
+  vertical-align: middle;
+}
+
+/* 목록을 불러오지 못했을 때의 '다시 시도'. 표 면 위의 보조 버튼이라 면 색에 옅은 테두리만 둔다. */
+.closedEvents-retry {
+  min-height: 40px;
+  margin-top: 12px;
+  padding: 8px 18px;
+  border: 1px solid var(--closedEvents-border);
+  border-radius: 10px;
+  background-color: var(--closedEvents-surface);
+  color: var(--closedEvents-text-primary);
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  line-height: 1.4;
+  transition: background-color 0.16s ease;
+}
+
+@media (hover: hover) {
+  .closedEvents-retry:hover {
+    background-color: var(--closedEvents-control);
+  }
+}
+
+.closedEvents-retry:focus-visible {
+  outline: 2px solid var(--closedEvents-focus);
+  outline-offset: 2px;
 }
 
 .closedEvents-empty {
@@ -213,6 +241,10 @@
 
   .closedEvents-empty {
     height: 200px;
+  }
+
+  .closedEvents-retry {
+    min-height: 44px;
   }
 
   .closedEvents-empty__title {

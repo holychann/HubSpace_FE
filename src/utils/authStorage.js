@@ -121,3 +121,20 @@ export const refreshAuthSession = (accessToken) => {
 }
 
 export const getAuthEventName = () => AUTH_EVENT_NAME
+
+// 목록을 불러오지 못한 화면이 인증 복구를 기다릴 때 쓴다. 이 탭의 로그인·갱신 알림이나 다른 탭에서 새 access 토큰이
+// 쓰인 뒤에 쓸 수 있는 토큰이 있으면 onRecovered 를 부른다. 정리 함수를 돌려준다.
+// 다른 탭의 갱신·로그인 한 번은 키마다 storage 이벤트가 따로 오므로 새 access 토큰이 쓰인 이벤트만 본다.
+// access 토큰 삭제나 저장소 전체 삭제(key null)도 보면, 다른 탭 로그인 중 이전 토큰이 아직 보이는 사이에 다시 조회하게 된다.
+export const subscribeAuthRecovery = (onRecovered) => {
+  const onChange = (e) => {
+    if (e.type === 'storage' && !(e.key === ACCESS_TOKEN_KEY && e.newValue)) return
+    if (hasValidSession()) onRecovered()
+  }
+  window.addEventListener(AUTH_EVENT_NAME, onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    window.removeEventListener(AUTH_EVENT_NAME, onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}

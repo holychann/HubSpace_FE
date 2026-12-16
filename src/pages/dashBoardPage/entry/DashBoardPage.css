@@ -137,9 +137,44 @@
 }
 
 .dashBoard-eventList__message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
   font-size: 14px;
   color: var(--color-text-additional);
   padding: 20px 8px;
+}
+
+/* 목록을 불러오지 못했을 때의 '다시 시도'. 상세정보 화면의 보조 버튼처럼 흰 면에 옅은 테두리를 둔다. */
+.dashBoard-retry {
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-white);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  line-height: 1.4;
+  transition: background-color 0.16s ease;
+}
+
+@media (hover: hover) {
+  .dashBoard-retry:hover {
+    background-color: var(--color-box-conditional);
+  }
+}
+
+.dashBoard-retry:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .dashBoard-retry {
+    min-height: 44px;
+  }
 }
 
 /* 스켈레톤 카드 사이 간격을 실제 목록과 같게 한다. */
@@ -319,6 +354,23 @@
 [data-theme='dark'] .dashBoard-header__info,
 [data-theme='dark'] .dashBoard-eventList__message {
   color: var(--home-dark-text-secondary);
+}
+
+/* 상세정보 화면 다크의 보조 버튼과 같은 테두리·면 색이다. */
+[data-theme='dark'] .dashBoard-retry {
+  border-color: var(--home-dark-border-strong);
+  background-color: var(--home-dark-surface);
+  color: var(--home-dark-text);
+}
+
+@media (hover: hover) {
+  [data-theme='dark'] .dashBoard-retry:hover {
+    background-color: var(--home-dark-raised);
+  }
+}
+
+[data-theme='dark'] .dashBoard-retry:focus-visible {
+  outline-color: var(--home-dark-accent);
 }
 
 /* '새 이벤트' 버튼: 남색 대신 연보라 면에 어두운 글자 (Figma 비교 시안 D) */

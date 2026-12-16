@@ -47,3 +47,37 @@ test('진행 여부를 알 수 없거나 목록 캐시가 없으면 아무것도
   syncCachedEvent({ id: 'form-1', eventTitle: '봄 세미나 신청', isActive: undefined })
   assert.equal(getEventListCache(), before)
 })
+
+// 대시보드의 '다시 시도'와 인증 복구 뒤 자동 재조회(useFetchEvents)가 기대는 동작.
+test('조회 중에 다시 조회하면 진행 중인 조회를 함께 써서 요청을 한 번만 보낸다', async () => {
+  let calls = 0
+  let release
+  const fetchSlowly = () => {
+    calls += 1
+    return new Promise((resolve) => (release = () => resolve({ events, count: events.length })))
+  }
+
+  const first = loadEventList(fetchSlowly)
+  const second = loadEventList(fetchSlowly)
+  release()
+  await Promise.all([first, second])
+
+  assert.equal(first, second)
+  assert.equal(calls, 1)
+  assert.deepEqual(getEventListCache().events, events)
+})
+
+test('조회에 실패하면 실패를 받자마자 다시 조회해도 실패한 조회를 돌려주지 않고 새로 요청한다', async () => {
+  let calls = 0
+  const fetchOnceFailing = async () => {
+    calls += 1
+    if (calls === 1) throw new Error('일시 오류')
+    return { events, count: events.length }
+  }
+
+  const retried = await loadEventList(fetchOnceFailing).catch(() => loadEventList(fetchOnceFailing))
+
+  assert.equal(retried, undefined)
+  assert.equal(calls, 2)
+  assert.deepEqual(getEventListCache().events, events)
+})

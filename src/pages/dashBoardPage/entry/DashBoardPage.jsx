@@ -36,7 +36,7 @@ export default function DashBoardPage() {
   const [createdForm, setCreatedForm] = useState(() => location.state?.createdForm ?? null)
   const createButtonRef = useRef(null)
   const closeCreateModal = useCallback(() => setIsModalOpen(false), [])
-  const { events, count, loading, error, removeEventLocally } = useFetchEvents()
+  const { events, count, loading, error, retry, removeEventLocally } = useFetchEvents()
 
   // 새로고침하거나 뒤로 돌아왔을 때 안내가 다시 뜨지 않도록, 넘겨받은 값은 주소 기록에서 바로 지운다.
   useEffect(() => {
@@ -72,7 +72,12 @@ export default function DashBoardPage() {
           </div>
         )}
         {!loading && error && (
-          <div className='dashBoard-eventList__message'>조회 페이지 목록을 불러오지 못했습니다.</div>
+          <div className='dashBoard-eventList__message'>
+            <p>조회 페이지 목록을 불러오지 못했습니다.</p>
+            <button type='button' className='dashBoard-retry' onClick={retry}>
+              다시 시도
+            </button>
+          </div>
         )}
         {!loading && !error && events.length === 0 && (
           <div className='dashBoard-emptyState'>

@@ -4,6 +4,7 @@ import {
   clearAuthSession,
   getAuthSessionId,
   getStoredAccessToken,
+  hasValidSession,
   isProtectedPath,
   refreshAuthSession,
   setAuthSession,
@@ -74,14 +75,16 @@ export const logout = async () => {
 }
 
 // 401 로 세션이 지워졌을 때만 로그인 화면으로 보낸다. 일시 오류는 화면이 재시도 안내를 띄운다.
+// 그 사이 다른 탭에서 새로 로그인해 쓸 수 있는 세션이 있으면 안내도 이동도 하지 않는다(이동 직전에도 다시 확인한다).
 export const handleAuthFailure = (error) => {
-  if (!(error instanceof AuthUnauthorizedError) || !isProtectedPath()) return
+  if (!(error instanceof AuthUnauthorizedError) || !isProtectedPath() || hasValidSession()) return
 
   toast.error('로그인 시간이 만료되었습니다. 다시 로그인해주세요.', {
     duration: 1800,
   })
 
   window.setTimeout(() => {
+    if (hasValidSession()) return
     window.location.href = '/login'
   }, 250)
 }
@@ -104,10 +107,20 @@ api.interceptors.request.use(
 
     if (requireAuth) {
       try {
-        const accessToken = await authRefresher.getUsableAccessToken()
-        config._authToken = accessToken
-        config._authEpoch = getAuthSessionId()
-        config.headers.Authorization = `Bearer ${accessToken}`
+        if (config._retry) {
+          // 401 뒤 다시 보낼 때는 저장소를 다시 읽지 않고 recoverFromUnauthorized 가 확인한 토큰을 붙인다.
+          // 그 사이 다른 탭에서 세션이 바뀌었으면 보내지 않는다(이전 계정의 요청이 새 계정 토큰으로 가지 않게).
+          const retryToken = authRefresher.confirmRetryToken(
+            { token: config._authToken, epoch: config._authEpoch },
+            config._retryToken,
+          )
+          config.headers.Authorization = `Bearer ${retryToken}`
+        } else {
+          const accessToken = await authRefresher.getUsableAccessToken()
+          config._authToken = accessToken
+          config._authEpoch = getAuthSessionId()
+          config.headers.Authorization = `Bearer ${accessToken}`
+        }
       } catch (authError) {
         // 요청을 보내지 않으므로 여기서 중복 요청 기록을 지운다.
         pendingRequests.delete(key)
@@ -137,7 +150,7 @@ api.interceptors.response.use(
       originalRequest._retry = true
 
       try {
-        await authRefresher.recoverFromUnauthorized({
+        originalRequest._retryToken = await authRefresher.recoverFromUnauthorized({
           token: originalRequest._authToken,
           epoch: originalRequest._authEpoch,
         })
@@ -146,7 +159,7 @@ api.interceptors.response.use(
         return Promise.reject(authError)
       }
 
-      // 요청 인터셉터가 최신 토큰을 다시 붙인다.
+      // 요청 인터셉터가 세션을 다시 확인한 뒤 _retryToken 을 붙인다.
       return api(originalRequest)
     }
 

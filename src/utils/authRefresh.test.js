@@ -14,9 +14,10 @@ const NOW = 1_800_000_000_000
 const MINUTE = 60 * 1000
 
 let tokenSeq = 0
-const makeToken = (expiresAt) => {
+// sub 를 주지 않으면 계정을 확인할 수 없는 예전 형태의 토큰이다.
+const makeToken = (expiresAt, sub) => {
   tokenSeq += 1
-  const payload = btoa(JSON.stringify({ exp: Math.floor(expiresAt / 1000), n: tokenSeq }))
+  const payload = btoa(JSON.stringify({ sub, exp: Math.floor(expiresAt / 1000), n: tokenSeq }))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '')
@@ -415,4 +416,230 @@ test('Web Locks 를 지원하지 않으면 잠금 없이 실행한다', async ()
   const { refresher } = setup({ locks: undefined, responses: [{ status: 200, accessToken: fresh }] })
 
   assert.equal(await refresher.recover(), fresh)
+})
+
+// 계정(sub) 확인. 서버는 access·refresh 토큰 모두 sub 에 계정 이름을 넣는다.
+// 다른 탭의 Google 로그인은 /jwt/exchange 로 세션을 바꾸기 전에 refresh 쿠키부터 새 계정 것으로 바꾸므로,
+// 세션 id 가 그대로인 동안에도 refresh 가 다른 계정의 토큰을 돌려줄 수 있다.
+const ACCOUNT_A = 'a@hub.kr'
+const ACCOUNT_B = 'b@hub.kr'
+
+test('401 재시도 중 refresh 가 다른 계정의 토큰을 주면 새 세션으로 바꾸고 이전 계정 요청은 다시 보내지 않는다', async () => {
+  const usedToken = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const accountB = makeToken(NOW + 60 * MINUTE, ACCOUNT_B)
+  const { refresher, session, transport } = setup({
+    accessToken: usedToken,
+    responses: [{ status: 200, accessToken: accountB }],
+  })
+
+  await assert.rejects(refresher.recoverFromUnauthorized({ token: usedToken, epoch: 'epoch-1' }), AuthSessionChangedError)
+  assert.equal(transport.calls.length, 1)
+  // 이전 계정의 캐시를 비우고 세션 id 를 바꾸는 startSession 으로 저장한다.
+  assert.equal(session.state.started, 1)
+  assert.notEqual(session.state.epoch, 'epoch-1')
+  assert.equal(session.state.accessToken, accountB)
+  assert.equal(session.state.cleared, 0)
+  assert.equal(refresher.getStatus(), 'idle')
+})
+
+test('401 재시도 때 저장된 토큰이 다른 계정이면 같은 세션 id 여도 재사용하지 않는다', async () => {
+  const accountB = makeToken(NOW + 60 * MINUTE, ACCOUNT_B)
+  const { refresher, session, transport } = setup({ accessToken: accountB })
+  const request = { token: makeToken(NOW + 60 * MINUTE, ACCOUNT_A), epoch: 'epoch-1' }
+
+  await assert.rejects(refresher.recoverFromUnauthorized(request), AuthSessionChangedError)
+  assert.equal(transport.calls.length, 0)
+  assert.equal(session.state.accessToken, accountB)
+  assert.equal(session.state.started, 0)
+  assert.equal(session.state.cleared, 0)
+})
+
+test('401 처리가 잠금을 기다리는 동안 저장된 토큰이 다른 계정으로 바뀌면 재사용하지 않는다', async () => {
+  const usedToken = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const session = createSession(usedToken)
+  const locks = createLocks()
+  const accountB = makeToken(NOW + 60 * MINUTE, ACCOUNT_B)
+  let release
+  const otherTab = locks.request('hubspace-auth', { mode: 'exclusive' }, () => new Promise((resolve) => (release = resolve)))
+  const { refresher, transport } = setup({ session, locks })
+
+  const pending = refresher.recoverFromUnauthorized({ token: usedToken, epoch: 'epoch-1' })
+  await flush()
+  session.saveAccessToken(accountB) // 세션 id 는 그대로인 채 다른 계정 토큰이 저장됐다
+  release()
+  await otherTab
+
+  await assert.rejects(pending, AuthSessionChangedError)
+  assert.equal(transport.calls.length, 0)
+  assert.equal(session.state.accessToken, accountB)
+})
+
+test('페이지 진입 복구는 refresh 가 다른 계정의 토큰을 주면 새 세션으로 바꿔 그 토큰을 쓴다', async () => {
+  const accountB = makeToken(NOW + 60 * MINUTE, ACCOUNT_B)
+  const { refresher, session } = setup({
+    accessToken: makeToken(NOW - MINUTE, ACCOUNT_A),
+    responses: [{ status: 200, accessToken: accountB }],
+  })
+
+  assert.equal(await refresher.recover(), accountB)
+  assert.equal(session.state.started, 1)
+  assert.equal(session.state.accessToken, accountB)
+  assert.equal(refresher.getStatus(), 'idle')
+})
+
+test('보호된 요청 직전 갱신이 다른 계정의 토큰을 주면 그 요청을 보내지 않는다', async () => {
+  const accountB = makeToken(NOW + 60 * MINUTE, ACCOUNT_B)
+  const { refresher, session } = setup({
+    accessToken: makeToken(NOW - MINUTE, ACCOUNT_A),
+    responses: [{ status: 200, accessToken: accountB }],
+  })
+
+  await assert.rejects(refresher.getUsableAccessToken(), AuthSessionChangedError)
+  assert.equal(session.state.started, 1)
+  assert.equal(session.state.accessToken, accountB)
+})
+
+test('진행 중인 갱신을 공유해도 받은 토큰이 401 요청의 계정과 다르면 다시 보내지 않는다', async () => {
+  const session = createSession(null)
+  const accountB = makeToken(NOW + 60 * MINUTE, ACCOUNT_B)
+  let release
+  const { refresher, transport } = setup({
+    session,
+    responses: [() => new Promise((resolve) => (release = () => resolve({ status: 200, accessToken: accountB })))],
+  })
+
+  // 저장된 토큰 없이 시작한 갱신은 계정을 비교하지 않는다.
+  const shared = refresher.refresh()
+  const retry = refresher.recoverFromUnauthorized({ token: makeToken(NOW + 60 * MINUTE, ACCOUNT_A), epoch: 'epoch-1' })
+  await flush()
+  release()
+
+  assert.equal(await shared, accountB)
+  await assert.rejects(retry, AuthSessionChangedError)
+  assert.equal(transport.calls.length, 1)
+})
+
+test('같은 계정의 갱신은 지금처럼 같은 세션에 저장하고 그 토큰으로 다시 보낸다', async () => {
+  const usedToken = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const renewed = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const { refresher, session } = setup({
+    accessToken: usedToken,
+    responses: [{ status: 200, accessToken: renewed }],
+  })
+
+  assert.equal(await refresher.recoverFromUnauthorized({ token: usedToken, epoch: 'epoch-1' }), renewed)
+  assert.equal(session.state.accessToken, renewed)
+  assert.equal(session.state.epoch, 'epoch-1')
+  assert.equal(session.state.started, 0)
+})
+
+test('같은 계정이면 다른 요청이 이미 갱신한 토큰을 재사용한다', async () => {
+  const renewed = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const { refresher, transport } = setup({ accessToken: renewed })
+
+  assert.equal(
+    await refresher.recoverFromUnauthorized({ token: makeToken(NOW + 60 * MINUTE, ACCOUNT_A), epoch: 'epoch-1' }),
+    renewed,
+  )
+  assert.equal(transport.calls.length, 0)
+})
+
+test('refresh 가 계정을 확인할 수 없는 토큰을 주면 기존 세션을 덮어쓰지 않는다', async () => {
+  const usedToken = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const { refresher, session } = setup({
+    accessToken: usedToken,
+    responses: [{ status: 200, accessToken: makeToken(NOW + 60 * MINUTE) }],
+  })
+
+  await assert.rejects(refresher.recoverFromUnauthorized({ token: usedToken, epoch: 'epoch-1' }), AuthSessionChangedError)
+  assert.equal(session.state.accessToken, usedToken)
+  assert.equal(session.state.epoch, 'epoch-1')
+  assert.equal(session.state.started, 0)
+  assert.equal(session.state.cleared, 0)
+})
+
+test('sub 가 없는 예전 토큰으로 보낸 요청은 계정을 비교하지 않는다', async () => {
+  const usedToken = makeToken(NOW + 60 * MINUTE)
+  const renewed = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const { refresher, session } = setup({
+    accessToken: usedToken,
+    responses: [{ status: 200, accessToken: renewed }],
+  })
+
+  assert.equal(await refresher.recoverFromUnauthorized({ token: usedToken, epoch: 'epoch-1' }), renewed)
+  assert.equal(session.state.accessToken, renewed)
+  assert.equal(session.state.started, 0)
+})
+
+// ApiClient 는 401 뒤 다시 보낼 때 저장소를 다시 읽지 않고, recoverFromUnauthorized 가 돌려준 토큰을 이 확인을 거쳐 붙인다.
+test('401 뒤 다시 보내기 전에 다른 탭에서 세션이 바뀌었으면 보내지 않는다', async () => {
+  const usedToken = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const renewed = makeToken(NOW + 60 * MINUTE, ACCOUNT_A)
+  const { refresher, session } = setup({
+    accessToken: usedToken,
+    responses: [{ status: 200, accessToken: renewed }],
+  })
+  const request = { token: usedToken, epoch: 'epoch-1' }
+
+  const retryToken = await refresher.recoverFromUnauthorized(request)
+  assert.equal(refresher.confirmRetryToken(request, retryToken), renewed)
+
+  session.startSession(makeToken(NOW + 60 * MINUTE, ACCOUNT_B)) // 다시 보내기 직전에 다른 탭에서 B 로 로그인
+  assert.throws(() => refresher.confirmRetryToken(request, retryToken), AuthSessionChangedError)
+})
+
+test('401 뒤 다시 보낼 토큰이 원래 요청과 다른 계정이면 보내지 않는다', () => {
+  const { refresher } = setup({ accessToken: makeToken(NOW + 60 * MINUTE, ACCOUNT_A) })
+  const request = { token: makeToken(NOW + 60 * MINUTE, ACCOUNT_A), epoch: 'epoch-1' }
+
+  assert.throws(
+    () => refresher.confirmRetryToken(request, makeToken(NOW + 60 * MINUTE, ACCOUNT_B)),
+    AuthSessionChangedError,
+  )
+  assert.throws(() => refresher.confirmRetryToken({ ...request, epoch: 'epoch-old' }, request.token), AuthSessionChangedError)
+})
+
+// refresh 를 기다리는 동안 다른 탭에서 새로 로그인하면, 이전 refresh 쿠키로 보낸 요청은 401 을 받는다.
+// 그 401 로 새 세션을 지우거나 로그인 화면으로 보내지 않는다(handleAuthFailure 는 AuthUnauthorizedError 에만 반응한다).
+test('refresh 가 401 을 받기 전에 세션이 바뀌었으면 새 세션을 지우지 않고 세션 변경으로 끝낸다', async () => {
+  const session = createSession(makeToken(NOW - MINUTE, ACCOUNT_A))
+  const accountB = makeToken(NOW + 60 * MINUTE, ACCOUNT_B)
+  const { refresher } = setup({
+    session,
+    responses: [
+      () => {
+        session.startSession(accountB) // 응답 전에 다른 탭에서 B 로 로그인
+        return Promise.resolve({ status: 401 })
+      },
+    ],
+  })
+
+  await assert.rejects(refresher.refresh(), AuthSessionChangedError)
+  assert.equal(session.state.accessToken, accountB)
+  assert.equal(session.state.cleared, 0)
+  assert.equal(refresher.getStatus(), 'idle')
+})
+
+test('refresh 응답의 accessToken 이 비어 있지 않은 문자열이 아니면 저장하지 않고 일시 오류로 끝낸다', async () => {
+  for (const accessToken of [12345, { token: 'x' }, ['x'], '']) {
+    const usedToken = makeToken(NOW - MINUTE, ACCOUNT_A)
+    const { refresher, session, transport } = setup({ accessToken: usedToken, responses: [{ status: 200, accessToken }] })
+
+    await assert.rejects(refresher.refresh(), AuthUnavailableError)
+    assert.equal(session.state.accessToken, usedToken)
+    assert.equal(session.state.started, 0)
+    assert.equal(transport.calls.length, 1)
+  }
+})
+
+test('401 뒤 다시 보낼 토큰이 문자열이 아니거나 만료됐으면 보내지 않는다', () => {
+  const { refresher } = setup({ accessToken: makeToken(NOW + 60 * MINUTE) })
+  // 원래 토큰에 sub 가 없어 계정 비교를 건너뛰는 경우에도 막는다.
+  const request = { token: makeToken(NOW + 60 * MINUTE), epoch: 'epoch-1' }
+
+  for (const retryToken of [undefined, null, 12345, makeToken(NOW - MINUTE)]) {
+    assert.throws(() => refresher.confirmRetryToken(request, retryToken), AuthUnavailableError)
+  }
+  const usable = makeToken(NOW + 60 * MINUTE)
+  assert.equal(refresher.confirmRetryToken(request, usable), usable)
 })
