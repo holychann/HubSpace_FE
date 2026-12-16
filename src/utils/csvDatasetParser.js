@@ -4,6 +4,9 @@
 
 export const PREVIEW_ROW_LIMIT = 5
 
+// 백엔드 FileDatasetParser 와 같은 유효 데이터 행 상한. 1행(헤더)과 빈 행은 세지 않는다.
+export const MAX_DATA_ROWS = 30000
+
 const EOF = null
 const QUOTE = '"'
 
@@ -159,6 +162,10 @@ export const parseCsvDataset = (buffer, fileName) => {
   let line
   while ((line = reader.next()) !== null) {
     if (isBlankRow(line)) continue
+    // 상한을 넘는 행을 만나면 나머지는 읽지 않고 거부한다. 백엔드처럼 컬럼 수 검사보다 먼저 한다.
+    if (rows.length >= MAX_DATA_ROWS) {
+      throw new Error('명단은 최대 30,000행까지 올릴 수 있습니다.')
+    }
     if (line.length !== headers.length) {
       throw new Error(
         `${reader.recordNumber()}행: 값이 ${line.length}개입니다. 헤더와 같은 ${headers.length}개여야 합니다.`,

@@ -9,6 +9,19 @@ const parse = (text, fileName = 'list.csv') => parseCsvDataset(encode(text), fil
 const rejects = (text, message, fileName) =>
   assert.throws(() => parse(text, fileName), { message })
 
+const ROW_LIMIT_MESSAGE = '명단은 최대 30,000행까지 올릴 수 있습니다.'
+
+// 헤더와 유효 데이터 행 count 개의 줄. 1,000행마다 빈 행과 공백뿐인 행을 끼워 파일 줄 수가 count + 1 을 넘게 한다.
+const linesWithDataRows = (count) => {
+  const lines = ['이름,번호']
+  for (let i = 1; i <= count; i += 1) {
+    lines.push(`이름${i},${i}`)
+    if (i % 1000 === 0) lines.push('', ' , ')
+  }
+  return lines
+}
+const csvOf = (lines) => `${lines.join('\n')}\n`
+
 test('CSV 헤더, 행 수, 상위 5행을 읽는다', () => {
   const rows = Array.from({ length: 7 }, (_, i) => `이름${i},${i}`).join('\n')
   const result = parse(`이름,번호\n${rows}\n`)
@@ -135,6 +148,27 @@ test('빈 파일, 빈 헤더, 데이터 없는 파일을 거부한다', () => {
 test('헤더 이름이 비었거나 중복되면 거부한다', () => {
   rejects('이름,,번호\n1,2,3\n', '1행(헤더): 2번째 열의 이름이 비어 있습니다.')
   rejects('이름, 이름\n1,2\n', "1행(헤더): '이름' 컬럼 이름이 중복되었습니다.")
+})
+
+test('유효 데이터 행 30,000개는 빈 행이 섞여 파일 줄 수가 더 많아도 받는다', () => {
+  const lines = linesWithDataRows(30000)
+  assert.ok(lines.length > 30001)
+
+  const result = parse(csvOf(lines))
+
+  assert.equal(result.rowCount, 30000)
+})
+
+test('유효 데이터 행이 30,000개를 넘으면 거부한다', () => {
+  rejects(csvOf(linesWithDataRows(30001)), ROW_LIMIT_MESSAGE)
+})
+
+test('30,001번째 유효 데이터 행에서 바로 멈추고 그 뒤의 형식 오류는 읽지 않는다', () => {
+  rejects(csvOf([...linesWithDataRows(30001), '"닫히지 않은 따옴표,1']), ROW_LIMIT_MESSAGE)
+})
+
+test('30,001번째 유효 데이터 행은 컬럼 수가 달라도 행 수 상한 오류를 먼저 낸다 (백엔드와 같은 순서)', () => {
+  rejects(csvOf([...linesWithDataRows(30000), '이름30001,30001,추가']), ROW_LIMIT_MESSAGE)
 })
 
 test('새 헤더에 있는 컬럼만 순서대로 남기고 사라진 컬럼은 뺀다', () => {
