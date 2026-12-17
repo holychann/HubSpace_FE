@@ -73,16 +73,22 @@
     --lookup-group-gap: 64px;
     padding-inline: 40px;
   }
-
-  .gradient-layout.lookup-layout--wide-gap {
-    --lookup-group-gap: 128px;
-  }
 }
 
 @media (min-width: 1024px) {
   .gradient-layout.lookup-layout {
     --lookup-top-padding: 103px;
     --lookup-bottom-padding: clamp(88px, 18svh, 180px);
+  }
+}
+
+/* 카드 없는 결과(FILE 미조회): 768px 이상에서는 본문~버튼 간격을 기본(64px)으로 유지하고,
+   로고 헤더와 하단 푸터 사이 정중앙에 상태 카드~버튼 묶음이 놓이도록 상하 여백을 대칭으로 맞춘다. */
+@media (min-width: 768px) {
+  .gradient-layout.lookup-layout--wide-gap {
+    --lookup-top-padding: 88px;
+    --lookup-bottom-padding: 80px;
+    --lookup-group-gap: 64px;
   }
 }
 
