@@ -1,0 +1,36 @@
+// 요청 응답 제한 시간과 시간 초과 문구. 브라우저 전역에 기대지 않아 node --test 로 검사한다.
+// 제한이 없으면 연결이 조용히 멈췄을 때 요청이 끝나지 않고, 같은 요청이 중복 요청 차단에 걸려 새로고침 전까지 다시 시도할 수 없다.
+
+// 일반 요청. 작업 오버레이의 '늦어지고 있어요' 안내(workOverlayStore.js 의 15초)보다 뒤에 끝나게 한다.
+export const DEFAULT_TIMEOUT_MS = 20 * 1000
+
+// 공개 조회(/search). 큰 명단을 처음 읽을 때 백엔드가 단계마다 30초(load-wait-timeout)까지 기다린다.
+// 다시 보내도 되는 읽기라 Nginx 제한(60초)까지 기다리지 않는다.
+export const SEARCH_TIMEOUT_MS = 35 * 1000
+
+// 백엔드 Nginx 의 proxy_read_timeout(60초)보다 조금 길게 둔 값. 새로 만들거나 바꾸는 긴 작업은 서버보다 먼저 끊지 않는다.
+// 먼저 끊으면 서버에서는 성공했는데 다시 시도해 Google Form 이나 조회 페이지가 두 개 생길 수 있다.
+const SERVER_LIMIT_TIMEOUT_MS = 65 * 1000
+
+// Google Form 생성(/form). 백엔드가 Google 토큰·Drive·Forms API 를 차례로 부른다.
+export const FORM_CREATE_TIMEOUT_MS = SERVER_LIMIT_TIMEOUT_MS
+
+// 파일을 보내는 시간을 셈할 때 쓰는 느린 업로드 속도. 1Mbps = 1ms 에 125바이트.
+const SLOW_UPLOAD_BYTES_PER_MS = 125
+
+// 파일 업로드(생성·명단 교체). 브라우저의 제한 시간에는 파일을 보내는 시간도 들어가지만 Nginx 의 60초는 다 받은 뒤부터 센다.
+// 큰 파일을 느린 회선으로 올릴 때 보내는 도중에 끊기지 않도록 파일 크기만큼 더한다.
+export const getUploadTimeoutMs = (fileSize) =>
+  SERVER_LIMIT_TIMEOUT_MS + Math.ceil((fileSize || 0) / SLOW_UPLOAD_BYTES_PER_MS)
+
+// axios 기본 문구(timeout of 20000ms exceeded)가 화면에 그대로 나오지 않게 timeoutErrorMessage 로 넘긴다.
+export const TIMEOUT_MESSAGE = '서버 응답이 늦어지고 있습니다. 잠시 후 다시 시도해주세요.'
+// 서버에서는 만들어졌거나 바뀌었을 수 있으므로 바로 다시 시도하게 하지 않는다.
+export const CREATE_TIMEOUT_MESSAGE =
+  '응답이 늦어 생성 여부를 확인하지 못했습니다. 대시보드에서 확인해주세요.'
+export const REPLACE_TIMEOUT_MESSAGE =
+  '응답이 늦어 파일 변경 여부를 확인하지 못했습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.'
+
+// 응답 없이 제한 시간이 지나 끝난 요청인지 본다. 서버가 응답한 오류(4xx·5xx)와 네트워크 오류는 아니다.
+export const isTimeoutError = (error) =>
+  !error?.response && (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT')

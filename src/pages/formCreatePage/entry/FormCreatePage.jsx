@@ -189,7 +189,7 @@ export default function FormCreatePage() {
           </p>
         </div>
 
-        <section className='formCreate-preview' aria-labelledby='formCreate-preview-title'>
+        <section className='formCreate-preview' aria-label='폼 생성 미리보기'>
           {/*<div className='formCreate-preview__header'>*/}
           {/*  <h2 id='formCreate-preview-title' className='formCreate-preview__title'>*/}
           {/*    폼 생성 미리보기*/}
@@ -231,9 +231,15 @@ export default function FormCreatePage() {
               <div className='formCreate-fieldInputRow'>
                 {['정보 1', '정보 2', '정보 3'].map((label, index) => (
                   <div key={label} className='formCreate-fieldInput'>
-                    <div className='formCreate-fieldInput__label'>{label}</div>
+                    <label
+                      htmlFor={`formCreate-field-${index + 1}`}
+                      className='formCreate-fieldInput__label'
+                    >
+                      {label}
+                    </label>
                     <div className='formCreate-fieldInput__box'>
                       <input
+                        id={`formCreate-field-${index + 1}`}
                         className={`formCreate-fieldInput__input ${
                           selectedFields[index].trim() ? 'formCreate-fieldInput__input--filled' : ''
                         }`}

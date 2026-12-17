@@ -1,3 +1,5 @@
+import { isTimeoutError } from '../../../apis/requestTimeout.js'
+
 export const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
 
 export const toSearchValue = (columns) => [...columns, ...EMPTY_SEARCH_VALUE].slice(0, 3)
@@ -129,6 +131,8 @@ export const toSubmitError = (err, { isFileChanged = false, fileAlreadyReplaced 
   }
 
   if (err?.isAxiosError && !err.response) {
+    // 파일 교체의 시간 초과 문구는 replaceFileDataset 이 정한다.
+    if (isFileChanged && isTimeoutError(err)) return { needsRefresh: true, message: err.message }
     return {
       needsRefresh: true,
       message: isFileChanged

@@ -247,6 +247,17 @@ test('네트워크 오류는 원본 오류를 그대로 전파하고 캐시를 �
   assert.equal(calls.invalidate, 0)
 })
 
+test('시간 초과는 원본 오류를 그대로 전파하되, 서버에서는 만들어졌을 수 있어 목록 캐시를 비운다', async () => {
+  const original = Object.assign(new Error('대시보드에서 확인해주세요.'), { code: 'ECONNABORTED' })
+  const { promise, calls } = run(async () => {
+    throw original
+  })
+
+  await assert.rejects(promise, (error) => error === original)
+  assert.equal(calls.invalidate, 1)
+  assert.equal(getFileCreateErrorMessage(original), '대시보드에서 확인해주세요.')
+})
+
 test('AuthUnauthorizedError 는 원본 오류를 그대로 전파하고 캐시를 비우지 않는다', async () => {
   const original = new AuthUnauthorizedError()
   const { promise, calls } = run(async () => {

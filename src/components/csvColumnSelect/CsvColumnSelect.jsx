@@ -1,11 +1,12 @@
 import './CsvColumnSelect.css'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import EventDropdown from '../eventDropdown/EventDropdown'
 import { Icon } from '../icon/Icon'
 // 다크 테마에서 선 색을 바꿀 수 있게 SVG 를 직접 그린다.
 import DisplayColumnRemoveIcon from '../../assets/detail/display-column-remove.svg?react'
 import InfoIcon from '../../assets/create/create-info.svg?react'
 import { getDuplicateKeyNotice } from '../../utils/csvDuplicateKeys'
+import { useDismissableList } from '../../utils/useDismissableList'
 
 const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
 const NO_DUPLICATE_KEY_GROUPS = []
@@ -26,6 +27,8 @@ export default function CsvColumnSelect({
   const [openedColumns, setOpenedColumns] = useState(null)
   const isDisabled = disabled || columns.length === 0
   const isDisplayOpen = openedColumns === columns && !isDisabled
+  const closeDisplay = useCallback(() => setOpenedColumns(null), [])
+  const { containerRef, toggleRef, closeAndFocusToggle } = useDismissableList(isDisplayOpen, closeDisplay)
   // 파일이 없으면 이전 선택값을 보여주지 않는다. 다음 파일을 읽을 때 페이지가 기준으로 다시 쓴다.
   const shownSearch = columns.length ? searchValue : EMPTY_SEARCH_VALUE
   const shownDisplay = columns.length ? displayValue : []
@@ -121,9 +124,10 @@ export default function CsvColumnSelect({
           {/*</div>*/}
         </div>
 
-        <div className='csvColumnSelect-display__field'>
+        <div ref={containerRef} className='csvColumnSelect-display__field'>
           <button
             type='button'
+            ref={toggleRef}
             className={`csvColumnSelect-display__toggle ${
               shownDisplay.length ? 'csvColumnSelect-display__toggle--selected' : ''
             } ${
@@ -183,7 +187,7 @@ export default function CsvColumnSelect({
                 <button
                   type='button'
                   className='csvColumnSelect-display__action csvColumnSelect-display__action--done'
-                  onClick={() => setOpenedColumns(null)}
+                  onClick={closeAndFocusToggle}
                 >
                   선택 완료
                 </button>

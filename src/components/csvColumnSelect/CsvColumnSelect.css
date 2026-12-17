@@ -146,6 +146,7 @@
 }
 
 .csvColumnSelect-display__toggle:focus-visible,
+.csvColumnSelect-display__checkbox:focus-visible,
 .csvColumnSelect-display__action:focus-visible,
 .csvColumnSelect-display__chip:focus-visible {
   outline: 2px solid var(--color-select-open-border);
@@ -496,6 +497,7 @@
 }
 
 [data-theme='dark'] .csvColumnSelect-display__toggle:focus-visible,
+[data-theme='dark'] .csvColumnSelect-display__checkbox:focus-visible,
 [data-theme='dark'] .csvColumnSelect-display__action:focus-visible,
 [data-theme='dark'] .csvColumnSelect-display__chip:focus-visible {
   outline-color: var(--home-dark-border-open);

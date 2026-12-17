@@ -1,3 +1,4 @@
+import { SEARCH_TIMEOUT_MS } from '../../../apis/requestTimeout'
 import { apiGetPublic } from '../../../utils/ApiUtil'
 
 export const fetchUserSearch = async (eventId, userSearchData) => {
@@ -18,7 +19,7 @@ export const fetchUserSearch = async (eventId, userSearchData) => {
   })
 
   try {
-    const res = await apiGetPublic(requestUrl)
+    const res = await apiGetPublic(requestUrl, { timeout: SEARCH_TIMEOUT_MS })
     console.debug('[UserSearch][Response]', res)
     return res
   } catch (err) {

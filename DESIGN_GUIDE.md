@@ -7,7 +7,7 @@
 | 계열 | 화면 | 특징 |
 |---|---|---|
 | 관리자 화면 | 대시보드, 종료된 이벤트, 이벤트 생성(CSV·폼), 조회 페이지 상세정보(FILE·FORM) | `AdminLayout` 안에서 회색 배경(`--color-background`) 위에 흰 카드 섹션을 쌓는다. 종료된 이벤트(`/dashboard/closed`)만 진행 중 목록과 헷갈리지 않게 카드 대신 한 장의 표를 쓰고 첫 열에 종료일을 둔다(`src/pages/closedEventsPage`, 767px 이하는 머리글 없이 종료일·제목·조회 수만 보이는 행 목록과 연도 묶음 머리). 모든 관리자 화면(대시보드·종료된 이벤트·이벤트 생성 `/newcsv`·`/newform`·상세정보 `/editcsv/:id`·`/editform/:id`)이 홈과 같은 다크 테마를 쓴다(`AdminLayout` 이 `homeTheme.js` 의 경로 목록을 보고 정함. 첫 화면 바탕색은 `index.html` 의 인라인 스크립트가 같은 목록으로 먼저 칠하므로 경로를 더할 때 둘 다 고친다, 다크 색 상수는 `palette.css` 의 `--home-dark-*`, 공통 헤더 다크는 `Header.css`) |
-| 공개 화면 | 조회(`/search`), 결과(`/result`), 약관 | `GradientLayout`의 그라데이션 SVG 배경 위에 가운데 정렬된 좁은 카드(최대 411px). 조회·결과는 홈과 같은 다크 테마를 쓴다(`GradientLayout` 이 정함, 다크 배경은 `auth-gradient-background-dark.svg`). 767px 이하 조회 화면은 제목~조회 버튼을 로고와 푸터 사이 가운데에 두고, 입력칸과 조회 버튼은 최대 300px로 폭을 맞춘다(`LookupLayout.css` 의 `--lookup-form-max-width`). 조회 화면 제목은 22px semibold(1024px 이상 24px)이고, 그 아래 8px(768px 이상 10px) 떨어진 곳에 한 줄 안내 문구를 14px regular 보조 색(다크 `--home-dark-text-secondary`)으로 둔다(768px 이상 15px, 1024px 이상 16px). 문구는 조회 페이지 유형에 따라 다르다(`UserFieldConfig.js` 의 `getLookupDescription`). 입력칸은 높이 48px·모서리 10px에 옅은 면(라이트 `rgb(255 255 255 / 0.6)`, 다크 `rgb(28 38 56 / 0.72)`)을 깔고, 조회 버튼은 모서리 10px·semibold다(`UserDetailPage.css`). 결과 화면의 본문~'다시 조회하기' 버튼 묶음은 조회 화면의 제목~조회 버튼 묶음과 같은 자리에 가운데 정렬하고(`LookupLayout`), 로딩 스피너도 그 중심 근처(화면 높이의 50%, 768~1023px 은 46%)에 두어 조회 → 로딩 → 결과의 중심이 흔들리지 않게 한다. 결과 카드는 조회 성공(조회된 정보)과 FORM 미조회('방금 신청하셨나요?')에 둔다. 카드~버튼 간격은 조회 화면의 입력칸~조회 버튼 간격과 같은 값(48px, 768px 이상 64px, `--lookup-group-gap`)을 쓰고, 카드가 없는 FILE 미조회는 모바일에서 본문~버튼 간격을 64px로 넓히고 768px 이상에서는 기본 간격(64px)을 유지한 채 상하 여백을 로고·푸터 기준 대칭으로 맞춰 화면 정중앙에 둔다(`wideGap`) |
+| 공개 화면 | 조회(`/search`), 결과(`/result`), 약관 | `GradientLayout`의 그라데이션 SVG 배경 위에 가운데 정렬된 좁은 카드(최대 411px). 조회·결과는 홈과 같은 다크 테마를 쓴다(`GradientLayout` 이 정함, 다크 배경은 `auth-gradient-background-dark.svg`). 약관(`/privacy`·`/terms`)은 `GradientLayout` 대신 회색 배경(`--color-background`) 위에 흰 문서 카드를 두고, 같은 다크 테마를 쓴다(`src/pages/policyPage`, 색은 `PolicyPage.css` 끝의 다크 블록). 767px 이하 조회 화면은 제목~조회 버튼을 로고와 푸터 사이 가운데에 두고, 입력칸과 조회 버튼은 최대 300px로 폭을 맞춘다(`LookupLayout.css` 의 `--lookup-form-max-width`). 조회 화면 제목은 22px semibold(1024px 이상 24px)이고, 그 아래 8px(768px 이상 10px) 떨어진 곳에 한 줄 안내 문구를 14px regular 보조 색(다크 `--home-dark-text-secondary`)으로 둔다(768px 이상 15px, 1024px 이상 16px). 문구는 조회 페이지 유형에 따라 다르다(`UserFieldConfig.js` 의 `getLookupDescription`). 입력칸은 높이 48px·모서리 10px에 옅은 면(라이트 `rgb(255 255 255 / 0.6)`, 다크 `rgb(28 38 56 / 0.72)`)을 깔고, 포커스를 받으면 라이트는 테두리 `#2d3b86` + 2px 링 `rgba(45, 59, 134, 0.16)`, 다크는 테두리 `--home-dark-border-open`으로 보여 준다. 조회 버튼은 모서리 10px·semibold다(`UserDetailPage.css`). 결과 화면의 본문~'다시 조회하기' 버튼 묶음은 조회 화면의 제목~조회 버튼 묶음과 같은 자리에 가운데 정렬하고(`LookupLayout`), 로딩 스피너도 그 중심 근처(화면 높이의 50%, 768~1023px 은 46%)에 두어 조회 → 로딩 → 결과의 중심이 흔들리지 않게 한다. 결과 카드는 조회 성공(조회된 정보)과 FORM 미조회('방금 신청하셨나요?')에 둔다. 카드~버튼 간격은 조회 화면의 입력칸~조회 버튼 간격과 같은 값(48px, 768px 이상 64px, `--lookup-group-gap`)을 쓰고, 카드가 없는 FILE 미조회는 모바일에서 본문~버튼 간격을 64px로 넓히고 768px 이상에서는 기본 간격(64px)을 유지한 채 상하 여백을 로고·푸터 기준 대칭으로 맞춰 화면 정중앙에 둔다(`wideGap`) |
 | 홈 | 홈(`/`, 로그인 버튼 포함) | 흰 바탕의 소개 화면. 공통 헤더(`src/components/header`)와 자체 푸터를 쓰고, 공통 푸터는 붙이지 않는다. 첫 화면은 궤도 그림(`HomeOrbit`), 버튼은 알약 모양(`src/pages/homePage`). 홈만 다크 테마가 있다: 기본은 기기 설정을 따르고, 푸터의 자동·라이트·다크 스위치로 고르면 저장한다(`useHomeTheme`, 색은 `HomePage.css` 끝의 다크 블록) |
 | 문의하기 | 문의하기(`/contact`) | 공통 헤더(`src/components/header`)와 흰 바탕에 FAQ·이메일 문의 영역. 아래에는 공통 푸터를 붙인다(`src/pages/contactPage`). 홈과 같은 다크 테마를 쓴다(색은 `ContactPage.css` 끝의 다크 블록, 떠 있는 공통 푸터는 `Footer.css`) |
 | 이용 방법 | 이용 방법(`/guide`) | 공통 헤더와 흰 바탕에 Google Forms·파일 업로드 탭, 단계별 설명과 화면 예시. 화면 예시는 실제 화면을 단순하게 옮긴 그림이다. 아래에는 공통 푸터를 붙인다(`src/pages/guidePage`). 홈과 같은 다크 테마를 쓴다(색은 `GuidePage.css` 끝의 다크 블록) |
@@ -121,6 +121,7 @@
 
 - 단일 선택: `EventDropdown`. 높이 40px(모바일 48px), 2px `--color-border` 테두리, 모서리 5px, 미선택은 `--color-input`, 선택되면 `#2d3b86` medium.
 - 다중 선택: 토글 버튼 + 체크박스 목록 + 하단 "전체 해제 / 선택 완료" + 선택된 값 칩 (`.csvColumnSelect-display__*`). 칩은 `#e9f3ff` 배경, `#2d3b86` 글자, × 제거 버튼.
+- 위 두 목록은 바깥을 누르거나 `Escape`를 누르면 닫힌다(`useDismissableList`, `src/utils`). `Escape`나 목록 안의 선택·'선택 완료'로 닫으면 포커스를 토글 버튼으로 돌려주고, 바깥을 눌러 닫거나 포커스가 이미 바깥에 있으면 돌려놓지 않는다.
 - 텍스트 입력: `EventInput`. 높이 40px(모바일 48px), 오른쪽에 연필 아이콘.
 - 조회 정보가 같은 행 안내(`CsvColumnSelect`의 `duplicateKeyGroups`, Figma '18 UX-7' `CsvDuplicateHint`): 고른 조회 항목(2~3개)의 값이 서로 같은 행이 명단에 있으면 '조회에 사용할 정보' 드롭다운 12px 아래에 한 줄로 알린다. 저장을 막지 않는 참고 정보라 배경·테두리·배지·목록 없이 16px 정보 아이콘(`create-info.svg`) + 6px 간격의 글자만 둔다. 강조 문장(어느 행인지)은 medium `#2d3b86`(다크 `--home-dark-icon`, 아이콘도 같은 색), 보조 문장(할 일)은 regular `--color-text-additional`(다크 `--home-dark-text-secondary`)이다. 데스크톱은 13px/20px로 두 문장을 8px 간격으로 나란히 두고, 767px 이하는 12px/18px로 줄을 나눈다. 다음 섹션까지의 간격(44px, 모바일 32px)은 그대로다. 문구는 겹치는 행 수와 묶음 수에 따라 달라지며(`getDuplicateKeyNotice`), 같은지는 백엔드 조회 규칙과 같은 정규화 값으로 판단한다(`src/utils/csvDuplicateKeys.js`). 조회 항목 값이 비어 있는 행은 알리지 않는다. `role='status'` 영역은 항상 두고 내용만 바꾼다.
 
@@ -201,7 +202,7 @@
 
 ## 6. 접근성과 상호작용
 
-- 키보드 포커스: `:focus-visible`에 `outline: 2px solid #2d3b86; outline-offset: 2px`.
+- 키보드 포커스: `:focus-visible`에 `outline: 2px solid #2d3b86; outline-offset: 2px`. `<button>`은 `reset.css`가 이 외곽선을 기본으로 주고, 다크 테마에서는 색만 `--home-dark-accent`로 바꾼다. 버튼마다 따로 정한 `:focus-visible`이 기본값보다 우선하므로, 잘리는 자리(목록 안 등)나 다른 색이 필요한 버튼만 직접 정한다.
 - hover 효과는 `@media (hover: hover)` 안에 둔다. 터치 기기에서 hover가 남지 않게 하기 위해서다.
 - 모바일 터치 대상은 최소 44px 높이를 확보한다.
 - 선택 가능한 요소는 `<button>` 또는 `<label>` + `<input>`으로 만든다. `aria-expanded`, `aria-controls`, `aria-live='polite'`(파일명 같은 동적 문구)를 기존 생성 화면처럼 붙인다.
@@ -210,7 +211,7 @@
 
 아래는 현재 코드에 남아 있는 차이다. 새 코드에서 그대로 따라 하지 말고, 관련 작업이 아니면 고치지도 않는다.
 
-- `reset.css`가 모든 `<button>`의 `outline`을 없앤다. 새 버튼에는 `:focus-visible` 외곽선을 직접 넣는다.
+- `reset.css`가 `<button>`에는 기본 `:focus-visible` 외곽선을 주지만 `input`·`textarea`의 `outline`은 계속 없앤다. 새 입력칸에는 포커스 표시를 직접 넣는다.
 - `EventButton`은 `<div>`로 감싸져 있어, 부모가 flex 일 때 크기를 바꾸려면 `.eventButton-button`을 직접 지정해야 한다.
 - `--color-main`(`#3280ff`)과 `#2d3b86`이 모두 강조색으로 쓰인다. 2.2절의 역할 구분을 따른다.
 - 반응형 기준이 `screen.css` 변수와 실제 미디어 쿼리(960/767/480)로 나뉘어 있다.

@@ -132,7 +132,6 @@ table {
 
 button {
   border: none;
-  outline: none;
   font: inherit;
   margin: 0;
   padding: 0;
@@ -148,6 +147,18 @@ button {
   text-transform: none;
   text-indent: 0;
   text-shadow: none;
+}
+
+/* 키보드로 이동했을 때 보이는 기본 포커스 표시. 마우스로 눌렀을 때는 보이지 않는다.
+   버튼마다 따로 정한 :focus-visible 이 항상 이기도록 다크 조건은 :where 로 감싸 우선순위를 올리지 않는다.
+   모달·토스트처럼 화면 바깥(body)에 그려지는 버튼도 어두운 바탕에서 보이게 문서 전체의 테마를 본다. */
+button:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: 2px;
+}
+
+:where(body:has([data-theme='dark'])) button:focus-visible {
+  outline-color: var(--home-dark-accent);
 }
 
 a {

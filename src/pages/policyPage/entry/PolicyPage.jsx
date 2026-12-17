@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import authLogo from '../../../assets/auth/auth-logo.png'
+import { useHomeTheme } from '../../homePage/utils/homeTheme'
 import { policyContent } from '../utils/policyContent'
 import './PolicyPage.css'
 
@@ -11,6 +12,8 @@ const getLineClassName = (line) => {
 }
 
 export default function PolicyPage({ type }) {
+  // 홈과 같은 테마를 쓴다(기기 설정, 홈 푸터 스위치로 고른 값).
+  const { theme } = useHomeTheme()
   const content = policyContent[type]
 
   if (!content) return null
@@ -23,7 +26,8 @@ export default function PolicyPage({ type }) {
   ))
 
   return (
-    <div className='policy-page'>
+    // 약관끼리는 새로고침 없이 오간다. 스크롤 위치와 펼친 목차가 다음 문서로 이어지지 않게 새로 그린다.
+    <div key={type} className='policy-page' data-theme={theme}>
       <div className='policy-page__inner'>
         <header className='policy-page__header'>
           <div className='policy-page__topBar'>

@@ -1,6 +1,7 @@
 import './EventDropdown.css'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Icon } from '../icon/Icon'
+import { useDismissableList } from '../../utils/useDismissableList'
 
 export default function EventDropdown({
   columns = [],
@@ -10,6 +11,12 @@ export default function EventDropdown({
 }) {
   const labels = ['정보 1', '정보 2', '정보 3']
   const [openIndex, setOpenIndex] = useState(null)
+  const closeList = useCallback(() => setOpenIndex(null), [])
+  // ref 는 열린 칸 하나에만 단다. 다른 칸을 누르면 이 칸이 닫히고 누른 칸이 열린다.
+  const { containerRef, toggleRef, closeAndFocusToggle } = useDismissableList(
+    openIndex !== null,
+    closeList,
+  )
 
   const toggleDropdown = (index) => {
     if (!disabled) setOpenIndex(openIndex === index ? null : index)
@@ -21,17 +28,22 @@ export default function EventDropdown({
     const newValues = [...value]
     newValues[index] = col
     onChange(newValues)
-    setOpenIndex(null)
+    closeAndFocusToggle()
   }
 
   return (
     <div className='eventDropdown-multi'>
       {value.map((val, index) => (
-        <div key={index} className={`eventDropdown ${disabled ? 'eventDropdown--disabled' : ''}`}>
+        <div
+          key={index}
+          ref={openIndex === index ? containerRef : undefined}
+          className={`eventDropdown ${disabled ? 'eventDropdown--disabled' : ''}`}
+        >
           <div className='eventDropdown__label'>{labels[index]}</div>
 
           <button
             type='button'
+            ref={openIndex === index ? toggleRef : undefined}
             className={`eventDropdown__toggle ${
               val !== '선택' ? 'eventDropdown__toggle--selected' : ''
             }`}

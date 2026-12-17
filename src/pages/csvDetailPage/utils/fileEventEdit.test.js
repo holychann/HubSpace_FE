@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { REPLACE_TIMEOUT_MESSAGE } from '../../../apis/requestTimeout.js'
 import {
   EMPTY_SEARCH_VALUE,
   getBlockedReason,
@@ -321,4 +322,17 @@ test('상황별 오버레이 문구·완료 토스트·오류 변환을 구분�
   assert.equal(toSubmitError({ isAxiosError: true }, { isFileChanged: false }).needsRefresh, true)
   assert.deepEqual(toSearchValue(['이름']), ['이름', '선택', '선택'])
   assert.deepEqual(EMPTY_SEARCH_VALUE, ['선택', '선택', '선택'])
+})
+
+test('파일 교체가 시간 초과되면 요청이 정한 문구를 쓰고 최신 정보를 다시 불러오게 한다', () => {
+  const timeout = { isAxiosError: true, code: 'ECONNABORTED', message: REPLACE_TIMEOUT_MESSAGE }
+  assert.deepEqual(toSubmitError(timeout, { isFileChanged: true }), {
+    needsRefresh: true,
+    message: REPLACE_TIMEOUT_MESSAGE,
+  })
+
+  // 네트워크 오류와 이름만 바꾼 요청은 기존 문구를 쓴다.
+  const networkError = { isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' }
+  assert.match(toSubmitError(networkError, { isFileChanged: true }).message, /파일이 변경되었는지 확인할 수 없습니다/)
+  assert.match(toSubmitError(timeout, { isFileChanged: false }).message, /이름이 수정되었는지 확인할 수 없습니다/)
 })

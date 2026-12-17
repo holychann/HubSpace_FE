@@ -159,12 +159,16 @@
   box-sizing: border-box;
   padding: 0 14px;
 
-  transition: border-color 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
-/* 입력 필드 클릭 시 */
+/* 입력 필드 포커스(클릭·키보드). reset.css 가 outline 을 없애므로 테두리와 포커스 링으로 보여 준다. */
 .user-detail__input:focus {
   color: var(--color-text);
+  border-color: #2d3b86;
+  box-shadow: 0 0 0 2px rgba(45, 59, 134, 0.16);
 }
 
 /* placeholder 스타일 */
@@ -337,6 +341,7 @@
 
 [data-theme='dark'] .user-detail__input:focus {
   border-color: var(--home-dark-border-open);
+  box-shadow: none;
 }
 
 [data-theme='dark'] .user-detail__input::placeholder {

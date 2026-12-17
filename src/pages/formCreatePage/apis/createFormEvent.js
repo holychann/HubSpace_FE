@@ -1,3 +1,8 @@
+import {
+  CREATE_TIMEOUT_MESSAGE,
+  FORM_CREATE_TIMEOUT_MS,
+  isTimeoutError,
+} from '../../../apis/requestTimeout'
 import { apiPostPrivate } from '../../../utils/ApiUtil'
 import { invalidateEventListCache } from '../../../utils/eventListCache'
 
@@ -21,7 +26,10 @@ export const createFormEvent = async ({ eventTitle, searchColumns }) => {
   }
 
   try {
-    const response = await apiPostPrivate('/v1/events/form', payload)
+    const response = await apiPostPrivate('/v1/events/form', payload, {
+      timeout: FORM_CREATE_TIMEOUT_MS,
+      timeoutErrorMessage: CREATE_TIMEOUT_MESSAGE,
+    })
 
     if (response?.success === false) {
       throw toFormCreateError(response)
@@ -36,6 +44,8 @@ export const createFormEvent = async ({ eventTitle, searchColumns }) => {
       throw toFormCreateError(errorPayload, error)
     }
 
+    // 시간이 초과돼도 서버에서는 만들어졌을 수 있다. 안내대로 대시보드에 가면 목록을 새로 읽게 한다.
+    if (isTimeoutError(error)) invalidateEventListCache()
     throw error
   }
 }

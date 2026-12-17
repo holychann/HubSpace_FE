@@ -1,0 +1,226 @@
+// node --test 로 실행한다. 실제 axios 와 로컬 HTTP 서버로 제한 시간·중복 요청 기록·세션 유지 규칙을 검사한다.
+import { after, before, beforeEach, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { createApiClient } from './createApiClient.js'
+import { DEFAULT_TIMEOUT_MS, isTimeoutError, TIMEOUT_MESSAGE } from './requestTimeout.js'
+import { AuthUnauthorizedError, AuthUnavailableError, createAuthRefresher } from '../utils/authRefresh.js'
+
+// 응답하지 않는 요청을 빨리 끝낼 때만 쓴다. 응답을 받아야 하는 요청에 쓰면 컴퓨터가 바쁠 때 실패할 수 있다.
+const SHORT_TIMEOUT_MS = 40
+// 한 요청 안에서 401 은 받고 다시 보낸 요청은 시간이 초과되어야 할 때 쓴다.
+const RETRY_TIMEOUT_MS = 1000
+
+let tokenSeq = 0
+const makeToken = () => {
+  tokenSeq += 1
+  const payload = { sub: 'user-1', exp: Math.floor(Date.now() / 1000) + 3600, n: tokenSeq }
+  const encoded = btoa(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return `header.${encoded}.signature`
+}
+
+// 요청마다 handlers 에서 하나씩 꺼내 응답한다. 'hang' 이면 응답하지 않고 둔다.
+let server
+let baseURL
+let handlers = []
+let received = []
+
+before(async () => {
+  server = createServer((req, res) => {
+    received.push({ method: req.method, url: req.url, authorization: req.headers.authorization })
+    const next = handlers.shift()
+    if (next === 'hang') return
+    if (next === 'drop') {
+      req.socket.destroy()
+      return
+    }
+    res.writeHead(next.status, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(next.body ?? {}))
+  })
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  baseURL = `http://127.0.0.1:${server.address().port}`
+})
+
+after(() => {
+  server.closeAllConnections()
+  server.close()
+})
+
+beforeEach(() => {
+  handlers = []
+  received = []
+})
+
+// 세션 갱신은 실제 createAuthRefresher 를 쓰고, 전송만 refreshResults 로 바꾼다.
+const setup = ({ refreshResults = [] } = {}) => {
+  const session = { accessToken: makeToken(), epoch: 'epoch-1', cleared: 0 }
+  const refreshCalls = []
+  const authFailures = []
+  const authRefresher = createAuthRefresher({
+    session: {
+      getAccessToken: () => session.accessToken,
+      getEpoch: () => session.epoch,
+      saveAccessToken: (token) => {
+        session.accessToken = token
+      },
+      startSession: () => assert.fail('새 세션을 시작하면 안 된다'),
+      clear: () => {
+        session.accessToken = null
+        session.epoch = 'epoch-cleared'
+        session.cleared += 1
+      },
+    },
+    transport: {
+      refresh: async () => {
+        refreshCalls.push(true)
+        const next = refreshResults.shift()
+        if (next === 'timeout') throw Object.assign(new Error('timeout'), { code: 'ECONNABORTED' })
+        return next
+      },
+      exchange: () => assert.fail('교환 요청을 보내면 안 된다'),
+    },
+    sleep: () => Promise.resolve(),
+  })
+  const api = createApiClient({
+    baseURL,
+    authRefresher,
+    getAuthSessionId: () => session.epoch,
+    onAuthFailure: (error) => authFailures.push(error),
+  })
+  return { api, session, refreshCalls, authFailures }
+}
+
+const assertSessionKept = ({ session, refreshCalls, authFailures }, token) => {
+  assert.equal(session.accessToken, token)
+  assert.equal(session.epoch, 'epoch-1')
+  assert.equal(session.cleared, 0)
+  assert.equal(refreshCalls.length, 0)
+  assert.equal(authFailures.length, 0)
+}
+
+test('제한 시간을 따로 주지 않은 요청에는 기본 제한 시간과 한국어 문구를 쓴다', () => {
+  const { api } = setup()
+  assert.equal(api.defaults.timeout, DEFAULT_TIMEOUT_MS)
+  assert.equal(api.defaults.timeoutErrorMessage, TIMEOUT_MESSAGE)
+})
+
+test('시간이 초과되면 한국어 문구의 시간 초과 오류로 끝나고 세션은 그대로다', async () => {
+  const context = setup()
+  const token = context.session.accessToken
+  handlers = ['hang']
+
+  await assert.rejects(
+    context.api.get('/v1/events', { requireAuth: true, timeout: SHORT_TIMEOUT_MS }),
+    (error) => {
+      assert.equal(isTimeoutError(error), true)
+      assert.equal(error.code, 'ECONNABORTED')
+      assert.equal(error.message, TIMEOUT_MESSAGE)
+      return true
+    },
+  )
+  assertSessionKept(context, token)
+})
+
+test('요청마다 제한 시간과 문구를 바꿀 수 있다', async () => {
+  const { api } = setup()
+  handlers = ['hang']
+
+  await assert.rejects(
+    api.post('/v1/events/form', {}, { timeout: SHORT_TIMEOUT_MS, timeoutErrorMessage: '확인해주세요.' }),
+    { message: '확인해주세요.', code: 'ECONNABORTED' },
+  )
+})
+
+test('기다리는 동안의 같은 요청은 막고, 시간이 초과된 뒤에는 바로 다시 보낼 수 있다', async () => {
+  const { api } = setup()
+  const request = (config) => api.get('/v1/events', { requireAuth: true, ...config })
+  handlers = ['hang', { status: 200, body: { data: 'ok' } }]
+
+  const first = request({ timeout: SHORT_TIMEOUT_MS })
+  await assert.rejects(request(), { message: '중복 요청 차단됨' })
+  await assert.rejects(first, isTimeoutError)
+  assert.deepEqual(await request(), { data: 'ok' })
+  assert.equal(received.length, 2)
+})
+
+test('본문이 있는 요청도 시간이 초과된 뒤 같은 내용으로 다시 보낼 수 있다', async () => {
+  const { api } = setup()
+  const request = (config) =>
+    api.post('/v1/events/form', { eventTitle: 'MT 신청' }, { requireAuth: true, ...config })
+  handlers = ['hang', { status: 200, body: { success: true } }]
+
+  await assert.rejects(request({ timeout: SHORT_TIMEOUT_MS }), isTimeoutError)
+  assert.deepEqual(await request(), { success: true })
+})
+
+for (const { name, handler } of [
+  { name: '네트워크 오류', handler: 'drop' },
+  { name: '500', handler: { status: 500 } },
+  { name: '503', handler: { status: 503 } },
+]) {
+  test(`${name}에는 세션을 지우거나 갱신하지 않고, 시간 초과로 보지 않으며, 다시 보낼 수 있다`, async () => {
+    const context = setup()
+    const token = context.session.accessToken
+    const request = () => context.api.get('/v1/events', { requireAuth: true })
+    handlers = [handler, { status: 200, body: { data: 'ok' } }]
+
+    await assert.rejects(request(), (error) => isTimeoutError(error) === false)
+    assertSessionKept(context, token)
+    assert.deepEqual(await request(), { data: 'ok' })
+  })
+}
+
+test('401 이면 토큰을 갱신해 한 번 다시 보내고, 갱신 요청의 시간 초과로는 세션을 지우지 않는다', async () => {
+  const renewed = makeToken()
+  const context = setup({ refreshResults: ['timeout', { status: 200, accessToken: renewed }] })
+  handlers = [{ status: 401 }, { status: 200, body: { data: 'ok' } }]
+
+  assert.deepEqual(await context.api.get('/v1/events', { requireAuth: true }), { data: 'ok' })
+  assert.equal(received[1].authorization, `Bearer ${renewed}`)
+  assert.equal(context.session.cleared, 0)
+  assert.equal(context.authFailures.length, 0)
+})
+
+test('401 뒤 갱신이 계속 시간 초과되면 세션을 유지하고 일시 오류로 끝난다', async () => {
+  const context = setup({ refreshResults: ['timeout', 'timeout', 'timeout'] })
+  const token = context.session.accessToken
+  handlers = [{ status: 401 }]
+
+  await assert.rejects(context.api.get('/v1/events', { requireAuth: true }), AuthUnavailableError)
+  assert.equal(context.session.accessToken, token)
+  assert.equal(context.session.cleared, 0)
+  assert.equal(context.authFailures.some((error) => error instanceof AuthUnauthorizedError), false)
+})
+
+test('401 뒤 다시 보낸 요청이 시간 초과되어도 세션을 유지하고 다시 보낼 수 있다', async () => {
+  const renewed = makeToken()
+  const context = setup({ refreshResults: [{ status: 200, accessToken: renewed }] })
+  const request = (config) => context.api.get('/v1/events', { requireAuth: true, ...config })
+  handlers = [{ status: 401 }, 'hang', { status: 200, body: { data: 'ok' } }]
+
+  await assert.rejects(request({ timeout: RETRY_TIMEOUT_MS }), isTimeoutError)
+  assert.equal(context.session.accessToken, renewed)
+  assert.equal(context.session.cleared, 0)
+  assert.equal(context.authFailures.length, 0)
+  assert.deepEqual(await request(), { data: 'ok' })
+})
+
+test('갱신까지 401 이면 그때만 세션을 지우고 로그인 만료를 알린다', async () => {
+  const context = setup({ refreshResults: [{ status: 401 }] })
+  handlers = [{ status: 401 }]
+
+  await assert.rejects(context.api.get('/v1/events', { requireAuth: true }), AuthUnauthorizedError)
+  assert.equal(context.session.cleared, 1)
+  assert.equal(context.authFailures.length, 1)
+  assert.equal(context.authFailures[0] instanceof AuthUnauthorizedError, true)
+})
+
+test('로컬 미리보기에서는 로그인이 필요한 요청을 서버로 보내지 않는다', async () => {
+  const api = createApiClient({ baseURL, isLocalPreview: true })
+
+  await assert.rejects(api.delete('/v1/events/1', { requireAuth: true }), /로컬 미리보기 모드/)
+  assert.equal(received.length, 0)
+})

@@ -1,4 +1,5 @@
 // FILE 이벤트 생성 요청의 응답 판별과 오류 변환. 브라우저 전역에 기대지 않아 node --test 로 검증한다.
+import { isTimeoutError } from '../../../apis/requestTimeout.js'
 
 export const FILE_CREATE_FAILED_MESSAGE = '조회 페이지 생성에 실패했습니다.'
 
@@ -43,6 +44,8 @@ export const submitFileEvent = async ({ send, invalidateCache }) => {
     if (isServerErrorPayload(errorPayload)) {
       throw toFileCreateError(errorPayload, error)
     }
+    // 시간이 초과돼도 서버에서는 만들어졌을 수 있다. 안내대로 대시보드에 가면 목록을 새로 읽게 한다.
+    if (isTimeoutError(error)) invalidateCache()
     // 네트워크 오류·타임아웃·인증 만료는 호출한 쪽이 원래 오류로 판단하도록 그대로 넘긴다.
     throw error
   }

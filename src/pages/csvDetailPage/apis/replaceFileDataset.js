@@ -1,3 +1,8 @@
+import {
+  getUploadTimeoutMs,
+  isTimeoutError,
+  REPLACE_TIMEOUT_MESSAGE,
+} from '../../../apis/requestTimeout'
 import { apiPutPrivate } from '../../../utils/ApiUtil'
 import { invalidateEventListCache } from '../../../utils/eventListCache'
 
@@ -14,6 +19,12 @@ export const replaceFileDataset = async ({ eventId, file, searchColumns, display
     // 인스턴스 기본값인 JSON 헤더를 덮어써 FormData 가 JSON 으로 바뀌지 않게 한다.
     // 브라우저에서는 axios 가 이 값을 지우고, 경계값이 붙은 multipart 헤더를 브라우저가 만든다.
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: getUploadTimeoutMs(file.size),
+    timeoutErrorMessage: REPLACE_TIMEOUT_MESSAGE,
+  }).catch((error) => {
+    // 시간이 초과돼도 서버에서는 바뀌었을 수 있다. 이후 대시보드로 이동했을 때 옛 행 수가 남지 않게 목록 캐시를 비운다.
+    if (isTimeoutError(error)) invalidateEventListCache()
+    throw error
   })
 
   if (res?.success !== true) {

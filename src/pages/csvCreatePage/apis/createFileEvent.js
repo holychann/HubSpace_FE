@@ -1,3 +1,4 @@
+import { CREATE_TIMEOUT_MESSAGE, getUploadTimeoutMs } from '../../../apis/requestTimeout'
 import { apiPostPrivate } from '../../../utils/ApiUtil'
 import { invalidateEventListCache } from '../../../utils/eventListCache'
 import { submitFileEvent } from '../utils/fileEventCreate'
@@ -22,6 +23,8 @@ export const createFileEvent = async ({ file, eventTitle, count, searchColumns, 
         headers: {
           'Content-Type': 'multipart/form-data',
         },
+        timeout: getUploadTimeoutMs(file.size),
+        timeoutErrorMessage: CREATE_TIMEOUT_MESSAGE,
       }),
     invalidateCache: invalidateEventListCache,
   })

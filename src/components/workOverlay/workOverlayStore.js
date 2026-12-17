@@ -4,7 +4,7 @@
 
 // 시작하자마자 보이고, 금방 끝나도 이만큼은 유지해 깜빡이듯 사라지지 않게 한다.
 export const MIN_VISIBLE_MS = 600
-// API 에 응답 시간 제한이 없으므로, 이만큼 지나면 늦어지고 있다고 덧붙인다.
+// 응답 제한 시간(apis/requestTimeout.js, 일반 요청 20초)이 되기 전에, 이만큼 지나면 늦어지고 있다고 덧붙인다.
 export const SLOW_NOTICE_MS = 15000
 export const SLOW_NOTICE = '응답이 평소보다 늦어지고 있어요. 조금만 기다려 주세요.'
 
