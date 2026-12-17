@@ -7,11 +7,93 @@ import {
   getResultStatusScreen,
   getResultSuccessSubtitle,
   getUnavailableStatus,
+  getUserFieldPlaceholder,
   processUserResult,
 } from './UserFieldConfig.js'
 
 const formEvent = { eventType: 'FORM', searchColumns: ['이름', '학번'] }
 const fileEvent = { eventType: 'FILE', searchColumns: ['이름', '학번'] }
+
+test('입력 안내 문구는 항목 이름 끝 글자의 받침에 맞춰 을·를을 고른다', () => {
+  assert.equal(getUserFieldPlaceholder('이름'), '이름을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('학번'), '학번을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('이메일'), '이메일을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('전화번호'), '전화번호를 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('학과'), '학과를 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('연락처'), '연락처를 입력해주세요.')
+  // 완성형 한글의 처음(가)과 끝(힣)
+  assert.equal(getUserFieldPlaceholder('가'), '가를 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('힣'), '힣을 입력해주세요.')
+})
+
+test('끝에 붙은 괄호 설명은 그대로 보여 주고 조사는 괄호 앞 글자에 맞춘다', () => {
+  assert.equal(getUserFieldPlaceholder('전화번호(하이픈 제외)'), '전화번호(하이픈 제외)를 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('이름 (한글)'), '이름 (한글)을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('생년월일(8자리)'), '생년월일(8자리)을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('학번（두 자리）'), '학번（두 자리）을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('연락처[필수] (숫자만)'), '연락처[필수] (숫자만)를 입력해주세요.')
+  // 끝이 아닌 괄호는 조사에 영향을 주지 않는다
+  assert.equal(getUserFieldPlaceholder('이름(한글) 표기'), '이름(한글) 표기를 입력해주세요.')
+})
+
+test('항목 이름 앞뒤 공백은 빼고, 자모가 풀린 한글도 받침을 구분한다', () => {
+  assert.equal(getUserFieldPlaceholder('  이름 '), '이름을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('전화번호\n'), '전화번호를 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('이름'.normalize('NFD')).normalize('NFC'), '이름을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('학과'.normalize('NFD')).normalize('NFC'), '학과를 입력해주세요.')
+})
+
+test('한글로 끝나지 않아 읽는 법을 알 수 없으면 을(를)로 둔다', () => {
+  const columnNames = ['ID', 'E-mail', '항목1', '이름*', 'ㄱ', '(이름)', 'ID(아이디)', '']
+  columnNames.forEach((columnName) => {
+    assert.equal(getUserFieldPlaceholder(columnName), `${columnName}을(를) 입력해주세요.`)
+  })
+  assert.equal(getUserFieldPlaceholder(undefined), '을(를) 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder(null), '을(를) 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder(123), '123을(를) 입력해주세요.')
+})
+
+test('중첩된 괄호 설명도 짝을 맞춰 통째로 건너뛴다', () => {
+  assert.equal(getUserFieldPlaceholder('이름(본명(한글))'), '이름(본명(한글))을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('이름[본명[필수]]'), '이름[본명[필수]]을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('전화번호 (숫자만[하이픈 제외])'), '전화번호 (숫자만[하이픈 제외])를 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('학과（전공（부전공））'), '학과（전공（부전공））를 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('학과［전공［필수］］'), '학과［전공［필수］］를 입력해주세요.')
+})
+
+test('짝이 맞지 않는 괄호는 설명으로 보지 않는다', () => {
+  // 닫지 않은 괄호: 조사가 바로 붙는 끝 글자를 따른다
+  assert.equal(getUserFieldPlaceholder('이름(본명'), '이름(본명을 입력해주세요.')
+  assert.equal(getUserFieldPlaceholder('이름(한글 표기'), '이름(한글 표기를 입력해주세요.')
+  // 여는 괄호가 없거나 모양이 다르면 어디까지가 설명인지 알 수 없다
+  const columnNames = ['이름)', '이름]', '이름(본명))', '이름(본명]', '이름((', '))', '(']
+  columnNames.forEach((columnName) => {
+    assert.equal(getUserFieldPlaceholder(columnName), `${columnName}을(를) 입력해주세요.`)
+  })
+})
+
+test('아주 긴 항목 이름도 길이에 비례하는 시간 안에 처리한다', () => {
+  const length = 100_000
+  const spaces = ' '.repeat(length)
+  const cases = [
+    [spaces, '을(를)'],
+    [`이름${spaces}!`, '을(를)'],
+    [`이름${spaces}(한글)`, '을'],
+    [`학과${'(a)'.repeat(length)}`, '를'],
+    [`학과${'('.repeat(length)}${')'.repeat(length)}`, '를'],
+    [`이름${')'.repeat(length)}`, '을(를)'],
+  ]
+
+  cases.forEach(([columnName, particle]) => {
+    const startedAt = performance.now()
+    const placeholder = getUserFieldPlaceholder(columnName)
+    const elapsed = performance.now() - startedAt
+
+    assert.ok(placeholder.endsWith(`${particle} 입력해주세요.`))
+    // 선형이면 수 ms 이고, 제곱 시간이면 초 단위로 걸린다
+    assert.ok(elapsed < 500, `${columnName.length}자 처리에 ${elapsed.toFixed(0)}ms`)
+  })
+})
 
 test('이벤트 유형별 조회 화면 안내 문구를 구분한다', () => {
   assert.equal(getLookupDescription(formEvent), '신청할 때 입력한 정보로 접수 여부를 확인하세요.')

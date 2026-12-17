@@ -9,7 +9,10 @@ import LoadingSpinner from '../../../components/loadingSpinner/LoadingSpinner'
 import LookupLayout from '../../../components/lookupLayout/LookupLayout'
 import UserDetailContent from '../component/UserDetailContent'
 import { createEventDetailState, getReusableEventDetail } from '../utils/eventDetailReuse'
-import { formatLookupDocumentTitle } from '../../userResultPage/utils/UserFieldConfig'
+import {
+  formatLookupDocumentTitle,
+  getUserFieldPlaceholder,
+} from '../../userResultPage/utils/UserFieldConfig'
 import { saveResultSession } from '../../userResultPage/utils/resultSession'
 
 // 사용자 이벤트 신청 조회 페이지
@@ -120,7 +123,7 @@ function UserDetailForm({ eventDetail, eventId, navigate, restoredUserSearchData
     // 비어 있는 첫 항목을 토스트로 알리고 그 입력칸으로 이동
     const emptyColumn = eventDetail.searchColumns.find((columnName) => !userFormData[columnName].trim())
     if (emptyColumn) {
-      toast.error(`${emptyColumn}을(를) 입력해주세요.`)
+      toast.error(getUserFieldPlaceholder(emptyColumn))
       e.currentTarget.elements.namedItem(emptyColumn)?.focus()
       return
     }
