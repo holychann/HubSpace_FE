@@ -50,8 +50,8 @@ export const getResultSuccessSubtitle = (eventDetail) =>
 
 export const formatLookupDocumentTitle = (eventTitle, suffix = '') => {
   const trimmed = typeof eventTitle === 'string' ? eventTitle.trim() : ''
-  if (!trimmed) return '리스트투파인드'
-  return suffix ? `${trimmed} ${suffix} | 리스트투파인드` : `${trimmed} | 리스트투파인드`
+  if (!trimmed) return 'ListToFind'
+  return suffix ? `${trimmed} ${suffix} - ListToFind` : `${trimmed} - ListToFind`
 }
 
 // 이벤트가 종료·삭제로 확정되어 더는 조회할 수 없는 결과면 그 상태('closed' | 'notFound')를, 아니면 null 을 돌려준다.
