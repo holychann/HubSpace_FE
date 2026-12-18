@@ -32,7 +32,7 @@ export default function PolicyPage({ type }) {
         <header className='policy-page__header'>
           <div className='policy-page__topBar'>
             <Link to='/' className='policy-page__logoLink' aria-label='홈으로 이동'>
-              <img src={authLogo} alt='HubSpace' className='policy-page__logo' />
+              <img src={authLogo} alt='ListToFind' className='policy-page__logo' />
             </Link>
             <Link to='/' className='policy-page__homeLink'>
               홈으로

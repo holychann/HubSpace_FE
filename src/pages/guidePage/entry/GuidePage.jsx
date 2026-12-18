@@ -32,7 +32,7 @@ const METHODS = [
       {
         title: '새 조회 페이지를 만드세요',
         body: '대시보드의 ‘새 페이지’에서 ‘Google Form으로 만들기’를 선택하세요.',
-        note: 'HubSpace에서 새 Google Form을 만들어요.',
+        note: 'ListToFind에서 새 Google Form을 만들어요.',
         Mockup: FormNewEventMockup,
       },
       {
@@ -163,7 +163,7 @@ export default function GuidePage() {
           <section className='guide-start' aria-labelledby='guide-start-title'>
             <h2 id='guide-start-title' className='guide-start__title'>
               <span className='guide-start__problem'>첫 조회 링크 만들기를</span>{' '}
-              <span className='guide-start__solution'>허브스페이스와 함께해요</span>
+              <span className='guide-start__solution'>리스트투파인드와 함께해요</span>
             </h2>
             <p className='guide-start__lead'>
               <span className='guide__mobile-line'>구글 로그인부터 조회 링크 생성까지</span>{' '}

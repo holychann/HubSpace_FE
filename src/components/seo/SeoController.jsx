@@ -1,14 +1,14 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
-const HOME_URL = 'https://hubspacekw.com/'
-const HOME_TITLE = '허브스페이스 | 신청 내역·결과 조회 서비스'
+const HOME_URL = 'https://listtofind.com/'
+const HOME_TITLE = '리스트투파인드 | 신청 내역·결과 조회 서비스'
 
 const NO_INDEX_TITLES = {
-  '/privacy': '개인정보처리방침 | 허브스페이스',
-  '/terms': '이용약관 | 허브스페이스',
-  '/contact': '문의하기 | 허브스페이스',
-  '/guide': '이용 방법 | 허브스페이스',
+  '/privacy': '개인정보처리방침 | 리스트투파인드',
+  '/terms': '이용약관 | 리스트투파인드',
+  '/contact': '문의하기 | 리스트투파인드',
+  '/guide': '이용 방법 | 리스트투파인드',
 }
 
 // 조회·결과 화면은 각 페이지가 이벤트 제목으로 document.title 을 직접 관리한다.
@@ -54,7 +54,7 @@ export default function SeoController() {
     }
 
     if (!DYNAMIC_TITLE_PATHS.has(pathname)) {
-      document.title = NO_INDEX_TITLES[pathname] || '허브스페이스'
+      document.title = NO_INDEX_TITLES[pathname] || '리스트투파인드'
     }
     robotsMeta.setAttribute('content', 'noindex, nofollow')
     canonicalLink?.remove()

@@ -131,7 +131,7 @@ export default function HomePage() {
                 <div className='home-closing__link'>
                   <div className='home-closing__link-text'>
                     <span className='home-closing__link-label'>조회용 링크</span>
-                    <span className='home-closing__link-url'>hubspacekw.com/search?eventId=8966262453</span>
+                    <span className='home-closing__link-url'>listtofind.com/search?eventId=8966262453</span>
                   </div>
                   <span className='home-closing__copy-icon'>
                     <CopyIcon />
@@ -146,7 +146,7 @@ export default function HomePage() {
       <footer className='home-footer'>
         <div className='home-container home-footer__inner'>
           <div className='home-footer__brand'>
-            <img src={hubspaceLogo} alt='HubSpace' className='home-footer__logo' />
+            <img src={hubspaceLogo} alt='ListToFind' className='home-footer__logo' />
             {/* Google OAuth 검수에서 권한 사용 목적을 홈에 밝히도록 요구할 수 있어 남겨 둔다. */}
             <p className='home-footer__note'>
               Google Forms 권한은 Google Form을 만들고 관리하는 데에만 사용합니다.
@@ -165,7 +165,7 @@ export default function HomePage() {
                 이용약관
               </Link>
             </nav>
-            <p className='home-footer__copyright'>© {new Date().getFullYear()} HubSpace</p>
+            <p className='home-footer__copyright'>© {new Date().getFullYear()} ListToFind</p>
           </div>
         </div>
       </footer>

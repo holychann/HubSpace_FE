@@ -135,16 +135,16 @@ test('인원·예정일이 없는 예전 응답도 조회 수는 보여준다', 
 })
 
 test('조회용 링크는 이벤트 ID 를 인코딩해 만든다', () => {
-  assert.equal(makeSearchUrl('12345'), 'https://hubspacekw.com/search?eventId=12345')
-  assert.equal(makeSearchUrl('event with space'), 'https://hubspacekw.com/search?eventId=event%20with%20space')
+  assert.equal(makeSearchUrl('12345'), 'https://listtofind.com/search?eventId=12345')
+  assert.equal(makeSearchUrl('event with space'), 'https://listtofind.com/search?eventId=event%20with%20space')
   assert.equal(makeSearchUrl(''), '')
   assert.equal(makeSearchUrl(null), '')
 })
 
 test('http/https 링크만 새 탭 열기 주소로 허용한다', () => {
   assert.equal(
-    toSafeHttpUrl('https://hubspacekw.com/search?eventId=12345'),
-    'https://hubspacekw.com/search?eventId=12345',
+    toSafeHttpUrl('https://listtofind.com/search?eventId=12345'),
+    'https://listtofind.com/search?eventId=12345',
   )
   assert.equal(
     toSafeHttpUrl('  https://docs.google.com/forms/d/abc123/edit  '),

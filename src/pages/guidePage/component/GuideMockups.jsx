@@ -61,7 +61,7 @@ function EventCard({ type, title }) {
       {!isForm && <p className='guide-event__file'>학생회비 납부자 명단.xlsx</p>}
       <p className='guide-event__meta'>{'2026.10.22  ·  조회 0회'}</p>
       <div className='guide-links'>
-        <CopyLink variant='view' label='조회용 링크' url='https://hubspacekw.com/search?eventId=…' />
+        <CopyLink variant='view' label='조회용 링크' url='https://listtofind.com/search?eventId=…' />
         {isForm && <CopyLink variant='apply' label='폼 링크' url='https://docs.google.com/forms/d/…' />}
       </div>
     </div>

@@ -14,7 +14,7 @@ const QR_OPTIONS = {
 }
 
 // 파일 이름에 쓸 수 없는 문자를 지운다.
-const toFileName = (title) => `${(title || 'HubSpace').replace(/[\\/:*?"<>|]/g, '').trim()} QR.png`
+const toFileName = (title) => `${(title || 'ListToFind').replace(/[\\/:*?"<>|]/g, '').trim()} QR.png`
 
 export default function EventQrModal({ isOpen, eventTitle, url, onCopy, onClose }) {
   const [qrImage, setQrImage] = useState(null)

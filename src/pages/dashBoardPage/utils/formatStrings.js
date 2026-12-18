@@ -43,7 +43,7 @@ export function getEventMetaItems(event, now = new Date()) {
 export function makeSearchUrl(id) {
   if (!id) return ''
 
-  const origin = isLocalPreviewMode ? window.location.origin : 'https://hubspacekw.com'
+  const origin = isLocalPreviewMode ? window.location.origin : 'https://listtofind.com'
   return `${origin}/search?eventId=${encodeURIComponent(id)}`
 }
 

@@ -106,10 +106,10 @@ test('이벤트 유형별 조회 성공 부제 문구를 구분한다', () => {
 })
 
 test('브라우저 탭 제목은 이벤트 제목과 접미사를 조합한다', () => {
-  assert.equal(formatLookupDocumentTitle('여름 세미나 신청'), '여름 세미나 신청 | 허브스페이스')
-  assert.equal(formatLookupDocumentTitle('여름 세미나 신청', '조회 결과'), '여름 세미나 신청 조회 결과 | 허브스페이스')
-  assert.equal(formatLookupDocumentTitle('   '), '허브스페이스')
-  assert.equal(formatLookupDocumentTitle(null, '조회 결과'), '허브스페이스')
+  assert.equal(formatLookupDocumentTitle('여름 세미나 신청'), '여름 세미나 신청 | 리스트투파인드')
+  assert.equal(formatLookupDocumentTitle('여름 세미나 신청', '조회 결과'), '여름 세미나 신청 조회 결과 | 리스트투파인드')
+  assert.equal(formatLookupDocumentTitle('   '), '리스트투파인드')
+  assert.equal(formatLookupDocumentTitle(null, '조회 결과'), '리스트투파인드')
 })
 
 test('검색 중 이벤트가 종료되면(EVENT-410) 오타 안내 대신 eventClosed 를 돌려준다', () => {
@@ -187,10 +187,10 @@ test('조회 중·조회 성공·일반 미조회·입력 화면 이동에서는
   assert.equal(getResultStatusScreen({ contextKind: 'needsInput', loading: false }), null)
 })
 
-test('결과 화면 탭 제목은 상태 안내 화면에서 이벤트 제목 없이 허브스페이스만 둔다', () => {
-  assert.equal(formatResultDocumentTitle('여름 세미나 신청', null), '여름 세미나 신청 조회 결과 | 허브스페이스')
-  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'closed'), '허브스페이스')
-  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'notFound'), '허브스페이스')
-  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'error'), '허브스페이스')
-  assert.equal(formatResultDocumentTitle(null, null), '허브스페이스')
+test('결과 화면 탭 제목은 상태 안내 화면에서 이벤트 제목 없이 리스트투파인드만 둔다', () => {
+  assert.equal(formatResultDocumentTitle('여름 세미나 신청', null), '여름 세미나 신청 조회 결과 | 리스트투파인드')
+  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'closed'), '리스트투파인드')
+  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'notFound'), '리스트투파인드')
+  assert.equal(formatResultDocumentTitle('여름 세미나 신청', 'error'), '리스트투파인드')
+  assert.equal(formatResultDocumentTitle(null, null), '리스트투파인드')
 })

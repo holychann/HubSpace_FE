@@ -24,7 +24,7 @@ export default function Header({
     <header className={`site-header${logoOnly ? ' site-header--logoOnly' : ''}`}>
       <div className='site-header__inner'>
         <Link to={logoTo} className='site-header__logo'>
-          <img src={hubspaceLogo} alt='HubSpace' />
+          <img src={hubspaceLogo} alt='ListToFind' />
         </Link>
         {!logoOnly && (
           <nav className='site-header__nav' aria-label='주요 메뉴'>
