@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 const HOME_URL = 'https://listtofind.com/'
-const HOME_TITLE = 'ListToFind(리스트투파인드) - 명단 조회 서비스'
+const HOME_TITLE = 'ListToFind - 명단 조회 서비스'
 
 const NO_INDEX_TITLES = {
   '/privacy': '개인정보처리방침 - ListToFind',
