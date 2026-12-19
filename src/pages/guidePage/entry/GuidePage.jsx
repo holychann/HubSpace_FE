@@ -12,13 +12,14 @@ import GoogleIcon from '../../../assets/home/home-google.svg?react'
 import {
   FileColumnsMockup,
   FileEventCardMockup,
+  FileLookupMockup,
   FileRosterMockup,
   FileUploadMockup,
   FormCreateMockup,
   FormEventCardMockup,
   FormFieldsMockup,
+  FormLookupMockup,
   FormNewEventMockup,
-  LookupFlowMockup,
 } from '../component/GuideMockups'
 
 // 대시보드의 폼 링크는 Google Form 편집 주소라, 신청자에게 공유하는 링크가 아니라 폼을 고치는 링크로 안내한다.
@@ -56,7 +57,7 @@ const METHODS = [
         title: '직접 조회한 뒤 공유하세요',
         body: '폼 링크에 테스트 응답을 제출하고, 같은 이름·생년월일로 조회하세요. 성공 결과를 확인한 뒤 링크를 공유하세요.',
         note: '응답 반영에 시간이 걸릴 수 있어요. 조회되지 않으면 잠시 후 다시 확인해주세요.',
-        Mockup: LookupFlowMockup,
+        Mockup: FormLookupMockup,
       },
     ],
   },
@@ -93,7 +94,7 @@ const METHODS = [
         title: '명단의 정보로 조회해보세요',
         body: '명단에 있는 이름·학번으로 조회하고, 선택한 납부 정보가 보이는지 확인하세요. 확인을 마치면 링크를 공유하세요.',
         note: '신청자는 로그인 없이 조회용 링크에서 확인할 수 있어요.',
-        Mockup: LookupFlowMockup,
+        Mockup: FileLookupMockup,
       },
     ],
   },

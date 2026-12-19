@@ -7,11 +7,15 @@ import CopyViewIcon from '../../../assets/guide/guide-copy-view.svg?react'
 import CopyApplyIcon from '../../../assets/guide/guide-copy-apply.svg?react'
 import ArrowRightIcon from '../../../assets/guide/guide-arrow-right.svg?react'
 import ArrowDownIcon from '../../../assets/guide/guide-arrow-down.svg?react'
-import lookupScreenshot from '../../../assets/guide/guide-lookup.jpg'
-import resultScreenshot from '../../../assets/guide/guide-result.jpg'
+import formLookupScreenshot from '../../../assets/guide/guide-lookup.jpg'
+import formResultScreenshot from '../../../assets/guide/guide-result.jpg'
+import fileLookupScreenshot from '../../../assets/guide/guide-lookup-file.jpg'
+import fileResultScreenshot from '../../../assets/guide/guide-result-file.jpg'
 // 다크 테마용은 같은 내용을 다크 조회 화면에서 같은 구도로 찍은 그림이다.
-import lookupDarkScreenshot from '../../../assets/guide/guide-lookup-dark.jpg'
-import resultDarkScreenshot from '../../../assets/guide/guide-result-dark.jpg'
+import formLookupDarkScreenshot from '../../../assets/guide/guide-lookup-dark.jpg'
+import formResultDarkScreenshot from '../../../assets/guide/guide-result-dark.jpg'
+import fileLookupDarkScreenshot from '../../../assets/guide/guide-lookup-file-dark.jpg'
+import fileResultDarkScreenshot from '../../../assets/guide/guide-result-file-dark.jpg'
 
 // 이용 방법 단계마다 옆에 두는 화면 예시 (Figma 'Components – 이용 방법' 의 Guide Mockup).
 // 실제 화면을 단순하게 옮긴 그림이라 누를 수 없고, 화면 낭독기에서는 GuidePage 가 통째로 숨긴다.
@@ -69,16 +73,27 @@ function EventCard({ type, title }) {
 }
 
 // 조회 화면 → 조회 결과. 데스크탑은 가로, 모바일은 세로로 놓고 화살표도 그에 맞춰 바꾼다.
-// 스크린샷은 테마마다 따로 찍어 두었다.
-export function LookupFlowMockup({ theme }) {
-  const isDark = theme === 'dark'
+// 스크린샷은 방식(폼·파일)과 테마마다 따로 찍어 두었다. 안내 문구와 결과 항목이 방식마다 다르다.
+const LOOKUP_SCREENSHOTS = {
+  form: {
+    light: { lookup: formLookupScreenshot, result: formResultScreenshot },
+    dark: { lookup: formLookupDarkScreenshot, result: formResultDarkScreenshot },
+  },
+  file: {
+    light: { lookup: fileLookupScreenshot, result: fileResultScreenshot },
+    dark: { lookup: fileLookupDarkScreenshot, result: fileResultDarkScreenshot },
+  },
+}
+
+function LookupFlow({ type, theme }) {
+  const screenshots = LOOKUP_SCREENSHOTS[type][theme === 'dark' ? 'dark' : 'light']
 
   return (
     <div className='guide-compare'>
       <div className='guide-shot'>
         <span className='guide-shot__label'>조회 화면</span>
         <div className='guide-shot__frame guide-shot__frame--lookup'>
-          <img src={isDark ? lookupDarkScreenshot : lookupScreenshot} alt='' loading='lazy' decoding='async' />
+          <img src={screenshots.lookup} alt='' loading='lazy' decoding='async' />
         </div>
       </div>
       <div className='guide-compare__arrow'>
@@ -92,7 +107,7 @@ export function LookupFlowMockup({ theme }) {
       <div className='guide-shot'>
         <span className='guide-shot__label'>조회 결과</span>
         <div className='guide-shot__frame guide-shot__frame--result'>
-          <img src={isDark ? resultDarkScreenshot : resultScreenshot} alt='' loading='lazy' decoding='async' />
+          <img src={screenshots.result} alt='' loading='lazy' decoding='async' />
         </div>
       </div>
     </div>
@@ -158,6 +173,10 @@ export function FormCreateMockup() {
 
 export function FormEventCardMockup() {
   return <EventCard type='form' title='컴공 미리배움터 신청' />
+}
+
+export function FormLookupMockup({ theme }) {
+  return <LookupFlow type='form' theme={theme} />
 }
 
 /* 파일 업로드 */
@@ -245,4 +264,8 @@ export function FileColumnsMockup() {
 
 export function FileEventCardMockup() {
   return <EventCard type='file' title='학생회비 납부 여부 조회' />
+}
+
+export function FileLookupMockup({ theme }) {
+  return <LookupFlow type='file' theme={theme} />
 }
