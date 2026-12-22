@@ -7,6 +7,7 @@ import CopyViewIcon from '../../../assets/guide/guide-copy-view.svg?react'
 import CopyApplyIcon from '../../../assets/guide/guide-copy-apply.svg?react'
 import ArrowRightIcon from '../../../assets/guide/guide-arrow-right.svg?react'
 import ArrowDownIcon from '../../../assets/guide/guide-arrow-down.svg?react'
+import LinkIcon from '../../../assets/home/home-link.svg?react'
 import formLookupScreenshot from '../../../assets/guide/guide-lookup.jpg'
 import formResultScreenshot from '../../../assets/guide/guide-result.jpg'
 import fileLookupScreenshot from '../../../assets/guide/guide-lookup-file.jpg'
@@ -173,6 +174,35 @@ export function FormCreateMockup() {
 
 export function FormEventCardMockup() {
   return <EventCard type='form' title='컴공 미리배움터 신청' />
+}
+
+// Google Forms 편집 화면의 오른쪽 위. 링크 아이콘에 마우스를 올리면 뜨는 이름표까지 옮겼다.
+export function FormPublishMockup() {
+  return (
+    <>
+      <div className='guide-shot'>
+        <span className='guide-shot__label'>게시하기 전</span>
+        <div className='guide-card guide-forms-bar'>
+          <span className='guide-forms-bar__title'>컴공 미리배움터 신청</span>
+          <span className='guide-forms-bar__link'>
+            <LinkIcon />
+          </span>
+          <span className='guide-forms-bar__button'>게시</span>
+        </div>
+      </div>
+      <div className='guide-shot'>
+        <span className='guide-shot__label'>게시한 뒤</span>
+        <div className='guide-card guide-forms-bar guide-forms-bar--published'>
+          <span className='guide-forms-bar__title'>컴공 미리배움터 신청</span>
+          <span className='guide-forms-bar__link'>
+            <LinkIcon />
+            <span className='guide-forms-bar__tooltip'>응답자 링크 복사</span>
+          </span>
+          <span className='guide-forms-bar__button'>게시됨</span>
+        </div>
+      </div>
+    </>
+  )
 }
 
 export function FormLookupMockup({ theme }) {

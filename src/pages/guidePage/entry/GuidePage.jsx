@@ -20,9 +20,11 @@ import {
   FormFieldsMockup,
   FormLookupMockup,
   FormNewEventMockup,
+  FormPublishMockup,
 } from '../component/GuideMockups'
 
 // 대시보드의 폼 링크는 Google Form 편집 주소라, 신청자에게 공유하는 링크가 아니라 폼을 고치는 링크로 안내한다.
+// API 로 만든 폼은 게시 전 상태로 생긴다(2026-06-30 이후 Google 정책). 운영자가 게시해야 신청자가 열 수 있다.
 const METHODS = [
   {
     type: 'form',
@@ -54,8 +56,14 @@ const METHODS = [
         Mockup: FormEventCardMockup,
       },
       {
+        title: '폼을 게시하세요',
+        body: '폼 링크를 열고 오른쪽 위 ‘게시’를 누르세요. 게시한 뒤 ‘응답자 링크 복사’로 신청자에게 보낼 링크를 가져오세요.',
+        note: '게시하기 전에는 신청자가 폼을 열 수 없어요. 응답할 수 있는 사람은 ‘링크가 있는 모든 사용자’로 두세요.',
+        Mockup: FormPublishMockup,
+      },
+      {
         title: '직접 조회한 뒤 공유하세요',
-        body: '폼 링크에 테스트 응답을 제출하고, 같은 이름·생년월일로 조회하세요. 성공 결과를 확인한 뒤 링크를 공유하세요.',
+        body: '응답자 링크로 테스트 응답을 제출하고, 같은 이름·생년월일로 조회하세요. 성공 결과를 확인한 뒤 응답자 링크와 조회용 링크를 공유하세요.',
         note: '응답 반영에 시간이 걸릴 수 있어요. 조회되지 않으면 잠시 후 다시 확인해주세요.',
         Mockup: FormLookupMockup,
       },
