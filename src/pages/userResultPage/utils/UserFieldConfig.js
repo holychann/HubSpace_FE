@@ -101,7 +101,7 @@ export const processUserResult = (userApiResponse, eventDetail) => {
       return {
         userResultType: 'notFound',
         userResultTitle: '신청 정보를 찾지 못했어요.',
-        userResultMessage: '입력하신 정보가 정확한지 다시 한 번 확인해 주세요.',
+        userResultMessage: '입력하신 정보가 정확한지 다시 한번 확인해 주세요.',
       }
     }
 
