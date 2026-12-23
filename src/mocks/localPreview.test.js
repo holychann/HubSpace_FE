@@ -161,8 +161,8 @@ test('이벤트 종료는 진행 중 샘플 이벤트에만 성공을 돌려준�
 })
 
 test('로컬 미리보기에서 이벤트 생성은 서버 데이터를 바꾸지 않고 성공을 돌려준다', async () => {
-  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/file', { delayMs: 0 }), { success: true, data: {} })
-  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/form', { delayMs: 0 }), {
+  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/file', {}, {}, { delayMs: 0 }), { success: true, data: {} })
+  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/form', {}, {}, { delayMs: 0 }), {
     success: true,
     data: { formUrl: 'https://forms.google.com/example-summer-seminar' },
   })
@@ -178,4 +178,18 @@ test('로컬 미리보기에서 샘플 이벤트 이름 수정과 활성 파일 
   await assert.rejects(getLocalPreviewPrivatePatch('/v1/events/preview-file-999/title'), /로컬 미리보기 응답이 없는 요청/)
   await assert.rejects(getLocalPreviewPrivatePut('/v1/events/preview-file-006/file'), /로컬 미리보기 응답이 없는 요청/)
   await assert.rejects(getLocalPreviewPrivatePut('/v1/events/preview-form-001/file'), /로컬 미리보기 응답이 없는 요청/)
+})
+
+test('사용자 정보에 관리자 여부가 있어 서비스 관리 메뉴를 볼 수 있다', async () => {
+  assert.equal((await getLocalPreviewPrivateGet('/user')).isAdmin, true)
+})
+
+test('서비스 관리 데이터는 개발 모드가 아니면 불러오지 않는다', async () => {
+  // node --test 는 운영 빌드처럼 개발 모드가 아니다. 데이터는 localPreviewServiceAdmin.test.js 에서 검사한다.
+  for (const request of [
+    getLocalPreviewPrivateGet('/v1/admin/members?page=0'),
+    getLocalPreviewPrivatePost('/v1/admin/members/12/lock', { reason: '약관 위반' }, {}),
+  ]) {
+    await assert.rejects(request, /개발 모드에서만/)
+  }
 })

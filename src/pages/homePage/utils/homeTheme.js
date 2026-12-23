@@ -48,11 +48,15 @@ const ADMIN_DARK_PATHS = ['/dashboard', '/dashboard/closed', '/newcsv', '/newfor
 // 상세정보 화면(FILE·FORM)은 주소 끝에 이벤트 ID 가 붙어 앞부분으로 가린다.
 const ADMIN_DARK_PREFIXES = ['/editcsv/', '/editform/']
 
-// AdminLayout 과 로그인 확인 화면(AuthGate)이 함께 쓴다.
+// 서비스 관리 화면은 모든 주소에 다크 시안이 있다. '/admin'으로 시작하는 다른 주소가 섞이지 않게 '/'까지 본다.
+const isServiceAdminPath = (pathname) => pathname === '/admin' || pathname.startsWith('/admin/')
+
+// AdminLayout 과 로그인·관리자 확인 화면(AuthGate, ServiceAdminGate)이 함께 쓴다.
 // 주소를 바꾸면 index.html 의 첫 화면 바탕 스크립트도 함께 바꾼다.
 export function hasAdminDarkDesign(pathname) {
   return (
     ADMIN_DARK_PATHS.includes(pathname) ||
-    ADMIN_DARK_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+    ADMIN_DARK_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
+    isServiceAdminPath(pathname)
   )
 }

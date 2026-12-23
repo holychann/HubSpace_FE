@@ -1,0 +1,26 @@
+/* 회원 상세의 '만든 조회 페이지' 표. 표의 공통 모양은 ServiceAdminLayout.css 에 있고, 열 너비에는 오른쪽 간격(20px)이 들어 있다. */
+.memberPages-type {
+  width: 92px;
+}
+
+.memberPages-status {
+  width: 128px;
+}
+
+.memberPages-count {
+  width: 84px;
+}
+
+.memberPages-views {
+  width: 92px;
+}
+
+.memberPages-end {
+  width: 96px;
+}
+
+/* 종료한 페이지는 제목도 한 단계 옅게 둔다. */
+.serviceAdmin-table .memberPages-row--closed .serviceAdmin-table__main {
+  font-weight: var(--font-regular);
+  color: var(--sa-text);
+}

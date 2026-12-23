@@ -5,14 +5,22 @@ import { DEFAULT_TIMEOUT_MS, TIMEOUT_MESSAGE } from './requestTimeout.js'
 // 중복 요청 방지와 401 복구를 붙인 axios 인스턴스를 만든다.
 // 환경 변수·세션 저장소에 의존하지 않도록 주입받는다(createApiClient.test.js 참고). 연결은 ApiClient.js 에서 한다.
 
-const getRequestKey = (config) => {
+// 로그인이 필요한 요청은 세션이 다르면 다른 요청이다. 다른 계정으로 바뀐 뒤의 요청이 이전 계정의 응답을 기다리느라 막히지 않게 한다.
+const getRequestKey = (config, sessionScope) => {
   const { method, url, params, data } = config
-  return [method, url, JSON.stringify(params), JSON.stringify(data)].join('&')
+  return [sessionScope, method, url, JSON.stringify(params), JSON.stringify(data)].join('&')
+}
+
+// 상태 코드와 함께 온 실패 본문({ success: false, error: { errorMessage } })의 문구를 꺼낸다. 문자열이 아니면 쓰지 않는다.
+const getServerErrorMessage = (body) => {
+  const message = body?.success === false ? body.error?.errorMessage : null
+  return typeof message === 'string' && message.trim() ? message : null
 }
 
 /**
  * @param authRefresher     createAuthRefresher 가 돌려준 값
  * @param getAuthSessionId  지금 세션의 id. 요청을 보낼 때의 세션을 기억하는 데 쓴다
+ * @param hasAccessToken    저장된 access 토큰이 있는지(만료됐어도 있는 것으로 본다)
  * @param onAuthFailure     토큰을 얻지 못해 요청을 끝낼 때 부른다. 네트워크 오류·시간 초과·5xx 로 실패한 요청에는 부르지 않는다
  * @param isLocalPreview    로컬 미리보기면 로그인이 필요한 요청을 서버로 보내지 않는다
  */
@@ -20,6 +28,7 @@ export const createApiClient = ({
   baseURL,
   authRefresher,
   getAuthSessionId,
+  hasAccessToken = () => true,
   onAuthFailure,
   isLocalPreview = false,
 }) => {
@@ -34,6 +43,15 @@ export const createApiClient = ({
 
   const pendingRequests = new Map()
 
+  // 같은 요청인지 가릴 때 쓰는 세션. 401 뒤 다시 보내는 요청은 그사이 세션이 바뀌었어도 처음 보낸 세션의 요청이다.
+  // 토큰이 없으면 나누지 않는다. 로그아웃한 상태에서는 갱신이 401 로 끝날 때마다 세션 id 가 바뀌어,
+  // 세션이 비워질 때 다시 조회하는 화면(대시보드)의 요청이 막히지 않고 갱신을 되풀이한다.
+  const getSessionScope = (config) => {
+    if (!config.requireAuth) return ''
+    if (config._retry) return config._authEpoch ?? ''
+    return hasAccessToken() ? (getAuthSessionId() ?? '') : ''
+  }
+
   // ------------------------------
   // 요청 인터셉터
   // ------------------------------
@@ -44,7 +62,7 @@ export const createApiClient = ({
         return Promise.reject(new Error(LOCAL_PREVIEW_READ_ONLY_MESSAGE))
       }
 
-      const key = getRequestKey(config)
+      const key = getRequestKey(config, getSessionScope(config))
       if (pendingRequests.has(key)) return Promise.reject(new Error('중복 요청 차단됨'))
       pendingRequests.set(key, true)
       // 전송 중 config.data 가 문자열로 바뀌어 키를 다시 계산하면 달라지므로 처음 키를 보관한다.
@@ -108,6 +126,11 @@ export const createApiClient = ({
         // 요청 인터셉터가 세션을 다시 확인한 뒤 _retryToken 을 붙인다.
         return api(originalRequest)
       }
+
+      // 화면들은 err.message 를 그대로 보여 주므로 서버 문구로 바꿔 넘긴다. 이용이 정지된 회원의 403 이 어느 화면에서든
+      // 'Request failed with status code 403' 대신 정지 안내로 보인다. 403 에는 갱신하거나 세션을 지우지 않는다.
+      const serverMessage = getServerErrorMessage(err.response?.data)
+      if (serverMessage) err.message = serverMessage
 
       return Promise.reject(err)
     },

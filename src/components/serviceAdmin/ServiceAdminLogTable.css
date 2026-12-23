@@ -1,0 +1,94 @@
+/* 관리자의 작업 기록 표 (Figma '작업 기록' 817:5441). 표의 공통 모양은 ServiceAdminLayout.css 에 있다.
+   열 너비에는 오른쪽 간격(20px)이나 화면 끝 여백이 들어 있다. */
+.serviceAdminLogs-time {
+  width: calc(var(--sa-inset) + 156px);
+}
+
+.serviceAdminLogs-action {
+  width: 140px;
+}
+
+.serviceAdminLogs-admin {
+  width: calc(var(--sa-inset) + 72px);
+}
+
+.serviceAdminLogs-timeCell {
+  font-variant-numeric: tabular-nums;
+}
+
+.serviceAdminLogs .serviceAdminLogs-target {
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.serviceAdminLogs-target--gone {
+  color: var(--sa-text-muted);
+}
+
+.serviceAdminLogs-target__link {
+  border-radius: 6px;
+}
+
+/* 사유는 200자까지라 줄이지 않고 줄을 바꿔 모두 보여 준다. */
+.serviceAdminLogs .serviceAdminLogs-reason {
+  overflow-wrap: anywhere;
+}
+
+.serviceAdminLogs td {
+  padding-block: 11px;
+}
+
+.serviceAdminLogs-progress {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background-color: var(--sa-bg-selected);
+  font-size: 12px;
+  font-weight: var(--font-medium);
+  line-height: 18px;
+  color: var(--sa-text-strong);
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .serviceAdminLogs-target__link:hover {
+    color: var(--sa-text-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* 두 줄짜리 행: 작업·대상 / 시각·사유·관리자 */
+@media (max-width: 1023px) {
+  .serviceAdminLogs tbody > tr {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 3px;
+    align-content: center;
+  }
+
+  .serviceAdminLogs--noTarget tbody > tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .serviceAdminLogs td,
+  .serviceAdminLogs td:first-child,
+  .serviceAdminLogs td:last-child {
+    padding: 0;
+  }
+
+  /* 줄 높이는 그대로 두고 누르는 영역만 44px 로 넓힌다. */
+  .serviceAdminLogs-target__link {
+    display: inline-block;
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+
+  .serviceAdminLogs .serviceAdminLogs-reason {
+    grid-column: 1 / -1;
+    font-variant-numeric: tabular-nums;
+    color: var(--sa-text-muted);
+  }
+}

@@ -3,16 +3,17 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import Skeleton from '../skeleton/Skeleton'
 import ThemeSwitch from '../themeSwitch/ThemeSwitch'
-import { useUserNickname } from './apis/fetchUserInfo'
+import { useUserProfile } from './apis/fetchUserInfo'
 import { logout } from '../../apis/ApiClient'
 
 // 로그인 상태의 헤더 오른쪽 끝. 닉네임을 누르면 '내 대시보드'·'종료된 이벤트'·'로그아웃' 메뉴가 열린다.
+// 서비스 관리자에게만 이동 항목 맨 위에 '서비스 관리'를 더한다.
 // 지금 보고 있는 화면으로 가는 항목은 숨기고, 닉네임을 불러오는 동안은 스켈레톤을 둔다.
 // onThemeChange 가 있으면 맨 위에 화면 테마 스위치를 둔다. 테마를 골라도 메뉴는 닫지 않아 바뀐 화면을 바로 본다.
 export default function AccountMenu({ themePreference, onThemeChange }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { nickname, loading } = useUserNickname()
+  const { nickname, isAdmin, status } = useUserProfile()
   const [isOpen, setIsOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const containerRef = useRef(null)
@@ -52,7 +53,8 @@ export default function AccountMenu({ themePreference, onThemeChange }) {
     navigate('/')
   }
 
-  if (loading) {
+  // 닉네임이 저장돼 있으면 관리자 여부를 다시 조회하는 동안에도 닉네임을 그대로 보여 준다.
+  if (!nickname && status === 'loading') {
     return (
       <span className='site-header__nickname'>
         <Skeleton width={72} height={14} />
@@ -86,6 +88,15 @@ export default function AccountMenu({ themePreference, onThemeChange }) {
                 onChange={onThemeChange}
               />
             </div>
+          )}
+          {isAdmin === true && (
+            <Link
+              to='/admin'
+              className='site-header__menuItem site-header__menuItem--serviceAdmin'
+              onClick={() => setIsOpen(false)}
+            >
+              서비스 관리
+            </Link>
           )}
           {pathname !== '/dashboard' && (
             <Link to='/dashboard' className='site-header__menuItem' onClick={() => setIsOpen(false)}>

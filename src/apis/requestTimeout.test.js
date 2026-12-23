@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SLOW_NOTICE_MS } from '../components/workOverlay/workOverlayStore.js'
 import {
+  ADMIN_WITHDRAW_TIMEOUT_MS,
+  ADMIN_WITHDRAW_UNKNOWN_MESSAGE,
   DEFAULT_TIMEOUT_MS,
   FORM_CREATE_TIMEOUT_MS,
   getUploadTimeoutMs,
@@ -24,6 +26,12 @@ test('폼 생성과 파일 업로드는 Nginx 제한보다 먼저 끊지 않는�
   assert.ok(FORM_CREATE_TIMEOUT_MS > NGINX_READ_TIMEOUT_MS)
   assert.ok(getUploadTimeoutMs(0) > NGINX_READ_TIMEOUT_MS)
   assert.ok(getUploadTimeoutMs(undefined) > NGINX_READ_TIMEOUT_MS)
+})
+
+test('탈퇴 처리는 65초를 기다려 Nginx 제한보다 먼저 끊지 않고, 끝났는지 모른다고 안내한다', () => {
+  assert.equal(ADMIN_WITHDRAW_TIMEOUT_MS, 65 * 1000)
+  assert.ok(ADMIN_WITHDRAW_TIMEOUT_MS > NGINX_READ_TIMEOUT_MS)
+  assert.match(ADMIN_WITHDRAW_UNKNOWN_MESSAGE, /확인하지 못했어요.*같은 내용으로 다시 시도/)
 })
 
 test('파일 업로드는 느린 회선(1Mbps)에서 보내는 시간만큼 더 기다린다', () => {

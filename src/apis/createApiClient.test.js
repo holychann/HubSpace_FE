@@ -34,8 +34,9 @@ before(async () => {
       req.socket.destroy()
       return
     }
-    res.writeHead(next.status, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify(next.body ?? {}))
+    // html 은 Nginx 오류 화면처럼 JSON 이 아닌 본문이다.
+    res.writeHead(next.status, { 'Content-Type': next.html ? 'text/html' : 'application/json' })
+    res.end(next.html ?? JSON.stringify(next.body ?? {}))
   })
   await new Promise((resolve, reject) => {
     server.once('error', reject)
@@ -55,7 +56,7 @@ beforeEach(() => {
 })
 
 // 세션 갱신은 실제 createAuthRefresher 를 쓰고, 전송만 refreshResults 로 바꾼다.
-const setup = ({ refreshResults = [] } = {}) => {
+const setup = ({ refreshResults = [], onClear } = {}) => {
   const session = { accessToken: makeToken(), epoch: 'epoch-1', cleared: 0 }
   const refreshCalls = []
   const authFailures = []
@@ -69,8 +70,9 @@ const setup = ({ refreshResults = [] } = {}) => {
       startSession: () => assert.fail('새 세션을 시작하면 안 된다'),
       clear: () => {
         session.accessToken = null
-        session.epoch = 'epoch-cleared'
         session.cleared += 1
+        session.epoch = `epoch-cleared-${session.cleared}`
+        onClear?.()
       },
     },
     transport: {
@@ -88,6 +90,7 @@ const setup = ({ refreshResults = [] } = {}) => {
     baseURL,
     authRefresher,
     getAuthSessionId: () => session.epoch,
+    hasAccessToken: () => session.accessToken !== null,
     onAuthFailure: (error) => authFailures.push(error),
   })
   return { api, session, refreshCalls, authFailures }
@@ -144,6 +147,70 @@ test('기다리는 동안의 같은 요청은 막고, 시간이 초과된 뒤에
   await assert.rejects(first, isTimeoutError)
   assert.deepEqual(await request(), { data: 'ok' })
   assert.equal(received.length, 2)
+})
+
+// 다른 탭에서 다른 계정으로 로그인해 세션이 바뀐 상태
+const switchSession = (session) => {
+  session.accessToken = makeToken()
+  session.epoch = 'epoch-2'
+}
+
+test('이전 세션의 요청이 응답을 기다리는 중이어도 새 세션의 같은 요청은 보낸다', async () => {
+  const { api, session } = setup()
+  const request = (config) => api.get('/user', { requireAuth: true, ...config })
+  handlers = ['hang', { status: 200, body: { nickname: '새 계정' } }]
+
+  const previous = request({ timeout: RETRY_TIMEOUT_MS })
+  // 이전 세션의 요청이 먼저 서버에 닿은 뒤에 세션을 바꾼다.
+  while (received.length < 1) await new Promise((resolve) => setTimeout(resolve, 5))
+  switchSession(session)
+
+  assert.deepEqual(await request(), { nickname: '새 계정' })
+  assert.equal(received[1].authorization, `Bearer ${session.accessToken}`)
+  await assert.rejects(previous, isTimeoutError)
+})
+
+test('이전 세션의 요청이 끝나도 새 세션에서 진행 중인 같은 요청의 기록은 지우지 않는다', async () => {
+  const { api, session } = setup()
+  const request = (config) => api.get('/user', { requireAuth: true, ...config })
+  handlers = ['hang', 'hang']
+
+  const previous = request({ timeout: SHORT_TIMEOUT_MS })
+  while (received.length < 1) await new Promise((resolve) => setTimeout(resolve, 5))
+  switchSession(session)
+  const current = request({ timeout: RETRY_TIMEOUT_MS })
+  current.catch(() => {})
+
+  await assert.rejects(previous, isTimeoutError)
+  await assert.rejects(request(), { message: '중복 요청 차단됨' })
+  await assert.rejects(current, isTimeoutError)
+})
+
+// 대시보드는 세션이 비워질 때마다 목록을 다시 부른다. 다른 탭에서 로그아웃했으면 갱신이 401 로 끝나 세션 id 만 또 바뀌는데,
+// 그때마다 새 세션의 요청으로 보면 로그인 화면으로 옮길 때까지 갱신을 수십 번 되풀이한다.
+test('로그아웃한 상태에서 세션이 비워질 때마다 같은 요청을 다시 불러도 갱신은 한 번만 한다', async () => {
+  const refetches = []
+  const context = setup({
+    refreshResults: Array.from({ length: 5 }, () => ({ status: 401 })),
+    onClear: () => refetches.length < 5 && refetches.push(request().catch((error) => error)),
+  })
+  const request = () => context.api.get('/v1/events', { requireAuth: true })
+  context.session.accessToken = null
+
+  await assert.rejects(request(), AuthUnauthorizedError)
+  const errors = await Promise.all(refetches)
+  assert.deepEqual(errors.map((error) => error.message), ['중복 요청 차단됨'])
+  assert.equal(context.refreshCalls.length, 1)
+})
+
+test('로그인이 필요 없는 요청은 세션이 바뀌어도 같은 요청으로 보고 막는다', async () => {
+  const { api, session } = setup()
+  handlers = ['hang']
+
+  const first = api.get('/v1/events/1', { timeout: SHORT_TIMEOUT_MS })
+  switchSession(session)
+  await assert.rejects(api.get('/v1/events/1'), { message: '중복 요청 차단됨' })
+  await assert.rejects(first, isTimeoutError)
 })
 
 test('본문이 있는 요청도 시간이 초과된 뒤 같은 내용으로 다시 보낼 수 있다', async () => {
@@ -217,6 +284,52 @@ test('갱신까지 401 이면 그때만 세션을 지우고 로그인 만료를 
   assert.equal(context.authFailures.length, 1)
   assert.equal(context.authFailures[0] instanceof AuthUnauthorizedError, true)
 })
+
+test('403 은 갱신하거나 세션을 지우지 않고, 서버 문구를 err.message 로 넘긴다', async () => {
+  const context = setup()
+  const token = context.session.accessToken
+  const body = {
+    success: false,
+    error: { errorCode: 'USER-403', errorMessage: '이용이 정지된 계정입니다. 문의하기로 연락해 주세요.' },
+  }
+  handlers = [{ status: 403, body }]
+
+  await assert.rejects(context.api.post('/v1/events/form', {}, { requireAuth: true }), (error) => {
+    assert.equal(error.message, body.error.errorMessage)
+    // 코드로 갈라 처리하는 화면이 읽는 원래 응답은 그대로다.
+    assert.equal(error.response.status, 403)
+    assert.deepEqual(error.response.data, body)
+    return true
+  })
+  assertSessionKept(context, token)
+  assert.equal(received.length, 1)
+})
+
+for (const { name, handler } of [
+  { name: 'HTML 본문', handler: { status: 403, html: '<html>Forbidden</html>' } },
+  {
+    name: '문구가 객체인 본문',
+    handler: { status: 403, body: { success: false, error: { errorMessage: { reason: '정지' } } } },
+  },
+  {
+    name: '문구가 공백인 본문',
+    handler: { status: 403, body: { success: false, error: { errorMessage: '  ' } } },
+  },
+  { name: 'error 가 문자열인 본문', handler: { status: 403, body: { success: false, error: 'FORBIDDEN' } } },
+  {
+    name: '감싸지 않은 본문',
+    handler: { status: 403, body: { errorCode: 'COMMON-500', errorMessage: '서버 내부 오류입니다.' } },
+  },
+]) {
+  test(`${name}이면 axios 의 기본 문구를 바꾸지 않는다`, async () => {
+    const { api } = setup()
+    handlers = [handler]
+
+    await assert.rejects(api.get('/v1/events', { requireAuth: true }), {
+      message: 'Request failed with status code 403',
+    })
+  })
+}
 
 test('로컬 미리보기에서는 로그인이 필요한 요청을 서버로 보내지 않는다', async () => {
   const api = createApiClient({ baseURL, isLocalPreview: true })

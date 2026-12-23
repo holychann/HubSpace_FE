@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import AdminLayout from './layout/AdminLayout'
 import HomePage from '../pages/homePage/entry/HomePage'
@@ -16,6 +17,15 @@ import GuidePage from '../pages/guidePage/entry/GuidePage'
 import SeoController from './seo/SeoController'
 import AuthGate from './authGate/AuthGate'
 import FooterLayout from './footer/FooterLayout'
+import ServiceAdminGate from './serviceAdmin/ServiceAdminGate'
+
+// 서비스 관리 화면은 관리자만 쓰므로 주 묶음에 넣지 않는다. ServiceAdminGate 가 관리자를 확인한 뒤에 내려받는다.
+const ServiceAdminLayout = lazy(() => import('./serviceAdmin/ServiceAdminLayout'))
+const ServiceAdminMembersPage = lazy(() => import('../pages/serviceAdminPage/entry/ServiceAdminMembersPage'))
+const ServiceAdminMemberDetailPage = lazy(
+  () => import('../pages/serviceAdminPage/entry/ServiceAdminMemberDetailPage'),
+)
+const ServiceAdminLogsPage = lazy(() => import('../pages/serviceAdminPage/entry/ServiceAdminLogsPage'))
 
 export const AppRouter = createBrowserRouter([
   {
@@ -66,6 +76,24 @@ export const AppRouter = createBrowserRouter([
               { path: 'editform/:id', element: <FormDetailPage /> },
             ],
           },
+        ],
+      },
+      // 서비스 관리(관리자 전용). 아직 없는 하위 주소는 회원 목록으로 보낸다.
+      {
+        path: '/admin',
+        element: (
+          <AuthGate>
+            <ServiceAdminGate>
+              <ServiceAdminLayout />
+            </ServiceAdminGate>
+          </AuthGate>
+        ),
+        children: [
+          { index: true, element: <Navigate to='/admin/members' replace /> },
+          { path: 'members', element: <ServiceAdminMembersPage /> },
+          { path: 'members/:id', element: <ServiceAdminMemberDetailPage /> },
+          { path: 'logs', element: <ServiceAdminLogsPage /> },
+          { path: '*', element: <Navigate to='/admin/members' replace /> },
         ],
       },
       {

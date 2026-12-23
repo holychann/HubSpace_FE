@@ -132,6 +132,12 @@
   cursor: pointer;
 }
 
+/* 서비스 관리자에게만 보이는 항목. 회원용 항목과 다른 곳으로 가므로 옅은 면으로 구분한다. */
+.site-header__menuItem--serviceAdmin {
+  background-color: var(--color-box-conditional);
+  font-weight: var(--font-medium);
+}
+
 /* 계정 메뉴 맨 위의 테마 줄. 아래 메뉴 항목과 가는 선으로 나눈다. 스위치 모양은 홈 푸터와 같다. */
 .site-header__menuTheme {
   display: flex;
@@ -326,6 +332,10 @@
   border-color: var(--home-dark-border-soft);
   background-color: var(--home-dark-raised);
   box-shadow: 0 6px 20px var(--home-dark-shadow);
+}
+
+[data-theme='dark'] .site-header__menuItem--serviceAdmin {
+  background-color: var(--home-dark-control);
 }
 
 [data-theme='dark'] .site-header__menuTheme {

@@ -15,6 +15,9 @@ const SERVER_LIMIT_TIMEOUT_MS = 65 * 1000
 // Google Form 생성(/form). 백엔드가 Google 토큰·Drive·Forms API 를 차례로 부른다.
 export const FORM_CREATE_TIMEOUT_MS = SERVER_LIMIT_TIMEOUT_MS
 
+// 서비스 관리의 탈퇴 처리. 명단·응답까지 차례로 지우고, Nginx 가 끊어도 서버는 하던 일을 계속한다.
+export const ADMIN_WITHDRAW_TIMEOUT_MS = SERVER_LIMIT_TIMEOUT_MS
+
 // 파일을 보내는 시간을 셈할 때 쓰는 느린 업로드 속도. 1Mbps = 1ms 에 125바이트.
 const SLOW_UPLOAD_BYTES_PER_MS = 125
 
@@ -30,6 +33,9 @@ export const CREATE_TIMEOUT_MESSAGE =
   '응답이 늦어 생성 여부를 확인하지 못했습니다. 대시보드에서 확인해주세요.'
 export const REPLACE_TIMEOUT_MESSAGE =
   '응답이 늦어 파일 변경 여부를 확인하지 못했습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.'
+
+// 관리 화면의 문구라 파일을 나눠 둔다. 여기에 바로 적으면 모든 방문자가 받는 주 묶음에 들어간다.
+export { ADMIN_WITHDRAW_UNKNOWN_MESSAGE } from './adminTimeoutMessage.js'
 
 // 응답 없이 제한 시간이 지나 끝난 요청인지 본다. 서버가 응답한 오류(4xx·5xx)와 네트워크 오류는 아니다.
 export const isTimeoutError = (error) =>

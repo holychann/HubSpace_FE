@@ -1,0 +1,236 @@
+/* 서비스 관리 회원 상세 (Figma '회원 상세' 817:5335, 모바일은 '조회 페이지 상세' 819:5665 의 규칙). */
+.memberDetail {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.memberDetail-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sa-text-muted);
+}
+
+/* 맨 윗줄(56px)의 오른쪽에 겹쳐 놓는다. 모바일에서는 같은 버튼이 화면 아래로 내려간다. */
+.memberDetail-actions {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  display: flex;
+  align-self: flex-end;
+  gap: 8px;
+  margin: -44px var(--sa-inset) 12px 0;
+}
+
+/* 왼쪽은 제목과 구역, 오른쪽은 정보. 좁아지면 제목 → 정보 → 구역 순서로 쌓는다. */
+.memberDetail-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 368px;
+  grid-template-rows: auto 1fr;
+}
+
+.memberDetail-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 32px var(--sa-inset) 0;
+}
+
+.memberDetail-heading__name {
+  font-size: 24px;
+  font-weight: var(--font-semibold);
+  line-height: 32px;
+  letter-spacing: -0.022em;
+  color: var(--sa-text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* 누를 수 없는 조치의 이유. 문제 색(주황)은 동기화 이상에만 쓰므로 회색 면으로 둔다. */
+.memberDetail-notice {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--sa-bg-selected);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sa-text);
+  word-break: keep-all;
+}
+
+.memberDetail-info {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  padding: 32px var(--sa-inset) 32px 28px;
+  border-left: 1px solid var(--sa-line);
+}
+
+.memberDetail-info__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.memberDetail-info__row dt {
+  flex-shrink: 0;
+  width: 116px;
+  color: var(--sa-text-muted);
+}
+
+.memberDetail-info__row dd {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--sa-text-strong);
+}
+
+/* 어느 계정인지 가릴 때 보는 값이라 줄이지 않고 다음 줄로 넘긴다. */
+.memberDetail-email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 행 높이를 바꾸지 않고 누르는 영역만 넓힌다. */
+.memberDetail-copy {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -7px -9px -7px 0;
+  border-radius: 6px;
+  color: var(--sa-text-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.memberDetail-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 40px var(--sa-inset) 48px;
+}
+
+.memberDetail-section {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.memberDetail-section__title {
+  font-size: 15px;
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  color: var(--sa-text-strong);
+}
+
+.memberDetail-section__note {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sa-text-muted);
+}
+
+/* 구역에 이미 여백이 있어 표의 첫 열·끝 열은 여백을 더하지 않는다. */
+.memberDetail-section .serviceAdmin-table {
+  --sa-inset: 0px;
+}
+
+.memberDetail-message {
+  padding-top: 32px;
+}
+
+@media (hover: hover) {
+  .memberDetail-back:hover {
+    color: var(--sa-text-strong);
+  }
+
+  .memberDetail-copy:hover {
+    background-color: var(--sa-bg-hover);
+    color: var(--sa-text-strong);
+  }
+}
+
+@media (max-width: 1279px) {
+  .memberDetail-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .memberDetail-info {
+    grid-row: auto;
+    grid-column: auto;
+    margin: 24px var(--sa-inset) 0;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--sa-line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .memberDetail .serviceAdmin-topbar {
+    border-bottom: 0;
+  }
+
+  .memberDetail-back {
+    height: 44px;
+    padding-right: 12px;
+  }
+
+  .memberDetail-back svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .memberDetail-actions {
+    top: auto;
+    bottom: 0;
+    order: 1;
+    align-self: stretch;
+    margin: auto 0 0;
+    padding: 12px var(--sa-inset) max(24px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--sa-line);
+    background-color: var(--sa-bg-page);
+  }
+
+  .memberDetail-actions .serviceAdmin-button {
+    flex: 1;
+    height: 48px;
+  }
+
+  .memberDetail-heading {
+    gap: 6px;
+    padding-top: 8px;
+  }
+
+  .memberDetail-heading__name {
+    font-size: 22px;
+    line-height: 31px;
+  }
+
+  .memberDetail-info__row {
+    padding: 10px 0;
+    font-size: 14px;
+  }
+
+  .memberDetail-copy {
+    width: 44px;
+    height: 44px;
+    margin: -13px -15px -13px 0;
+  }
+
+  .memberDetail-sections {
+    padding-top: 32px;
+  }
+}

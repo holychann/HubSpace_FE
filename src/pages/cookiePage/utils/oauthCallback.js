@@ -2,14 +2,18 @@
 import { AuthUnauthorizedError } from '../../../utils/authRefresh.js'
 
 export const LOGIN_CANCELLED_MESSAGE = 'Google 로그인이 취소되었습니다. 다시 로그인해주세요.'
+export const ACCOUNT_LOCKED_MESSAGE = '이용이 정지된 계정입니다. 문의하기로 연락해 주세요.'
 
 /**
  * @param search            주소의 쿼리 문자열
  * @param hasPendingConsent 폼 생성 화면에서 Google 권한을 다시 요청하고 돌아온 길인지
- * @returns 'exchange'(세션 교환) | 'consentDenied'(권한 재동의 취소) | 'loginCancelled'(첫 로그인 취소)
+ * @returns 'exchange'(세션 교환) | 'accountLocked'(이용 정지) | 'consentDenied'(권한 재동의 취소) | 'loginCancelled'(첫 로그인 취소)
  */
 export const getOAuthCallbackAction = ({ search, hasPendingConsent }) => {
-  if (!new URLSearchParams(search).get('oauthError')) return 'exchange'
+  const oauthError = new URLSearchParams(search).get('oauthError')
+  if (!oauthError) return 'exchange'
+  // 정지된 계정은 권한 재동의 중이었어도 폼 생성 화면으로 돌아갈 수 없다. 모르는 값은 취소로 본다.
+  if (oauthError === 'account_locked') return 'accountLocked'
   return hasPendingConsent ? 'consentDenied' : 'loginCancelled'
 }
 
@@ -32,6 +36,11 @@ export const createOAuthCallbackHandler = ({ exchange, hasPendingConsent, consum
 
   const handle = async (search) => {
     const action = getOAuthCallbackAction({ search, hasPendingConsent: hasPendingConsent() })
+    if (action === 'accountLocked') {
+      // 남겨 두면 다음 로그인이 끝난 뒤 이전에 하던 권한 요청으로 돌아간다.
+      consumeReturnPath()
+      return { to: '/login', errorMessage: ACCOUNT_LOCKED_MESSAGE }
+    }
     if (action === 'consentDenied') {
       return { to: `${consumeReturnPath() || '/newform'}?googleConsent=denied` }
     }

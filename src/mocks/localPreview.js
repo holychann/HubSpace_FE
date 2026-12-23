@@ -6,7 +6,17 @@ export const LOCAL_PREVIEW_READ_ONLY_MESSAGE =
 const previewUser = {
   nickname: '로컬 미리보기',
   email: 'preview@hubspace.local',
+  // 계정 메뉴의 '서비스 관리'와 /admin 화면을 볼 수 있게 한다.
+  isAdmin: true,
 }
+
+// 서비스 관리 화면의 데이터는 이 파일에 두지 않는다. 이 파일은 모든 방문자가 받는 주 묶음에 들어간다.
+// 운영 빌드에서는 isLocalPreviewMode 가 false 로 굳어 아래 import 와 데이터 파일이 함께 빠진다.
+const isServiceAdminUrl = (url) => new URL(url, 'http://hubspace.local').pathname.startsWith('/v1/admin/')
+const loadServiceAdminPreview = () =>
+  isLocalPreviewMode
+    ? import('./localPreviewServiceAdmin.js')
+    : Promise.reject(new Error('서비스 관리 미리보기는 개발 모드에서만 쓸 수 있습니다.'))
 
 // 오늘에서 days 일 떨어진 날의 서버 형식 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss').
 // 언제 실행해도 자동 종료 예정일의 여유·임박·당일 상태를 같은 카드에서 볼 수 있게 날짜를 오늘 기준으로 만든다.
@@ -198,6 +208,10 @@ export const getLocalPreviewPrivateGet = (url) => {
     return Promise.resolve({ ...previewUser })
   }
 
+  if (isServiceAdminUrl(url)) {
+    return loadServiceAdminPreview().then(({ getServiceAdminPreview }) => getServiceAdminPreview(url))
+  }
+
   if (url === '/v1/events') {
     return Promise.resolve({
       count: previewEvents.length,
@@ -229,8 +243,20 @@ const previewCreateResponses = {
   '/v1/events/form': { success: true, data: { formUrl: previewEvents[0].formUrl } },
 }
 
-// 대시보드 이벤트 종료와 이벤트 생성 확인용. 샘플 데이터는 바꾸지 않아, 새로고침하면 처음 상태로 돌아간다.
-export const getLocalPreviewPrivatePost = (url, { delayMs = LOCAL_PREVIEW_CREATE_DELAY_MS } = {}) => {
+// 대시보드 이벤트 종료, 이벤트 생성, 서비스 관리의 회원 조치 확인용. 샘플 데이터는 바꾸지 않아, 새로고침하면 처음 상태로 돌아간다.
+// data 와 config 는 요청 본문과 제한 시간이 결과를 정하는 서비스 관리만 쓴다.
+export const getLocalPreviewPrivatePost = (
+  url,
+  data,
+  config,
+  { delayMs = LOCAL_PREVIEW_CREATE_DELAY_MS } = {},
+) => {
+  if (isServiceAdminUrl(url)) {
+    return loadServiceAdminPreview().then(({ postServiceAdminPreview }) =>
+      postServiceAdminPreview(url, data, config),
+    )
+  }
+
   const createResponse = previewCreateResponses[url]
   if (createResponse) {
     return new Promise((resolve) => setTimeout(() => resolve(structuredClone(createResponse)), delayMs))

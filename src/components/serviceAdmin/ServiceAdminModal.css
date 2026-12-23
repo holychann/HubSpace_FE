@@ -1,0 +1,228 @@
+/* 서비스 관리의 확인 모달 (Figma 818:5252 이용 정지, 818:5266 정지 해제, 818:5284 탈퇴 처리).
+   색 토큰은 ServiceAdminLayout.css 의 .serviceAdminTheme 에 있다. */
+@keyframes serviceAdminModalOverlayIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes serviceAdminModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.serviceAdminModal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: var(--sa-scrim);
+  box-sizing: border-box;
+  animation: serviceAdminModalOverlayIn 0.2s ease;
+}
+
+.serviceAdminModal {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100svh - 40px);
+  overflow-y: auto;
+  padding: 24px 24px 20px;
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+  background-color: var(--sa-bg-raised);
+  box-shadow:
+    0 2px 6px rgb(10 15 26 / 0.06),
+    0 16px 40px -8px rgb(10 15 26 / 0.14);
+  box-sizing: border-box;
+  outline: none;
+  animation: serviceAdminModalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.serviceAdminModal-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.serviceAdminModal-title {
+  font-size: 17px;
+  font-weight: var(--font-semibold);
+  line-height: 24px;
+  color: var(--sa-text-strong);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.serviceAdminModal-description {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--sa-text);
+  word-break: keep-all;
+}
+
+/* 지워질 것 요약 */
+.serviceAdminModal-summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.serviceAdminModal-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--sa-line);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.serviceAdminModal-summary__row dt {
+  color: var(--sa-text);
+}
+
+.serviceAdminModal-summary__row dd {
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--sa-text-strong);
+}
+
+.serviceAdminModal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.serviceAdminModal-field__label {
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  line-height: 18px;
+  color: var(--sa-text-strong);
+}
+
+.serviceAdminModal-field__control {
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--sa-line-strong);
+  border-radius: 6px;
+  background-color: var(--sa-bg-raised);
+  font: inherit;
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: inherit;
+  color: var(--sa-text-strong);
+}
+
+textarea.serviceAdminModal-field__control {
+  height: 72px;
+  padding: 10px 12px;
+  resize: none;
+}
+
+.serviceAdminModal-field__control::placeholder {
+  color: var(--sa-text-muted);
+  opacity: 1;
+}
+
+.serviceAdminModal-field__control:disabled {
+  opacity: 0.6;
+}
+
+.serviceAdminModal-field__hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sa-text-muted);
+}
+
+.serviceAdminModal-error {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sa-text-strong);
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--sa-bg-selected);
+  word-break: keep-all;
+}
+
+.serviceAdminModal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.serviceAdminModal-button {
+  height: 36px;
+  padding: 0 14px;
+}
+
+.serviceAdminModal-button--primary {
+  border-color: transparent;
+  background-color: var(--sa-accent);
+  color: var(--sa-on-accent);
+}
+
+.serviceAdminModal-button--danger {
+  border-color: transparent;
+  background-color: var(--sa-danger);
+  color: var(--sa-on-danger);
+}
+
+/* 색을 칠한 버튼은 면을 바꾸지 않고 밝기만 달리한다. 공용 버튼의 hover 면보다 앞서도록 바깥 이름을 붙인다. */
+@media (hover: hover) {
+  .serviceAdminTheme .serviceAdminModal-button--primary:hover:not(:disabled),
+  .serviceAdminTheme[data-theme] .serviceAdminModal-button--primary:hover:not(:disabled) {
+    background-color: var(--sa-accent);
+    filter: brightness(1.08);
+  }
+
+  .serviceAdminTheme .serviceAdminModal-button--danger:hover:not(:disabled),
+  .serviceAdminTheme[data-theme] .serviceAdminModal-button--danger:hover:not(:disabled) {
+    background-color: var(--sa-danger);
+    filter: brightness(1.08);
+  }
+}
+
+@media (max-width: 767px) {
+  .serviceAdminModal-button {
+    height: 44px;
+  }
+
+  .serviceAdminModal-field__control {
+    height: 44px;
+  }
+}
+
+/* 휴대폰에서는 화면 아래에 붙인다(공용 모달과 같음). */
+@media (max-width: 480px) {
+  .serviceAdminModal-overlay {
+    align-items: flex-end;
+    padding: 16px;
+  }
+
+  .serviceAdminModal {
+    max-width: 100%;
+    max-height: calc(100svh - 32px);
+    padding: 24px 20px 20px;
+  }
+
+  .serviceAdminModal-button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .serviceAdminModal-overlay,
+  .serviceAdminModal {
+    animation: none;
+  }
+}

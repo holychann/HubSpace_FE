@@ -81,6 +81,7 @@ export const api = createApiClient({
   baseURL: import.meta.env.VITE_SERVER_DOMAIN,
   authRefresher,
   getAuthSessionId,
+  hasAccessToken: () => getStoredAccessToken() !== null,
   onAuthFailure: handleAuthFailure,
   isLocalPreview: isLocalPreviewMode,
 })

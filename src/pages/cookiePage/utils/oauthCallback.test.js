@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  ACCOUNT_LOCKED_MESSAGE,
   createOAuthCallbackHandler,
   getLoginFailureMessage,
   getOAuthCallbackAction,
@@ -30,6 +31,21 @@ test('권한 재동의를 취소하고 돌아오면 폼 생성 화면으로 돌�
   )
 })
 
+test('정지된 계정은 권한 재동의 중이었는지와 관계없이 먼저 판정한다', () => {
+  for (const hasPendingConsent of [true, false]) {
+    assert.equal(
+      getOAuthCallbackAction({ search: '?oauthError=account_locked', hasPendingConsent }),
+      'accountLocked',
+    )
+  }
+})
+
+test('모르는 오류 값은 지금처럼 취소로 본다', () => {
+  const search = '?oauthError=login_failed'
+  assert.equal(getOAuthCallbackAction({ search, hasPendingConsent: false }), 'loginCancelled')
+  assert.equal(getOAuthCallbackAction({ search, hasPendingConsent: true }), 'consentDenied')
+})
+
 test('교환 실패 문구는 서버가 거부한 경우(401)와 일시 오류를 구분한다', () => {
   assert.match(getLoginFailureMessage(new AuthUnauthorizedError()), /인증에 실패/)
   assert.match(getLoginFailureMessage(new AuthUnavailableError()), /잠시 후 다시 시도/)
@@ -53,7 +69,7 @@ const setup = ({ exchanges = [], returnPath = null } = {}) => {
       return path
     },
   })
-  return { handle, calls }
+  return { handle, calls, storage }
 }
 
 test('같은 방문에서 여러 번 불러도 한 번만 교환하고 같은 결과를 돌려준다', async () => {
@@ -107,4 +123,18 @@ test('첫 로그인을 취소한 방문은 교환하지 않고 취소 안내와 
     errorMessage: LOGIN_CANCELLED_MESSAGE,
   })
   assert.equal(calls.exchange, 0)
+})
+
+test('정지된 계정은 교환하지 않고, 재동의 경로를 비운 뒤 정지 안내와 함께 로그인 화면으로 보낸다', async () => {
+  for (const returnPath of [null, '/newform']) {
+    const { handle, calls, storage } = setup({ returnPath })
+
+    assert.deepEqual(await handle('visit-1', '?oauthError=account_locked'), {
+      to: '/login',
+      errorMessage: ACCOUNT_LOCKED_MESSAGE,
+    })
+    assert.equal(storage.returnPath, null)
+    assert.equal(calls.exchange, 0)
+  }
+  assert.equal(ACCOUNT_LOCKED_MESSAGE, '이용이 정지된 계정입니다. 문의하기로 연락해 주세요.')
 })

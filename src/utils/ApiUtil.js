@@ -25,8 +25,9 @@ export const apiPostPrivate = (url, data, config = {}) =>
   isLocalPreviewMode &&
   (url === '/v1/events/form' ||
     url === '/v1/events/file' ||
-    /^\/v1\/events\/preview-[^/]+\/close$/.test(url))
-    ? getLocalPreviewPrivatePost(url)
+    /^\/v1\/events\/preview-[^/]+\/close$/.test(url) ||
+    /^\/v1\/admin\/members\/[^/]+\/(lock|unlock|withdraw)$/.test(url))
+    ? getLocalPreviewPrivatePost(url, data, config)
     : api.post(url, data, { ...config, requireAuth: true })
 export const apiPutPrivate = (url, data, config = {}) =>
   isLocalPreviewMode && /^\/v1\/events\/preview-[^/]+\/file$/.test(url)

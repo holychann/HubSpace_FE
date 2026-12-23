@@ -22,10 +22,10 @@
       // 저장 키·판단 방법은 src/pages/homePage/utils/homeTheme.js, 주소 목록은 다크 시안이 있는 화면과 같아야 한다.
       // 앱이 처음 그려지면 App.jsx 가 이 색을 걷고, 이후에는 global.css 의 html:has([data-theme='dark']) 가 정한다.
       ;(function () {
-        var darkPaths = ['/', '/guide', '/contact', '/privacy', '/terms', '/search', '/result', '/cookie', '/dashboard', '/dashboard/closed', '/newcsv', '/newform']
+        var darkPaths = ['/', '/guide', '/contact', '/privacy', '/terms', '/search', '/result', '/cookie', '/dashboard', '/dashboard/closed', '/newcsv', '/newform', '/admin']
         var path = location.pathname.replace(/(.)\/$/, '$1')
-        // 상세정보 화면(/editcsv/이벤트 ID, /editform/이벤트 ID)은 주소 앞부분으로 가린다.
-        if (darkPaths.indexOf(path) < 0 && path.indexOf('/editcsv/') !== 0 && path.indexOf('/editform/') !== 0) return
+        // 상세정보 화면(/editcsv/이벤트 ID, /editform/이벤트 ID)과 서비스 관리 화면(/admin/…)은 주소 앞부분으로 가린다.
+        if (darkPaths.indexOf(path) < 0 && path.indexOf('/editcsv/') !== 0 && path.indexOf('/editform/') !== 0 && path.indexOf('/admin/') !== 0) return
         var stored = null
         try {
           stored = localStorage.getItem('hubspace-home-theme')
