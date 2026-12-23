@@ -12,3 +12,6 @@ export const withQuery = (path, query) => {
 
 // 화면 주소의 페이지는 1부터 센다. 서버가 숫자로 읽지 못하는 값은 400 이 되므로 고쳐 쓴 주소는 첫 페이지로 본다.
 export const getPageParam = (value) => (/^[1-9]\d{0,5}$/.test(value ?? '') ? Number(value) : 1)
+
+// 상세 주소의 ID. 숫자가 아닌 값으로 부르면 서버가 400 을 주므로, 부르지 않고 찾을 수 없다고 안내한다.
+export const isIdParam = (value) => /^[0-9]{1,19}$/.test(value ?? '')

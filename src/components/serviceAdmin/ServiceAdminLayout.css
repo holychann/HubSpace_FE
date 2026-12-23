@@ -215,6 +215,53 @@
   color: var(--sa-text-muted);
 }
 
+/* 목록의 맨 윗줄. 전체 개수는 모바일에만 둔다. 넓은 화면은 탭과 표 아래에 있다. */
+.serviceAdmin-topbar__total {
+  display: none;
+}
+
+.serviceAdmin-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 300px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--sa-line-strong);
+  border-radius: 6px;
+  background-color: var(--sa-bg-raised);
+  color: var(--sa-text-muted);
+  box-sizing: border-box;
+}
+
+.serviceAdmin-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: inherit;
+  color: var(--sa-text-strong);
+  appearance: none;
+}
+
+.serviceAdmin-search__input::placeholder {
+  color: var(--sa-text-muted);
+  opacity: 1;
+}
+
+/* 포커스 표시는 입력칸이 아니라 돋보기까지 감싼 칸에 둔다. */
+.serviceAdmin-search .serviceAdmin-search__input:focus-visible {
+  outline: none;
+}
+
+.serviceAdmin-search:has(.serviceAdmin-search__input:focus-visible) {
+  outline: 2px solid var(--sa-focus);
+  outline-offset: 2px;
+}
+
 /* 버튼. 색은 확인 모달의 확인 버튼에만 칠한다. */
 .serviceAdmin-button {
   display: inline-flex;
@@ -379,11 +426,32 @@
   color: var(--sa-text-strong);
 }
 
+/* 종료한 페이지의 행은 제목도 한 단계 옅게 둔다. */
+.serviceAdmin-table .serviceAdmin-table__row--closed .serviceAdmin-table__main {
+  font-weight: var(--font-regular);
+  color: var(--sa-text);
+}
+
 .serviceAdmin-ellipsis {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 어디를 눌러도 상세로 가는 행과 그 안의 이름 링크 */
+.serviceAdmin-table__linkRow {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.serviceAdmin-table__link {
+  border-radius: 6px;
+}
+
+/* 이름을 줄이려고 넘침을 숨긴 칸이라 바깥 외곽선이 잘리지 않게 안쪽으로 당긴다. */
+.serviceAdminTheme .serviceAdmin-table__link:focus-visible {
+  outline-offset: -2px;
 }
 
 /* 좁은 화면에서 표 머리글 대신 행 안에 붙는 글 */
@@ -449,6 +517,7 @@
 }
 
 @media (hover: hover) {
+  .serviceAdmin-table__linkRow:hover,
   .serviceAdmin-menuItem:hover:not(.active),
   .serviceAdmin-tabs__tab[aria-pressed='false']:hover,
   .serviceAdmin-button:hover:not(:disabled, [aria-disabled='true']),
@@ -555,14 +624,45 @@
     line-height: 24px;
   }
 
+  /* 목록의 맨 윗줄은 이름과 전체 개수, 그 아래 줄은 폭 전체의 검색칸이다. */
+  .serviceAdmin-topbar--search {
+    position: static;
+    flex-wrap: wrap;
+    gap: 0;
+    height: auto;
+    border-bottom: 0;
+  }
+
+  .serviceAdmin-topbar--search .serviceAdmin-topbar__title {
+    padding: 16px 0;
+  }
+
+  .serviceAdmin-topbar__total {
+    display: block;
+  }
+
+  .serviceAdmin-search {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+  }
+
+  .serviceAdmin-search__input {
+    font-size: 14px;
+    line-height: 21px;
+  }
+
   .serviceAdmin-button {
     height: 44px;
     font-size: 14px;
   }
 
-  /* 보이는 탭은 36px 이고 누르는 영역은 위아래로 44px 까지 넓힌다. */
+  /* 보이는 탭은 36px 이고 누르는 영역은 위아래로 44px 까지 넓힌다. 탭이 폭을 넘으면 이 줄만 옆으로 밀린다. */
   .serviceAdmin-tabs {
     gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
     height: 56px;
     padding: 0 calc(var(--sa-inset) - 6px);
     border-bottom: 1px solid var(--sa-line);
@@ -571,6 +671,7 @@
 
   .serviceAdmin-tabs__tab {
     position: relative;
+    flex-shrink: 0;
     height: 36px;
   }
 

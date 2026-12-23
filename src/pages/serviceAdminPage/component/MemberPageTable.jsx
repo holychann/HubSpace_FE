@@ -1,11 +1,11 @@
-import ServiceAdminStatus from '../../../components/serviceAdmin/ServiceAdminStatus'
-import { formatCount, getEndDate, getPageStatusLabel, getPageTypeLabel } from '../utils/serviceAdminFormat'
+import { Link } from 'react-router-dom'
+import ServiceAdminLinkRow from '../../../components/serviceAdmin/ServiceAdminLinkRow'
+import { formatCount, getEndDate, getPageTypeLabel } from '../utils/serviceAdminFormat'
 import CountCell from './CountCell'
+import PageStatus from './PageStatus'
 import './MemberPageTable.css'
 
-const STATUS_TONES = { ACTIVE: 'live', CLOSED: 'closed' }
-
-// 회원이 만든 조회 페이지. 조회 페이지 상세 화면이 아직 없어 링크하지 않는다.
+// 회원이 만든 조회 페이지. 행을 누르면 조회 페이지 상세로 간다.
 export default function MemberPageTable({ pages }) {
   return (
     <table className='serviceAdmin-table memberPages'>
@@ -23,21 +23,24 @@ export default function MemberPageTable({ pages }) {
         {pages.map((page) => {
           const type = getPageTypeLabel(page.type)
           const endDate = getEndDate(page)
+          const path = `/admin/pages/${page.id}`
           return (
-            <tr key={page.id} className={page.status === 'ACTIVE' ? undefined : 'memberPages-row--closed'}>
+            <ServiceAdminLinkRow
+              key={page.id}
+              to={path}
+              className={page.status === 'ACTIVE' ? '' : 'serviceAdmin-table__row--closed'}
+            >
               <td className='serviceAdmin-table__main'>
-                <span className='serviceAdmin-ellipsis' title={page.title}>
+                <Link to={path} className='serviceAdmin-ellipsis serviceAdmin-table__link' title={page.title}>
                   {page.title}
-                </span>
+                </Link>
                 <span className='serviceAdmin-compactOnly serviceAdmin-table__sub'>
                   {type} · {formatCount(page.count)}명 · 조회 {formatCount(page.viewCount)}회
                 </span>
               </td>
               <td className='serviceAdmin-table__muted serviceAdmin-table__wideOnly'>{type}</td>
               <td className='serviceAdmin-table__side'>
-                <ServiceAdminStatus tone={STATUS_TONES[page.status]}>
-                  {getPageStatusLabel(page.status)}
-                </ServiceAdminStatus>
+                <PageStatus status={page.status} />
                 <span className='serviceAdmin-compactOnly serviceAdmin-table__sub'>{endDate}</span>
               </td>
               <CountCell value={page.count} />
@@ -45,7 +48,7 @@ export default function MemberPageTable({ pages }) {
               <td className='serviceAdmin-table__number serviceAdmin-table__muted serviceAdmin-table__wideOnly'>
                 {endDate}
               </td>
-            </tr>
+            </ServiceAdminLinkRow>
           )
         })}
       </tbody>

@@ -6,9 +6,9 @@ import { getActionFailure, getActionSuccess } from '../utils/memberActionResult'
 const FAILURE_TOAST_DURATION_MS = 4000
 
 /**
- * 회원 조치 모달 하나의 요청과 결과 처리를 맡는다. 결과마다 할 일은 memberActionResult.js 가 정한다.
- * @param action    'lock' | 'unlock' | 'withdraw'
- * @param onFinish  모달을 닫아야 할 때 부른다. 'reload'(상세를 다시 부름) | 'list'(회원 목록으로)를 넘긴다
+ * 관리자 조치 모달 하나의 요청과 결과 처리를 맡는다. 결과마다 할 일은 memberActionResult.js 가 정한다.
+ * @param action    'lock' | 'unlock' | 'withdraw' | 'close'
+ * @param onFinish  모달을 닫아야 할 때 부른다. 'reload'(상세를 다시 부름) | 'list'(목록으로)를 넘긴다
  * @param onRefresh 모달을 둔 채 회원 정보를 새로 읽어야 할 때 부른다. 탈퇴 처리에만 쓴다
  */
 export const useMemberAction = (action, onFinish, onRefresh) => {

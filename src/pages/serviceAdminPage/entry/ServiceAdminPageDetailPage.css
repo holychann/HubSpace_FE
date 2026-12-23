@@ -1,0 +1,103 @@
+/* 서비스 관리 조회 페이지 상세 (Figma '조회 페이지 상세' 817:4945, 모바일 819:5665). 상세의 공통 틀은 ServiceAdminDetail.css 에 있다. */
+
+/* 카드 없이 같은 폭 세 칸으로 나눈다. 값이 길면 그 칸만 넓어지고, 세 칸이 한 줄에 안 들어가면 다음 줄로 넘긴다.
+   제목과의 간격은 제목 묶음의 간격(8px)을 더해 36px 이다. */
+.pageDetail-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-self: stretch;
+  margin-top: 28px;
+}
+
+.pageDetail-kpi {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 4px;
+  min-width: max-content;
+}
+
+/* 오른쪽에 간격이 없는 만큼 넓혀, 세 칸이 정확히 3등분한 자리에서 시작하게 한다. */
+.pageDetail-kpi:last-child {
+  flex-basis: 16px;
+}
+
+.pageDetail-kpi dt {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sa-text-muted);
+}
+
+.pageDetail-kpi dd {
+  font-size: 24px;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 32px;
+  letter-spacing: -0.022em;
+  color: var(--sa-text-strong);
+}
+
+.pageDetail-kpi__unit {
+  font-size: 14px;
+  font-weight: var(--font-regular);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--sa-text-muted);
+}
+
+/* 종료한 뒤 제목으로 스크롤할 때, 고정된 맨 윗줄(56px)에 가리지 않고 제목 위의 상태까지 보이게 한다. */
+.pageDetail .serviceAdminDetail-title {
+  scroll-margin-top: 88px;
+}
+
+/* 줄 끝까지 누를 수 있다. 줄 높이는 그대로 두고 누르는 영역만 넓힌다. */
+.pageDetail-owner {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin-block: -7px;
+  padding-block: 7px;
+  border-radius: 6px;
+}
+
+.pageDetail-owner .serviceAdmin-icon {
+  color: var(--sa-text-muted);
+}
+
+@media (hover: hover) {
+  .pageDetail-owner:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .pageDetail .serviceAdminDetail-sections {
+    padding-top: 36px;
+  }
+}
+
+@media (max-width: 767px) {
+  .pageDetail-kpis {
+    margin-top: 18px;
+  }
+
+  .pageDetail-kpi dd {
+    font-size: 22px;
+    line-height: 31px;
+  }
+
+  .pageDetail-owner {
+    margin-block: -13px;
+    padding-block: 13px;
+  }
+
+  /* 복사 버튼이 두 줄 이어지므로 44px 로 넓힌 누르는 영역이 겹치지 않게 벌린다. */
+  .serviceAdminDetail-info__row:has(.serviceAdminDetail-copy) + .serviceAdminDetail-info__row:has(.serviceAdminDetail-copy) {
+    margin-top: 6px;
+  }
+}

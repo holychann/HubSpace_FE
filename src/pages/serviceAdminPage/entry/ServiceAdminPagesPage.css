@@ -1,0 +1,58 @@
+/* 서비스 관리 조회 페이지 목록 (Figma '조회 페이지 목록' 817:4818). 검색칸·표·탭의 공통 모양은 ServiceAdminLayout.css 에 있다. */
+
+/* 열 너비에는 오른쪽 간격(20px)이나 화면 끝 여백이 들어 있다. */
+.serviceAdminPages-col--owner {
+  width: 116px;
+}
+
+.serviceAdminPages-col--type {
+  width: 92px;
+}
+
+.serviceAdminPages-col--status {
+  width: 128px;
+}
+
+.serviceAdminPages-col--count {
+  width: 84px;
+}
+
+.serviceAdminPages-col--views {
+  width: 92px;
+}
+
+.serviceAdminPages-col--end {
+  width: calc(var(--sa-inset) + 96px);
+}
+
+/* 1200px 남짓까지는 제목 칸이 남도록 다른 열을 조금씩 줄인다. */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .serviceAdminPages-table th,
+  .serviceAdminPages-table td {
+    padding-right: 12px;
+  }
+
+  .serviceAdminPages-col--owner {
+    width: 96px;
+  }
+
+  .serviceAdminPages-col--type {
+    width: 68px;
+  }
+
+  .serviceAdminPages-col--status {
+    width: 80px;
+  }
+
+  .serviceAdminPages-col--count {
+    width: 68px;
+  }
+
+  .serviceAdminPages-col--views {
+    width: 72px;
+  }
+
+  .serviceAdminPages-col--end {
+    width: calc(var(--sa-inset) + 80px);
+  }
+}

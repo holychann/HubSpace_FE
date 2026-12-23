@@ -83,34 +83,37 @@ test('종료일은 진행 중이면 예정일, 종료면 종료한 날이다', (
   assert.equal(getEndDate({ status: 'SOMETHING_NEW', ...dates }), '-')
 })
 
-test('기록의 대상은 종류와 지금 있는지에 따라 다르게 부른다', () => {
+test('기록의 대상은 종류와 지금 있는지에 따라 다르게 부르고, 있으면 그 상세로 잇는다', () => {
   assert.deepEqual(getLogTarget({ type: 'MEMBER', id: '12', name: '김운영', exists: true }), {
     text: '김운영',
-    memberId: '12',
+    path: '/admin/members/12',
     isGone: false,
   })
   assert.deepEqual(getLogTarget({ type: 'MEMBER', id: '12', name: null, exists: true }), {
     text: '회원 #12',
-    memberId: '12',
+    path: '/admin/members/12',
     isGone: false,
   })
   assert.deepEqual(getLogTarget({ type: 'MEMBER', id: '21', name: null, exists: false }), {
     text: '탈퇴한 회원 #21',
-    memberId: null,
+    path: null,
     isGone: true,
   })
-  // 조회 페이지 상세는 3단계부터 있어 링크하지 않는다.
   assert.deepEqual(getLogTarget({ type: 'PAGE', id: '812345678901234567', name: '겨울 MT 신청 확인', exists: true }), {
     text: '겨울 MT 신청 확인',
-    memberId: null,
+    path: '/admin/pages/812345678901234567',
     isGone: false,
   })
   assert.deepEqual(getLogTarget({ type: 'PAGE', id: '812345678901234567', name: null, exists: false }), {
     text: '삭제된 조회 페이지',
-    memberId: null,
+    path: null,
     isGone: true,
   })
-  assert.equal(getLogTarget({ type: 'SOMETHING_NEW', id: '1', name: null, exists: true }).text, '-')
+  assert.deepEqual(getLogTarget({ type: 'SOMETHING_NEW', id: '1', name: null, exists: true }), {
+    text: '-',
+    path: null,
+    isGone: false,
+  })
 })
 
 test('관리자는 닉네임이 없거나 지금 없는 회원이면 번호로 부른다', () => {

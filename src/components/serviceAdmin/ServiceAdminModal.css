@@ -1,4 +1,4 @@
-/* 서비스 관리의 확인 모달 (Figma 818:5252 이용 정지, 818:5266 정지 해제, 818:5284 탈퇴 처리).
+/* 서비스 관리의 확인 모달 (Figma 818:5252 이용 정지, 818:5266 정지 해제, 818:5284 탈퇴 처리, 818:5352 강제 종료).
    색 토큰은 ServiceAdminLayout.css 의 .serviceAdminTheme 에 있다. */
 @keyframes serviceAdminModalOverlayIn {
   from {
@@ -66,6 +66,7 @@
   line-height: 21px;
   color: var(--sa-text);
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* 지워질 것 요약 */

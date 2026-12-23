@@ -1,6 +1,6 @@
 // 서비스 관리 화면(/admin)의 로컬 미리보기 데이터. 운영 묶음에 들어가지 않도록 localPreview.js 가 개발 모드에서만 불러온다.
 // 응답 모양은 backend 저장소의 docs/design-docs/2026-12-23-admin-page-api-contract.md 와 같다.
-// 데이터는 바꾸지 않는다. 조치의 결과는 회원마다 정해져 있고, 새로고침하면 처음 상태다.
+// 데이터는 바꾸지 않는다. 조치의 결과는 회원과 페이지마다 정해져 있고, 새로고침하면 처음 상태다.
 import { DEFAULT_TIMEOUT_MS, TIMEOUT_MESSAGE } from '../apis/requestTimeout.js'
 
 // 불러오는 모양과 요청 중 잠금을 눈으로 볼 수 있는 길이
@@ -11,7 +11,7 @@ const SLOW_RESPONSE_MS = 70 * 1000
 
 const PAGE_SIZE = 20
 const MAX_MEMBER_PAGES = 100
-const MAX_MEMBER_LOGS = 50
+const MAX_DETAIL_LOGS = 50
 // 서버는 종료한 지 이 날수가 지나지 않은 페이지의 명단과 응답까지 남아 있다고 본다.
 const STORED_ROW_DAYS = 35
 
@@ -41,12 +41,57 @@ export const PREVIEW_MEMBER_IDS = {
   admin: 1,
 }
 
+// index 0 이 그 회원이 가장 최근에 만든 페이지다. 새 회원, 새 페이지일수록 값이 커서 ID 내림차순이 최신순이 된다.
+const createPageId = (memberId, index) =>
+  `8123456789${String(memberId).padStart(3, '0')}${String(999 - index).padStart(5, '0')}`
+
+// 화면에서 확인할 상태를 맡은 조회 페이지. 적지 않은 진행 중 페이지는 강제 종료에 성공한다.
+export const PREVIEW_PAGE_IDS = {
+  // 강제 종료에 성공한다. 작업 기록은 없다.
+  normal: createPageId(PREVIEW_MEMBER_IDS.normal, 0),
+  // 예정일을 저장하기 전에 만들어 자동 종료 예정일이 없다.
+  noActiveUntil: createPageId(PREVIEW_MEMBER_IDS.normal, 2),
+  // 종료일을 저장하기 전에 종료했다.
+  noClosedAt: createPageId(PREVIEW_MEMBER_IDS.normal, 4),
+  // 관리자가 강제 종료해 작업 기록이 있다.
+  forceClosed: createPageId(PREVIEW_MEMBER_IDS.locked, 1),
+  noOwnerNickname: createPageId(PREVIEW_MEMBER_IDS.noNickname, 0),
+  // 화면을 연 뒤 회원이 먼저 종료해, 강제 종료하면 ADMIN-409 가 온다.
+  conflict: createPageId(PREVIEW_MEMBER_IDS.emailChanged, 0),
+  // 강제 종료의 응답이 70초 걸려 시간 초과가 된다.
+  slow: createPageId(PREVIEW_MEMBER_IDS.slow, 0),
+  // 화면을 연 뒤 지워져, 강제 종료하면 EVENT-404 가 온다.
+  deleted: createPageId(PREVIEW_MEMBER_IDS.slow, 1),
+  // 오늘 자동 종료된다.
+  endsToday: createPageId(PREVIEW_MEMBER_IDS.manyPages, 0),
+  // 예정일이 지났지만 종료 처리가 아직 돌지 않았다.
+  overdue: createPageId(PREVIEW_MEMBER_IDS.manyPages, 1),
+  longTitle: createPageId(PREVIEW_MEMBER_IDS.manyPages, 2),
+  noSearchColumns: createPageId(PREVIEW_MEMBER_IDS.manyPages, 3),
+}
+
 // 서버 형식 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss'). 소수 초 자릿수는 서버처럼 일정하지 않게 둔다.
 const daysFromToday = (days, time = '09:00:11.120000') => {
   const date = new Date()
   date.setDate(date.getDate() + days)
   const pad = (value) => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${time}`
+}
+
+// 화면에서 확인할 상태가 되도록 덮어쓸 값
+const SPECIAL_PAGES = {
+  [PREVIEW_PAGE_IDS.noActiveUntil]: { activeUntil: null },
+  [PREVIEW_PAGE_IDS.noClosedAt]: { closedAt: null },
+  // 작업 기록의 강제 종료 시각과 같다.
+  [PREVIEW_PAGE_IDS.forceClosed]: { closedAt: daysFromToday(-6, '14:20:31.512345') },
+  [PREVIEW_PAGE_IDS.endsToday]: { createdAt: daysFromToday(-30), activeUntil: daysFromToday(0) },
+  [PREVIEW_PAGE_IDS.overdue]: { createdAt: daysFromToday(-31), activeUntil: daysFromToday(-1) },
+  [PREVIEW_PAGE_IDS.longTitle]: {
+    title:
+      '2027학년도 1학기 컴퓨터정보공학부·소프트웨어학부·정보융합학부 연합 개강총회 및 신입생 환영회(뒤풀이 포함) 신청 확인',
+    count: 12345,
+    viewCount: 1234567,
+  },
 }
 
 const PAGE_TITLES = [
@@ -56,13 +101,13 @@ const PAGE_TITLES = [
   '개강총회 신청 확인',
 ]
 
-// index 0 이 가장 최근에 만든 페이지다. 앞의 activeCount 개만 진행 중이다.
+// 앞의 activeCount 개만 진행 중이다.
 const createPages = (memberId, totalCount, activeCount) =>
   Array.from({ length: totalCount }, (_, index) => {
     const isActive = index < activeCount
     const createdDaysAgo = isActive ? 3 + index * 6 : 40 + index * 9
     return {
-      id: `8123456789${String(memberId).padStart(3, '0')}${String(999 - index).padStart(5, '0')}`,
+      id: createPageId(memberId, index),
       title: PAGE_TITLES[index % PAGE_TITLES.length],
       type: index % 2 === 0 ? 'FORM' : 'FILE',
       status: isActive ? 'ACTIVE' : 'CLOSED',
@@ -71,6 +116,7 @@ const createPages = (memberId, totalCount, activeCount) =>
       createdAt: daysFromToday(-createdDaysAgo),
       activeUntil: isActive ? daysFromToday(30 - createdDaysAgo) : null,
       closedAt: isActive ? null : daysFromToday(30 - createdDaysAgo),
+      ...SPECIAL_PAGES[createPageId(memberId, index)],
     }
   })
 
@@ -96,12 +142,8 @@ const SPECIAL_MEMBERS = {
   [PREVIEW_MEMBER_IDS.normal]: {
     nickname: '김민서',
     googleFormPermission: 'GRANTED',
-    // 예정일을 저장하기 전에 만든 진행 중 페이지와 종료일이 없는 옛 종료 페이지를 섞는다.
-    pages: createPages(PREVIEW_MEMBER_IDS.normal, 5, 3).map((page, index) => {
-      if (index === 2) return { ...page, activeUntil: null }
-      if (index === 4) return { ...page, closedAt: null }
-      return page
-    }),
+    totalPageCount: 5,
+    activePageCount: 3,
   },
   [PREVIEW_MEMBER_IDS.locked]: { nickname: '정유진', status: 'LOCKED', totalPageCount: 3, activePageCount: 1 },
   [PREVIEW_MEMBER_IDS.noNickname]: { nickname: null, totalPageCount: 1, activePageCount: 1 },
@@ -143,11 +185,23 @@ const members = Array.from({ length: 48 }, (_, index) => 48 - index).map((id) =>
 
 const findMember = (id) => members.find((member) => member.id === Number(id))
 
+// 회원마다 최신순이고 회원도 최신순이라, 이어 붙이면 전체가 최신순이다.
+const pages = members.flatMap(({ id, nickname, email, pages: ownPages }) =>
+  ownPages.map((page) => ({ ...page, owner: { id, nickname, email } })),
+)
+
+const findPage = (id) => pages.find((page) => page.id === id)
+
 const PREVIEW_ADMIN = { id: PREVIEW_MEMBER_IDS.admin, nickname: '로컬 미리보기', exists: true }
 
 const memberTarget = (id) => {
   const member = findMember(id)
   return { type: 'MEMBER', id: String(id), name: member?.nickname ?? null, exists: member !== undefined }
+}
+
+const pageTarget = (id) => {
+  const page = findPage(id)
+  return { type: 'PAGE', id, name: page?.title ?? null, exists: page !== undefined }
 }
 
 const createLog = (log) => ({
@@ -182,13 +236,9 @@ const SPECIAL_LOGS = [
     reason: PREVIEW_MARKER,
     admin: { id: 7, nickname: null, exists: false },
   },
-  // 아래 세 가지는 뒤 단계에서 생기는 기록이다. 먼저 와도 화면이 깨지지 않아야 한다.
-  {
-    action: 'PAGE_CLOSE',
-    target: { type: 'PAGE', id: '812345678901234567', name: '겨울 MT 신청 확인', exists: true },
-    reason: '신고 접수',
-  },
-  { action: 'PAGE_SYNC', target: { type: 'PAGE', id: '812345678901234568', name: null, exists: false } },
+  { action: 'PAGE_CLOSE', target: pageTarget(PREVIEW_PAGE_IDS.forceClosed), reason: '신고 접수 · 학교 사칭' },
+  // 아래 두 가지는 뒤 단계에서 생기는 기록이다. 먼저 와도 화면이 깨지지 않아야 한다.
+  { action: 'PAGE_SYNC', target: pageTarget('812345678901234568') },
   { action: 'MEMBER_NOTE', target: memberTarget(30), reason: '화면이 모르는 작업' },
 ]
 
@@ -217,6 +267,7 @@ const success = (data) => (data === undefined ? { success: true } : { success: t
 const failure = (errorCode, errorMessage) => ({ success: false, error: { errorCode, errorMessage } })
 const notFound = (url) => Promise.reject(new Error(`로컬 미리보기 응답이 없는 요청입니다: ${url}`))
 const MEMBER_NOT_FOUND = failure('USER-404', '회원이 존재하지 않습니다.')
+const PAGE_NOT_FOUND = failure('EVENT-404', '조회 페이지가 존재하지 않습니다.')
 
 const paginate = (items, params, counts) => {
   const page = Math.max(0, Number(params.get('page') ?? 0))
@@ -258,14 +309,41 @@ const getMemberList = (params) => {
 const hasStoredRows = ({ status, closedAt }) =>
   status === 'ACTIVE' || (closedAt !== null && closedAt > daysFromToday(-STORED_ROW_DAYS))
 
+const getLogsOf = (type, id) =>
+  logs.filter((log) => log.target.type === type && log.target.id === id).slice(0, MAX_DETAIL_LOGS)
+
 const getMemberDetail = (member) => ({
   ...toMemberSummary(member),
   storedRowCount: member.pages.filter(hasStoredRows).reduce((total, page) => total + page.count, 0),
   withdrawInProgress: member.withdrawInProgress,
   pages: member.pages.slice(0, MAX_MEMBER_PAGES),
-  logs: logs
-    .filter((log) => log.target.type === 'MEMBER' && log.target.id === String(member.id))
-    .slice(0, MAX_MEMBER_LOGS),
+  logs: getLogsOf('MEMBER', String(member.id)),
+})
+
+// 검색어가 숫자 1~19자리이거나 그런 eventId 가 든 주소면 그 ID 다(API 계약 2.6절).
+const getSearchedPageId = (q) => (/^\d{1,19}$/.test(q) ? q : q.match(/(?:^|[?&\s])eventId=(\d{1,19})(?!\d)/)?.[1])
+
+const getPageList = (params) => {
+  const q = (params.get('q') ?? '').trim()
+  const searchedId = getSearchedPageId(q)
+  const matched = pages.filter(
+    ({ id, title, owner }) =>
+      id === searchedId ||
+      [title, owner.nickname, owner.email].some((value) => (value ?? '').toLowerCase().includes(q.toLowerCase())),
+  )
+  const active = matched.filter((page) => page.status === 'ACTIVE')
+  const closed = matched.filter((page) => page.status === 'CLOSED')
+  return paginate({ ACTIVE: active, CLOSED: closed }[params.get('status')] ?? matched, params, {
+    all: matched.length,
+    active: active.length,
+    closed: closed.length,
+  })
+}
+
+const getPageDetail = (page) => ({
+  ...page,
+  searchColumns: page.id === PREVIEW_PAGE_IDS.noSearchColumns ? [] : ['이름', '학번'],
+  logs: getLogsOf('PAGE', page.id),
 })
 
 const getLogList = (params) => {
@@ -283,16 +361,21 @@ const getLogList = (params) => {
 export const getServiceAdminPreview = (url, { delayMs = GET_DELAY_MS } = {}) => {
   const { pathname, searchParams } = new URL(url, 'http://hubspace.local')
   if (pathname === '/v1/admin/members') return respond(success(getMemberList(searchParams)), delayMs)
+  if (pathname === '/v1/admin/pages') return respond(success(getPageList(searchParams)), delayMs)
   if (pathname === '/v1/admin/logs') return respond(success(getLogList(searchParams)), delayMs)
 
-  const match = pathname.match(/^\/v1\/admin\/members\/(\d+)$/)
+  const match = pathname.match(/^\/v1\/admin\/(members|pages)\/(\d+)$/)
   if (!match) return notFound(url)
-  const member = findMember(match[1])
+  if (match[1] === 'pages') {
+    const page = findPage(match[2])
+    return respond(page ? success(getPageDetail(page)) : PAGE_NOT_FOUND, delayMs)
+  }
+  const member = findMember(match[2])
   return respond(member ? success(getMemberDetail(member)) : MEMBER_NOT_FOUND, delayMs)
 }
 
 // 서버가 확인하는 순서(API 계약 4.3~4.5절)와 같다.
-const getActionResponse = (member, action, body) => {
+const getMemberActionResponse = (member, action, body) => {
   const ids = PREVIEW_MEMBER_IDS
   if (action !== 'unlock' && member.isAdmin) {
     return failure('ADMIN-403', '관리자 계정은 이용 정지하거나 탈퇴 처리할 수 없습니다.')
@@ -318,11 +401,28 @@ const getActionResponse = (member, action, body) => {
   return success()
 }
 
+const getCloseResponse = (page) =>
+  page.id === PREVIEW_PAGE_IDS.conflict || page.status === 'CLOSED'
+    ? failure('ADMIN-409', '이미 종료된 조회 페이지입니다.')
+    : success()
+
+// 조치 하나의 응답. isSlow 면 응답이 70초 걸린다.
+const getAction = (id, action, body) => {
+  if (action === 'close') {
+    const page = id === PREVIEW_PAGE_IDS.deleted ? undefined : findPage(id)
+    return { response: page ? getCloseResponse(page) : PAGE_NOT_FOUND, isSlow: id === PREVIEW_PAGE_IDS.slow }
+  }
+  const member = findMember(id)
+  return {
+    response: member ? getMemberActionResponse(member, action, body) : MEMBER_NOT_FOUND,
+    isSlow: member?.id === PREVIEW_MEMBER_IDS.slow,
+  }
+}
+
 export const postServiceAdminPreview = (url, body, config = {}, { delayMs = POST_DELAY_MS } = {}) => {
-  const match = url.match(/^\/v1\/admin\/members\/(\d+)\/(lock|unlock|withdraw)$/)
+  const match = url.match(/^\/v1\/admin\/(?:members\/(\d+)\/(lock|unlock|withdraw)|pages\/(\d+)\/(close))$/)
   if (!match) return notFound(url)
 
-  const [, id, action] = match
   if (!body?.reason?.trim() || body.reason.length > 200) {
     return Promise.reject(
       Object.assign(new Error('Request failed with status code 400'), {
@@ -334,15 +434,13 @@ export const postServiceAdminPreview = (url, body, config = {}, { delayMs = POST
     )
   }
 
-  const member = findMember(id)
-  if (!member) return respond(MEMBER_NOT_FOUND, delayMs)
-
+  const { response, isSlow } = getAction(match[1] ?? match[3], match[2] ?? match[4], body)
   const timeoutMs = config.timeout ?? DEFAULT_TIMEOUT_MS
-  const responseMs = member.id === PREVIEW_MEMBER_IDS.slow ? SLOW_RESPONSE_MS : delayMs
+  const responseMs = isSlow ? SLOW_RESPONSE_MS : delayMs
   if (responseMs > timeoutMs) {
     return new Promise((_, reject) =>
       setTimeout(() => reject(Object.assign(new Error(TIMEOUT_MESSAGE), { code: 'ECONNABORTED' })), timeoutMs),
     )
   }
-  return respond(getActionResponse(member, action, body), responseMs)
+  return respond(response, responseMs)
 }

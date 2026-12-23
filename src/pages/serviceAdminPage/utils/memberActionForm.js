@@ -1,4 +1,4 @@
-// 회원 조치 모달의 버튼을 켜는 조건과 보낼 값. 브라우저 전역에 기대지 않아 node --test 로 검사한다.
+// 관리자 조치 모달의 버튼을 켜는 조건과 보낼 값. 브라우저 전역에 기대지 않아 node --test 로 검사한다.
 
 // 서버(Java String.length)와 입력칸의 maxLength 가 모두 UTF-16 단위로 센다.
 export const REASON_MAX_LENGTH = 200

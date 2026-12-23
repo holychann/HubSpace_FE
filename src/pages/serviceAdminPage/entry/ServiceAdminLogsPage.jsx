@@ -8,9 +8,10 @@ import { useServiceAdminResource } from '../apis/useServiceAdminResource'
 import { getPageBeyondLast } from '../utils/serviceAdminFormat'
 import { getPageParam, withQuery } from '../utils/serviceAdminQuery'
 
-// 강제 종료와 지금 동기화 탭은 그 조치를 만드는 단계에서 더한다. '이용 정지'에는 정지 해제도 함께 보인다.
+// 지금 동기화 탭은 그 조치를 만드는 단계에서 더한다. '이용 정지'에는 정지 해제도 함께 보인다.
 const TABS = [
   { value: '', label: '전체', countKey: 'all', emptyMessage: '작업 기록이 없어요.' },
+  { value: 'CLOSE', label: '강제 종료', countKey: 'close', emptyMessage: '강제 종료 기록이 없어요.' },
   { value: 'LOCK', label: '이용 정지', countKey: 'lock', emptyMessage: '이용 정지 기록이 없어요.' },
   { value: 'WITHDRAW', label: '탈퇴 처리', countKey: 'withdraw', emptyMessage: '탈퇴 처리 기록이 없어요.' },
 ]

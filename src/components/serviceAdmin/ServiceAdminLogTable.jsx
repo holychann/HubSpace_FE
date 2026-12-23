@@ -11,19 +11,19 @@ import './ServiceAdminLogTable.css'
 const SKELETON_COUNT = 8
 
 function LogTarget({ target }) {
-  const { text, memberId, isGone } = getLogTarget(target)
-  if (memberId === null) {
+  const { text, path, isGone } = getLogTarget(target)
+  if (path === null) {
     return <span className={isGone ? 'serviceAdminLogs-target--gone' : undefined}>{text}</span>
   }
   return (
-    <Link to={`/admin/members/${memberId}`} className='serviceAdminLogs-target__link'>
+    <Link to={path} className='serviceAdminLogs-target__link'>
       {text}
     </Link>
   )
 }
 
-// 관리자의 작업 기록 표. 작업 기록 화면과 회원 상세가 함께 쓴다.
-// 회원 상세에서는 대상이 늘 그 회원이라 showTarget 을 끈다. logs 가 null 이면 불러오는 중이다.
+// 관리자의 작업 기록 표. 작업 기록 화면과 회원·조회 페이지 상세가 함께 쓴다.
+// 상세에서는 대상이 늘 그 회원이나 페이지라 showTarget 을 끈다. logs 가 null 이면 불러오는 중이다.
 export default function ServiceAdminLogTable({ logs, showTarget = true }) {
   return (
     <table

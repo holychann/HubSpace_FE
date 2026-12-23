@@ -5,8 +5,9 @@ import { getCachedNickname } from '../../utils/nicknameCache'
 import ServiceAdminIcon from './ServiceAdminIcon'
 import './ServiceAdminLayout.css'
 
-// 화면이 있는 메뉴만 둔다. 현황과 조회 페이지는 그 화면을 만드는 단계에서 더한다.
+// 화면이 있는 메뉴만 둔다. 현황은 그 화면을 만드는 단계에서 더한다.
 const MENU = [
+  { to: '/admin/pages', label: '조회 페이지', icon: 'file-search' },
   { to: '/admin/members', label: '회원', icon: 'users' },
   { to: '/admin/logs', label: '작업 기록', icon: 'history' },
 ]
@@ -17,7 +18,9 @@ export default function ServiceAdminLayout() {
   const { theme } = useHomeTheme()
   const { pathname } = useLocation()
   // 모바일 상세 화면은 아래쪽을 조치 버튼이 쓰고, 목록으로는 위의 뒤로 링크로 돌아간다.
-  const isDetail = useMatch('/admin/members/:id') !== null
+  const memberDetail = useMatch('/admin/members/:id')
+  const pageDetail = useMatch('/admin/pages/:id')
+  const isDetail = memberDetail !== null || pageDetail !== null
 
   return (
     <div

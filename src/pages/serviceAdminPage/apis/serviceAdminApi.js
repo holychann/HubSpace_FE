@@ -21,6 +21,11 @@ export const fetchMembers = ({ status, q, page }) =>
 
 export const fetchMember = (id) => get(`/v1/admin/members/${id}`, '회원 정보를 불러오지 못했어요.')
 
+export const fetchPages = ({ status, q, page }) =>
+  getList(withQuery('/v1/admin/pages', { status, q, page: page - 1 }), '조회 페이지 목록을 불러오지 못했어요.')
+
+export const fetchPage = (id) => get(`/v1/admin/pages/${id}`, '조회 페이지 정보를 불러오지 못했어요.')
+
 export const fetchLogs = ({ action, page }) =>
   getList(withQuery('/v1/admin/logs', { action, page: page - 1 }), '작업 기록을 불러오지 못했어요.')
 
@@ -48,3 +53,8 @@ export const withdrawMember = (id, { reason, email }) =>
       unknownMessage: ADMIN_WITHDRAW_UNKNOWN_MESSAGE,
     },
   )
+
+export const closePage = (id, { reason }) =>
+  request(() => apiPostPrivate(`/v1/admin/pages/${id}/close`, { reason }), {
+    fallbackMessage: ACTION_FALLBACK_MESSAGES.close,
+  })

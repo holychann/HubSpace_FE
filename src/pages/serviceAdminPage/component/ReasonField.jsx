@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { REASON_MAX_LENGTH } from '../utils/memberActionForm'
 
-// 회원 조치의 사유 칸. 관리자가 직접 쓰는 글이 작업 기록에 남으므로 개인정보를 적지 않게 안내한다.
+// 관리자 조치의 사유 칸. 관리자가 직접 쓰는 글이 작업 기록에 남으므로 개인정보를 적지 않게 안내한다.
 export default function ReasonField({ value, onChange, placeholder, disabled, multiline = true }) {
   const inputId = useId()
   const hintId = useId()

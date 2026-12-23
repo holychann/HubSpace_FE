@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getPageParam, withQuery } from './serviceAdminQuery.js'
+import { getPageParam, isIdParam, withQuery } from './serviceAdminQuery.js'
 
 test('값이 없는 항목은 주소에 붙이지 않는다', () => {
   assert.equal(
@@ -28,5 +28,12 @@ test('화면 주소의 페이지는 1부터 세고, 숫자가 아니거나 너�
   assert.equal(getPageParam('12'), 12)
   for (const value of [null, '', '0', '-1', '1.5', 'abc', '99999999999']) {
     assert.equal(getPageParam(value), 1)
+  }
+})
+
+test('상세 주소의 ID 는 숫자 1~19자리만 받는다', () => {
+  for (const id of ['1', '812345678901234567', '9223372036854775807']) assert.equal(isIdParam(id), true)
+  for (const id of [undefined, '', 'abc', '12a', '-1', '1.5', ' 12', '12\n', '12345678901234567890']) {
+    assert.equal(isIdParam(id), false)
   }
 })

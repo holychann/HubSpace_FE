@@ -21,6 +21,10 @@ import ServiceAdminGate from './serviceAdmin/ServiceAdminGate'
 
 // 서비스 관리 화면은 관리자만 쓰므로 주 묶음에 넣지 않는다. ServiceAdminGate 가 관리자를 확인한 뒤에 내려받는다.
 const ServiceAdminLayout = lazy(() => import('./serviceAdmin/ServiceAdminLayout'))
+const ServiceAdminPagesPage = lazy(() => import('../pages/serviceAdminPage/entry/ServiceAdminPagesPage'))
+const ServiceAdminPageDetailPage = lazy(
+  () => import('../pages/serviceAdminPage/entry/ServiceAdminPageDetailPage'),
+)
 const ServiceAdminMembersPage = lazy(() => import('../pages/serviceAdminPage/entry/ServiceAdminMembersPage'))
 const ServiceAdminMemberDetailPage = lazy(
   () => import('../pages/serviceAdminPage/entry/ServiceAdminMemberDetailPage'),
@@ -90,6 +94,8 @@ export const AppRouter = createBrowserRouter([
         ),
         children: [
           { index: true, element: <Navigate to='/admin/members' replace /> },
+          { path: 'pages', element: <ServiceAdminPagesPage /> },
+          { path: 'pages/:id', element: <ServiceAdminPageDetailPage /> },
           { path: 'members', element: <ServiceAdminMembersPage /> },
           { path: 'members/:id', element: <ServiceAdminMemberDetailPage /> },
           { path: 'logs', element: <ServiceAdminLogsPage /> },

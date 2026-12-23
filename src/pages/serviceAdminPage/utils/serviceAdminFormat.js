@@ -54,16 +54,20 @@ export const getEndDate = ({ status, activeUntil, closedAt }) => {
   return EMPTY
 }
 
-// 기록에는 이름이 저장돼 있지 않아 서버가 지금의 이름을 붙여 준다. 대상이 없어졌으면 번호로 부른다.
-// memberId 는 상세로 가는 링크를 걸 수 있을 때만 있다. 조회 페이지 상세 화면은 아직 없어 링크하지 않는다.
+// 기록에는 이름이 저장돼 있지 않아 서버가 지금의 이름을 붙여 준다. 대상이 없어졌으면 번호나 '삭제된 조회 페이지'로 부른다.
+// path 는 대상의 상세 주소다. 대상이 없어졌거나 모르는 종류면 null 이다.
 export const getLogTarget = ({ type, id, name, exists }) => {
   if (type === 'MEMBER') {
     return exists
-      ? { text: getMemberName({ id, nickname: name }), memberId: id, isGone: false }
-      : { text: `탈퇴한 회원 #${id}`, memberId: null, isGone: true }
+      ? { text: getMemberName({ id, nickname: name }), path: `/admin/members/${id}`, isGone: false }
+      : { text: `탈퇴한 회원 #${id}`, path: null, isGone: true }
   }
-  if (type === 'PAGE') return { text: exists ? name || EMPTY : '삭제된 조회 페이지', memberId: null, isGone: !exists }
-  return { text: EMPTY, memberId: null, isGone: false }
+  if (type === 'PAGE') {
+    return exists
+      ? { text: name || EMPTY, path: `/admin/pages/${id}`, isGone: false }
+      : { text: '삭제된 조회 페이지', path: null, isGone: true }
+  }
+  return { text: EMPTY, path: null, isGone: false }
 }
 
 export const getLogAdminName = ({ id, nickname, exists }) => (exists && nickname ? nickname : `관리자 #${id}`)

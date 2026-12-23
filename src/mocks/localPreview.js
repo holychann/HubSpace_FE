@@ -243,7 +243,7 @@ const previewCreateResponses = {
   '/v1/events/form': { success: true, data: { formUrl: previewEvents[0].formUrl } },
 }
 
-// 대시보드 이벤트 종료, 이벤트 생성, 서비스 관리의 회원 조치 확인용. 샘플 데이터는 바꾸지 않아, 새로고침하면 처음 상태로 돌아간다.
+// 대시보드 이벤트 종료, 이벤트 생성, 서비스 관리의 조치 확인용. 샘플 데이터는 바꾸지 않아, 새로고침하면 처음 상태로 돌아간다.
 // data 와 config 는 요청 본문과 제한 시간이 결과를 정하는 서비스 관리만 쓴다.
 export const getLocalPreviewPrivatePost = (
   url,

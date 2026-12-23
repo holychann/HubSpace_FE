@@ -18,9 +18,3 @@
 .memberPages-end {
   width: 96px;
 }
-
-/* 종료한 페이지는 제목도 한 단계 옅게 둔다. */
-.serviceAdmin-table .memberPages-row--closed .serviceAdmin-table__main {
-  font-weight: var(--font-regular);
-  color: var(--sa-text);
-}

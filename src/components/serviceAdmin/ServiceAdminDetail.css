@@ -1,0 +1,220 @@
+/* 서비스 관리 상세 화면의 공통 틀 (Figma '회원 상세' 817:5335, '조회 페이지 상세' 817:4945, 모바일 819:5665). */
+.serviceAdminDetail {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.serviceAdminDetail-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sa-text-muted);
+}
+
+/* 맨 윗줄(56px)의 오른쪽에 겹쳐 놓는다. 모바일에서는 같은 버튼이 화면 아래로 내려간다. */
+.serviceAdminDetail-actions {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  display: flex;
+  align-self: flex-end;
+  gap: 8px;
+  margin: -44px var(--sa-inset) 12px 0;
+}
+
+/* 왼쪽은 제목과 구역, 오른쪽은 정보. 좁아지면 제목 → 정보 → 구역 순서로 쌓는다. */
+.serviceAdminDetail-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 368px;
+  grid-template-rows: auto 1fr;
+}
+
+.serviceAdminDetail-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 32px var(--sa-inset) 0;
+}
+
+.serviceAdminDetail-title {
+  font-size: 24px;
+  font-weight: var(--font-semibold);
+  line-height: 32px;
+  letter-spacing: -0.022em;
+  color: var(--sa-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.serviceAdminDetail-info {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  padding: 32px var(--sa-inset) 32px 28px;
+  border-left: 1px solid var(--sa-line);
+}
+
+.serviceAdminDetail-info__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.serviceAdminDetail-info__row dt {
+  flex-shrink: 0;
+  width: 116px;
+  color: var(--sa-text-muted);
+}
+
+/* 이메일이나 ID 처럼 서로 견줘 보는 값이라 줄이지 않고 다음 줄로 넘긴다. */
+.serviceAdminDetail-info__row dd {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--sa-text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* 행 높이를 바꾸지 않고 누르는 영역만 넓힌다. */
+.serviceAdminDetail-copy {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -7px -9px -7px 0;
+  border-radius: 6px;
+  color: var(--sa-text-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.serviceAdminDetail-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 40px var(--sa-inset) 48px;
+}
+
+.serviceAdminDetail-section {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.serviceAdminDetail-section__title {
+  font-size: 15px;
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  color: var(--sa-text-strong);
+}
+
+.serviceAdminDetail-section__note {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sa-text-muted);
+}
+
+/* 구역에 이미 여백이 있어 표의 첫 열·끝 열은 여백을 더하지 않는다. */
+.serviceAdminDetail-section .serviceAdmin-table {
+  --sa-inset: 0px;
+}
+
+.serviceAdminDetail-message {
+  padding-top: 32px;
+}
+
+@media (hover: hover) {
+  .serviceAdminDetail-back:hover {
+    color: var(--sa-text-strong);
+  }
+
+  .serviceAdminDetail-copy:hover {
+    background-color: var(--sa-bg-hover);
+    color: var(--sa-text-strong);
+  }
+}
+
+@media (max-width: 1279px) {
+  .serviceAdminDetail-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .serviceAdminDetail-info {
+    grid-row: auto;
+    grid-column: auto;
+    margin: 24px var(--sa-inset) 0;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--sa-line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .serviceAdminDetail .serviceAdmin-topbar {
+    border-bottom: 0;
+  }
+
+  .serviceAdminDetail-back {
+    height: 44px;
+    padding-right: 12px;
+  }
+
+  .serviceAdminDetail-back svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .serviceAdminDetail-actions {
+    top: auto;
+    bottom: 0;
+    order: 1;
+    align-self: stretch;
+    margin: auto 0 0;
+    padding: 12px var(--sa-inset) max(24px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--sa-line);
+    background-color: var(--sa-bg-page);
+  }
+
+  .serviceAdminDetail-actions .serviceAdmin-button {
+    flex: 1;
+    height: 48px;
+  }
+
+  .serviceAdminDetail-heading {
+    gap: 6px;
+    padding-top: 8px;
+  }
+
+  .serviceAdminDetail-title {
+    font-size: 22px;
+    line-height: 31px;
+  }
+
+  .serviceAdminDetail-info__row {
+    padding: 10px 0;
+    font-size: 14px;
+  }
+
+  .serviceAdminDetail-copy {
+    width: 44px;
+    height: 44px;
+    margin: -13px -15px -13px 0;
+  }
+
+  .serviceAdminDetail-sections {
+    padding-top: 32px;
+  }
+}
