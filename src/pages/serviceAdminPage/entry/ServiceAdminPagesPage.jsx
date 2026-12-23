@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import ServiceAdminLinkRow from '../../../components/serviceAdmin/ServiceAdminLinkRow'
 import ServiceAdminPagination from '../../../components/serviceAdmin/ServiceAdminPagination'
@@ -8,8 +8,10 @@ import { fetchPages } from '../apis/serviceAdminApi'
 import { useServiceAdminResource } from '../apis/useServiceAdminResource'
 import CountCell from '../component/CountCell'
 import ListTopbar from '../component/ListTopbar'
+import PageIssueTable from '../component/PageIssueTable'
 import PageStatus from '../component/PageStatus'
 import { useListSearch } from '../component/useListSearch'
+import { usePageSync } from '../component/usePageSync'
 import { toSearchQuery } from '../utils/memberSearchInput'
 import { getPageListPath, getPagesEmptyMessage, getPageStatusParam, PAGE_TABS } from '../utils/pageList'
 import {
@@ -58,7 +60,7 @@ function PageRow({ page, listSearch }) {
       </td>
       <td className='serviceAdmin-table__muted serviceAdmin-table__wideOnly'>{type}</td>
       <td className='serviceAdmin-table__side'>
-        <PageStatus status={page.status} />
+        <PageStatus status={page.status} syncIssue={page.syncIssue} />
         <span className='serviceAdmin-compactOnly serviceAdmin-table__sub'>{endDate}</span>
       </td>
       <CountCell value={page.count} />
@@ -101,6 +103,30 @@ function SkeletonRow() {
   )
 }
 
+// pages 가 null 이면 불러오는 중이다.
+function PageTable({ pages, listSearch }) {
+  return (
+    <table className='serviceAdmin-table serviceAdminPages-table'>
+      <thead>
+        <tr>
+          <th scope='col'>페이지</th>
+          <th scope='col' className='serviceAdminPages-col--owner'>만든 회원</th>
+          <th scope='col' className='serviceAdminPages-col--type'>형식</th>
+          <th scope='col' className='serviceAdminPages-col--status'>상태</th>
+          <th scope='col' className='serviceAdminPages-col--count serviceAdmin-table__number'>인원</th>
+          <th scope='col' className='serviceAdminPages-col--views serviceAdmin-table__number'>조회 수</th>
+          <th scope='col' className='serviceAdminPages-col--end serviceAdmin-table__number'>종료일</th>
+        </tr>
+      </thead>
+      <tbody aria-busy={pages === null}>
+        {pages === null
+          ? Array.from({ length: SKELETON_COUNT }, (_, index) => <SkeletonRow key={index} />)
+          : pages.map((item) => <PageRow key={item.id} page={item} listSearch={listSearch} />)}
+      </tbody>
+    </table>
+  )
+}
+
 // 조회 페이지 목록 (/admin/pages, Figma 817:4818, 모바일 819:5583). 탭·검색어·페이지는 주소에 두어 상세에서 뒤로 오면 같은 목록이 보인다.
 export default function ServiceAdminPagesPage() {
   const navigate = useNavigate()
@@ -111,7 +137,8 @@ export default function ServiceAdminPagesPage() {
   const page = getPageParam(searchParams.get('page'))
 
   const query = useMemo(() => ({ status, q, page }), [status, q, page])
-  const { data, lastData, error, retry } = useServiceAdminResource(fetchPages, query)
+  const { data, lastData, error, isRefreshing, refresh, retry } = useServiceAdminResource(fetchPages, query)
+  const isIssueTab = status === 'ISSUE'
 
   // 첫 페이지부터 찾는다. 글자마다 뒤로 가기 기록이 쌓이지 않게 주소를 바꿔 쓴다.
   const handleSearch = useCallback(
@@ -120,7 +147,23 @@ export default function ServiceAdminPagesPage() {
   )
   const { typedQuery, inputProps } = useListSearch(q, handleSearch)
 
-  // 강제 종료 뒤 목록이 줄어 지금 페이지가 비었으면 마지막 페이지를 보여 준다.
+  // 동기화에 성공한 페이지는 동기화 이상 목록에서 빠지며, 그 행의 버튼에 있던 포커스가 갈 곳을 잃는다. 고른 탭으로 옮긴다.
+  const tabsRef = useRef(null)
+  const holdsFocusRef = useRef(false)
+  const handleSynced = useCallback(() => {
+    holdsFocusRef.current = document.activeElement?.closest('.pageIssues') != null
+    refresh()
+  }, [refresh])
+  useEffect(() => {
+    if (!holdsFocusRef.current) return
+    holdsFocusRef.current = false
+    if (document.activeElement === document.body) {
+      tabsRef.current.querySelector("[aria-pressed='true']").focus()
+    }
+  }, [data, error])
+  const { syncingIds, sync } = usePageSync(handleSynced)
+
+  // 강제 종료나 동기화 뒤 목록이 줄어 지금 페이지가 비었으면 마지막 페이지를 보여 준다.
   const lastPage = data ? getPageBeyondLast(data) : null
   useEffect(() => {
     if (lastPage !== null) navigate(getPageListPath({ status, q, page: lastPage }), { replace: true })
@@ -140,12 +183,15 @@ export default function ServiceAdminPagesPage() {
         inputProps={inputProps}
       />
 
-      <ServiceAdminTabs
-        label='조회 페이지 상태'
-        tabs={PAGE_TABS.map(({ value, label, countKey }) => ({ value, label, count: counts?.[countKey] }))}
-        value={status}
-        onChange={(next) => navigate(getPageListPath({ status: next, q: typedQuery, page: 1 }))}
-      />
+      <div ref={tabsRef} className='serviceAdminPages-tabRow'>
+        <ServiceAdminTabs
+          label='조회 페이지 상태'
+          tabs={PAGE_TABS.map(({ value, label, countKey }) => ({ value, label, count: counts?.[countKey] }))}
+          value={status}
+          onChange={(next) => navigate(getPageListPath({ status: next, q: typedQuery, page: 1 }))}
+        />
+        {isIssueTab && <p className='serviceAdminPages-note'>5~10분마다 자동으로 다시 시도해요</p>}
+      </div>
 
       {error && (
         <div className='serviceAdmin-message' role='alert'>
@@ -160,25 +206,17 @@ export default function ServiceAdminPagesPage() {
           <p>{getPagesEmptyMessage(query)}</p>
         </div>
       )}
-      {!error && !isEmpty && (
-        <table className='serviceAdmin-table serviceAdminPages-table'>
-          <thead>
-            <tr>
-              <th scope='col'>페이지</th>
-              <th scope='col' className='serviceAdminPages-col--owner'>만든 회원</th>
-              <th scope='col' className='serviceAdminPages-col--type'>형식</th>
-              <th scope='col' className='serviceAdminPages-col--status'>상태</th>
-              <th scope='col' className='serviceAdminPages-col--count serviceAdmin-table__number'>인원</th>
-              <th scope='col' className='serviceAdminPages-col--views serviceAdmin-table__number'>조회 수</th>
-              <th scope='col' className='serviceAdminPages-col--end serviceAdmin-table__number'>종료일</th>
-            </tr>
-          </thead>
-          <tbody aria-busy={loading}>
-            {loading
-              ? Array.from({ length: SKELETON_COUNT }, (_, index) => <SkeletonRow key={index} />)
-              : data.content.map((item) => <PageRow key={item.id} page={item} listSearch={search} />)}
-          </tbody>
-        </table>
+      {!error && !isEmpty && !isIssueTab && (
+        <PageTable pages={loading ? null : data.content} listSearch={search} />
+      )}
+      {!error && !isEmpty && isIssueTab && (
+        <PageIssueTable
+          pages={loading ? null : data.content}
+          listSearch={search}
+          syncingIds={syncingIds}
+          isBlocked={isRefreshing}
+          onSync={sync}
+        />
       )}
       {loading && (
         <span className='serviceAdmin-visuallyHidden' role='status'>

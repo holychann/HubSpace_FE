@@ -4,11 +4,15 @@ import {
   formatCount,
   formatDate,
   formatDateTime,
+  formatElapsed,
+  formatNextPolling,
   formatRange,
+  formatSyncTime,
   getActionLabel,
   getEndDate,
   getHiddenPageCount,
   getLogAdminName,
+  getLogNote,
   getLogTarget,
   getMemberCallName,
   getMemberName,
@@ -17,6 +21,7 @@ import {
   getPageTypeLabel,
   getPermissionLabel,
   getPageBeyondLast,
+  hasSyncIssue,
   isUnexpectedlyEmpty,
 } from './serviceAdminFormat.js'
 
@@ -33,6 +38,42 @@ test('시각이 없거나 모르는 모양이면 - 로 보여 준다', () => {
     assert.equal(formatDate(value), '-')
     assert.equal(formatDateTime(value), '-')
   }
+})
+
+test('마지막 동기화는 연도 없이 적고, 없으면 기록 없음으로 보여 준다', () => {
+  assert.equal(formatSyncTime('2026-12-22T21:30:12.1'), '12.22 21:30')
+  for (const value of [null, undefined, '', 'abc']) assert.equal(formatSyncTime(value), '기록 없음')
+})
+
+// 서버 시각은 한국 시간이다. 기기 시간대가 달라도 같은 결과가 나오게 순간으로 견준다.
+const NOW = new Date('2026-12-23T14:20:31+09:00')
+
+test('마지막 동기화가 얼마나 지났는지 분·시간·일로 내려 적는다', () => {
+  const cases = [
+    ['2026-12-23T14:20:31', '방금 전'],
+    ['2026-12-23T14:19:32', '방금 전'],
+    ['2026-12-23T14:19:31.999999', '1분 전'],
+    ['2026-12-23T13:50:00', '30분 전'],
+    ['2026-12-23T13:20:32', '59분 전'],
+    ['2026-12-23T13:20:31', '1시간 전'],
+    ['2026-12-22T21:30:12', '16시간 전'],
+    ['2026-12-22T14:20:32', '23시간 전'],
+    ['2026-12-22T14:20:31', '1일 전'],
+    ['2026-11-23T14:20:31', '30일 전'],
+  ]
+  for (const [value, expected] of cases) assert.equal(formatElapsed(value, NOW), expected, value)
+  // 기기 시계가 서버보다 늦으면 앞선 시각으로 보인다.
+  assert.equal(formatElapsed('2026-12-23T14:25:00', NOW), '방금 전')
+  for (const value of [null, undefined, '']) assert.equal(formatElapsed(value, NOW), '기록 없음')
+})
+
+test('다음 자동 시도는 시각만 적고, 이미 지났으면 곧으로 보여 준다', () => {
+  assert.equal(formatNextPolling('2026-12-23T14:30:12.000000', NOW), '14:30')
+  assert.equal(formatNextPolling('2026-12-24T00:03:12', new Date('2026-12-23T23:58:00+09:00')), '00:03')
+  for (const value of ['2026-12-23T14:20:31', '2026-12-23T14:19:50', '2026-12-22T14:30:12']) {
+    assert.equal(formatNextPolling(value, NOW), '곧')
+  }
+  for (const value of [null, undefined, '']) assert.equal(formatNextPolling(value, NOW), null)
 })
 
 test('개수는 천 단위로 끊고, 없으면 - 로 보여 준다', () => {
@@ -72,6 +113,13 @@ test('정한 값만 문구로 바꾸고 모르는 값은 - 로 보여 준다', (
   for (const getLabel of [getMemberStatusLabel, getPermissionLabel, getPageTypeLabel, getPageStatusLabel, getActionLabel]) {
     for (const value of ['SOMETHING_NEW', null, undefined, 'constructor']) assert.equal(getLabel(value), '-')
   }
+})
+
+test('동기화 이상은 진행 중인 페이지에서만 서버의 판정대로 본다', () => {
+  assert.equal(hasSyncIssue({ status: 'ACTIVE', syncIssue: true }), true)
+  assert.equal(hasSyncIssue({ status: 'ACTIVE', syncIssue: false }), false)
+  assert.equal(hasSyncIssue({ status: 'CLOSED', syncIssue: true }), false)
+  assert.equal(hasSyncIssue({ status: 'ACTIVE' }), false)
 })
 
 test('종료일은 진행 중이면 예정일, 종료면 종료한 날이다', () => {
@@ -114,6 +162,30 @@ test('기록의 대상은 종류와 지금 있는지에 따라 다르게 부르�
     path: null,
     isGone: false,
   })
+})
+
+test('지금 동기화 기록은 사유 대신 결과를 적는다', () => {
+  const noteOf = (log) => getLogNote({ action: 'PAGE_SYNC', reason: null, ...log })
+  assert.equal(noteOf({ result: 'SUCCESS', newResponseCount: 3 }), '성공 · 새 응답 3건')
+  assert.equal(noteOf({ result: 'SUCCESS', newResponseCount: 1284 }), '성공 · 새 응답 1,284건')
+  for (const newResponseCount of [0, null, undefined]) {
+    assert.equal(noteOf({ result: 'SUCCESS', newResponseCount }), '성공 · 새 응답 없음')
+  }
+  assert.equal(noteOf({ result: 'FAILED', syncErrorCode: 'GOOGLE_PERMISSION' }), '실패 · 구글 권한 해제')
+  assert.equal(noteOf({ result: 'FAILED', syncErrorCode: 'FORM_NOT_FOUND' }), '실패 · 구글 폼 삭제')
+  assert.equal(noteOf({ result: 'FAILED', syncErrorCode: 'GOOGLE_UNAVAILABLE' }), '실패 · 구글 서버 응답 없음')
+  assert.equal(noteOf({ result: 'FAILED', syncErrorCode: 'INTERNAL' }), '실패 · 응답 저장 실패')
+  for (const syncErrorCode of [null, 'SOMETHING_NEW']) {
+    assert.equal(noteOf({ result: 'FAILED', syncErrorCode }), '실패')
+  }
+  assert.equal(noteOf({ result: 'SOMETHING_NEW' }), '-')
+})
+
+test('다른 기록은 사유를 그대로 적고, 없으면 - 로 보여 준다', () => {
+  const log = { action: 'MEMBER_WITHDRAW', result: 'IN_PROGRESS', reason: '본인 요청 · 이메일' }
+  assert.equal(getLogNote(log), '본인 요청 · 이메일')
+  assert.equal(getLogNote({ ...log, reason: null }), '-')
+  assert.equal(getLogNote({ action: 'PAGE_CLOSE', result: 'SUCCESS', reason: '신고 접수' }), '신고 접수')
 })
 
 test('관리자는 닉네임이 없거나 지금 없는 회원이면 번호로 부른다', () => {

@@ -1,0 +1,13 @@
+/* 두 문구를 같은 칸에 겹쳐 넓은 쪽의 폭을 늘 확보한다. */
+.pageSyncButton-labels {
+  display: grid;
+  justify-items: center;
+}
+
+.pageSyncButton-labels > span {
+  grid-area: 1 / 1;
+}
+
+.pageSyncButton-reserve {
+  visibility: hidden;
+}

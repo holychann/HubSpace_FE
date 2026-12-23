@@ -6,7 +6,7 @@ import { DEFAULT_TIMEOUT_MS, TIMEOUT_MESSAGE } from '../apis/requestTimeout.js'
 // 불러오는 모양과 요청 중 잠금을 눈으로 볼 수 있는 길이
 const GET_DELAY_MS = 250
 const POST_DELAY_MS = 800
-// 탈퇴 처리의 제한 시간(65초)보다 길어 결과를 모르는 상태가 된다.
+// 탈퇴 처리와 지금 동기화의 제한 시간(65초)보다 길어 결과를 모르는 상태가 된다.
 const SLOW_RESPONSE_MS = 70 * 1000
 
 const PAGE_SIZE = 20
@@ -38,6 +38,10 @@ export const PREVIEW_MEMBER_IDS = {
   slow: 41,
   // 페이지가 100개를 넘는다.
   manyPages: 40,
+  // 허용했던 구글 폼 권한을 해제했다. 진행 중인 구글 폼 페이지가 모두 멈춰 있다.
+  revoked: 39,
+  // 구글 서버 오류로 멈춘 페이지가 있다.
+  unavailable: 38,
   admin: 1,
 }
 
@@ -46,28 +50,39 @@ const createPageId = (memberId, index) =>
   `8123456789${String(memberId).padStart(3, '0')}${String(999 - index).padStart(5, '0')}`
 
 // 화면에서 확인할 상태를 맡은 조회 페이지. 적지 않은 진행 중 페이지는 강제 종료에 성공한다.
+// 지금 동기화는 적지 않은 구글 폼 페이지면 성공하고 새 응답이 없으며, 동기화 이상인 페이지면 같은 이유로 실패한다.
 export const PREVIEW_PAGE_IDS = {
-  // 강제 종료에 성공한다. 작업 기록은 없다.
+  // 강제 종료에 성공하고, 지금 동기화로 새 응답 3건을 가져온다. 작업 기록은 없다.
   normal: createPageId(PREVIEW_MEMBER_IDS.normal, 0),
-  // 예정일을 저장하기 전에 만들어 자동 종료 예정일이 없다.
+  // 예정일을 저장하기 전에 만들어 자동 종료 예정일이 없다. 구글 서버 오류가 한 번뿐이라 아직 동기화 이상이 아니다.
   noActiveUntil: createPageId(PREVIEW_MEMBER_IDS.normal, 2),
-  // 종료일을 저장하기 전에 종료했다.
+  // 종료일을 저장하기 전에 종료했다. 동기화 오류가 남아 있지만 종료돼 동기화 이상이 아니다.
   noClosedAt: createPageId(PREVIEW_MEMBER_IDS.normal, 4),
   // 관리자가 강제 종료해 작업 기록이 있다.
   forceClosed: createPageId(PREVIEW_MEMBER_IDS.locked, 1),
+  // 구글 폼이 삭제돼 멈췄다.
   noOwnerNickname: createPageId(PREVIEW_MEMBER_IDS.noNickname, 0),
-  // 화면을 연 뒤 회원이 먼저 종료해, 강제 종료하면 ADMIN-409 가 온다.
+  // 응답을 저장하지 못해 멈췄다. 만든 회원의 이메일이 없다.
+  noOwnerEmail: createPageId(PREVIEW_MEMBER_IDS.noEmail, 0),
+  // 화면을 연 뒤 회원이 먼저 종료해, 강제 종료하거나 지금 동기화하면 ADMIN-409 가 온다.
   conflict: createPageId(PREVIEW_MEMBER_IDS.emailChanged, 0),
-  // 강제 종료의 응답이 70초 걸려 시간 초과가 된다.
+  // 구글 서버 오류로 멈췄다. 강제 종료와 지금 동기화의 응답이 70초 걸려 시간 초과가 된다.
   slow: createPageId(PREVIEW_MEMBER_IDS.slow, 0),
-  // 화면을 연 뒤 지워져, 강제 종료하면 EVENT-404 가 온다.
+  // 화면을 연 뒤 지워져, 강제 종료하거나 지금 동기화하면 EVENT-404 가 온다.
   deleted: createPageId(PREVIEW_MEMBER_IDS.slow, 1),
   // 오늘 자동 종료된다.
   endsToday: createPageId(PREVIEW_MEMBER_IDS.manyPages, 0),
-  // 예정일이 지났지만 종료 처리가 아직 돌지 않았다.
+  // 예정일이 지났지만 종료 처리가 아직 돌지 않았다. 지금 동기화하면 종료되며 ADMIN-409 가 온다.
   overdue: createPageId(PREVIEW_MEMBER_IDS.manyPages, 1),
+  // 제목이 길고 만든 회원의 닉네임과 이메일도 길다. 화면이 모르는 오류로 멈췄다.
   longTitle: createPageId(PREVIEW_MEMBER_IDS.manyPages, 2),
   noSearchColumns: createPageId(PREVIEW_MEMBER_IDS.manyPages, 3),
+  // 구글 권한이 해제돼 멈췄고, 지금 동기화해도 같은 이유로 실패한 기록이 있다.
+  permission: createPageId(PREVIEW_MEMBER_IDS.revoked, 0),
+  // 한 번도 동기화하지 못했고, 다음 자동 시도 시각이 막 지났다.
+  neverSynced: createPageId(PREVIEW_MEMBER_IDS.revoked, 2),
+  // 구글 서버 오류로 멈췄지만 지금 동기화하면 성공한다.
+  recovers: createPageId(PREVIEW_MEMBER_IDS.unavailable, 0),
 }
 
 // 서버 형식 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss'). 소수 초 자릿수는 서버처럼 일정하지 않게 둔다.
@@ -78,6 +93,59 @@ const daysFromToday = (days, time = '09:00:11.120000') => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${time}`
 }
 
+// 지금에서 minutes 분 떨어진 서버 형식 시각. 얼마나 지났는지 셈하는 값이라 기기 시간대와 관계없이 한국 시간으로 적는다.
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000
+const minutesFromNow = (minutes) =>
+  `${new Date(Date.now() + KST_OFFSET_MS + minutes * 60 * 1000).toISOString().slice(0, 19)}.120000`
+
+const createSync = (overrides) => ({
+  errorCode: null,
+  failCount: 0,
+  lastPollingAt: minutesFromNow(-4),
+  nextPollingAt: minutesFromNow(6),
+  ...overrides,
+})
+
+// 화면에서 확인할 상태가 되도록 덮어쓸 동기화 정보. 구글 폼 페이지에만 있다.
+const SPECIAL_SYNCS = {
+  [PREVIEW_PAGE_IDS.noActiveUntil]: { errorCode: 'GOOGLE_UNAVAILABLE', failCount: 1 },
+  [PREVIEW_PAGE_IDS.noClosedAt]: { errorCode: 'GOOGLE_PERMISSION', failCount: 5 },
+  [PREVIEW_PAGE_IDS.noOwnerNickname]: {
+    errorCode: 'FORM_NOT_FOUND',
+    failCount: 412,
+    lastPollingAt: minutesFromNow(-3 * 24 * 60),
+  },
+  [PREVIEW_PAGE_IDS.noOwnerEmail]: { errorCode: 'INTERNAL', failCount: 2, lastPollingAt: minutesFromNow(-14) },
+  [PREVIEW_PAGE_IDS.slow]: { errorCode: 'GOOGLE_UNAVAILABLE', failCount: 9, lastPollingAt: minutesFromNow(-55) },
+  // 서버가 뒤에 더할 수 있는, 화면이 모르는 종류다.
+  [PREVIEW_PAGE_IDS.longTitle]: { errorCode: 'SOMETHING_NEW', failCount: 3, lastPollingAt: minutesFromNow(-90) },
+  [PREVIEW_PAGE_IDS.permission]: {
+    errorCode: 'GOOGLE_PERMISSION',
+    failCount: 97,
+    lastPollingAt: minutesFromNow(-16 * 60 - 20),
+  },
+  [PREVIEW_PAGE_IDS.neverSynced]: {
+    errorCode: 'GOOGLE_PERMISSION',
+    failCount: 1,
+    lastPollingAt: null,
+    nextPollingAt: minutesFromNow(-1),
+  },
+  [PREVIEW_PAGE_IDS.recovers]: {
+    errorCode: 'GOOGLE_UNAVAILABLE',
+    failCount: 6,
+    lastPollingAt: minutesFromNow(-30),
+    nextPollingAt: minutesFromNow(3),
+  },
+}
+
+// 서버의 판정(API 계약 6.1절)과 같다. 화면은 이 값을 받아 쓰기만 하고 다시 판정하지 않는다.
+const ISSUE_FAIL_COUNTS = { GOOGLE_PERMISSION: 1, FORM_NOT_FOUND: 1 }
+const isSyncIssue = ({ type, status, sync }) =>
+  type === 'FORM' &&
+  status === 'ACTIVE' &&
+  sync.errorCode !== null &&
+  sync.failCount >= (ISSUE_FAIL_COUNTS[sync.errorCode] ?? 2)
+
 // 화면에서 확인할 상태가 되도록 덮어쓸 값
 const SPECIAL_PAGES = {
   [PREVIEW_PAGE_IDS.noActiveUntil]: { activeUntil: null },
@@ -85,7 +153,8 @@ const SPECIAL_PAGES = {
   // 작업 기록의 강제 종료 시각과 같다.
   [PREVIEW_PAGE_IDS.forceClosed]: { closedAt: daysFromToday(-6, '14:20:31.512345') },
   [PREVIEW_PAGE_IDS.endsToday]: { createdAt: daysFromToday(-30), activeUntil: daysFromToday(0) },
-  [PREVIEW_PAGE_IDS.overdue]: { createdAt: daysFromToday(-31), activeUntil: daysFromToday(-1) },
+  [PREVIEW_PAGE_IDS.overdue]: { type: 'FORM', createdAt: daysFromToday(-31), activeUntil: daysFromToday(-1) },
+  [PREVIEW_PAGE_IDS.deleted]: { type: 'FORM' },
   [PREVIEW_PAGE_IDS.longTitle]: {
     title:
       '2027학년도 1학기 컴퓨터정보공학부·소프트웨어학부·정보융합학부 연합 개강총회 및 신입생 환영회(뒤풀이 포함) 신청 확인',
@@ -106,8 +175,9 @@ const createPages = (memberId, totalCount, activeCount) =>
   Array.from({ length: totalCount }, (_, index) => {
     const isActive = index < activeCount
     const createdDaysAgo = isActive ? 3 + index * 6 : 40 + index * 9
-    return {
-      id: createPageId(memberId, index),
+    const id = createPageId(memberId, index)
+    const page = {
+      id,
       title: PAGE_TITLES[index % PAGE_TITLES.length],
       type: index % 2 === 0 ? 'FORM' : 'FILE',
       status: isActive ? 'ACTIVE' : 'CLOSED',
@@ -116,8 +186,10 @@ const createPages = (memberId, totalCount, activeCount) =>
       createdAt: daysFromToday(-createdDaysAgo),
       activeUntil: isActive ? daysFromToday(30 - createdDaysAgo) : null,
       closedAt: isActive ? null : daysFromToday(30 - createdDaysAgo),
-      ...SPECIAL_PAGES[createPageId(memberId, index)],
+      ...SPECIAL_PAGES[id],
     }
+    const sync = page.type === 'FORM' ? createSync(SPECIAL_SYNCS[id]) : null
+    return { ...page, sync, syncIssue: isSyncIssue({ ...page, sync }) }
   })
 
 const NICKNAMES = [
@@ -147,7 +219,12 @@ const SPECIAL_MEMBERS = {
   },
   [PREVIEW_MEMBER_IDS.locked]: { nickname: '정유진', status: 'LOCKED', totalPageCount: 3, activePageCount: 1 },
   [PREVIEW_MEMBER_IDS.noNickname]: { nickname: null, totalPageCount: 1, activePageCount: 1 },
-  [PREVIEW_MEMBER_IDS.noEmail]: { email: null },
+  [PREVIEW_MEMBER_IDS.noEmail]: {
+    email: null,
+    googleFormPermission: 'GRANTED',
+    totalPageCount: 1,
+    activePageCount: 1,
+  },
   [PREVIEW_MEMBER_IDS.withdrawing]: {
     nickname: '박서연',
     status: 'LOCKED',
@@ -163,6 +240,13 @@ const SPECIAL_MEMBERS = {
     totalPageCount: 112,
     activePageCount: 4,
   },
+  [PREVIEW_MEMBER_IDS.revoked]: {
+    nickname: '이하준',
+    googleFormPermission: 'GRANTED',
+    totalPageCount: 4,
+    activePageCount: 3,
+  },
+  [PREVIEW_MEMBER_IDS.unavailable]: { nickname: '문서윤', totalPageCount: 1, activePageCount: 1 },
   [PREVIEW_MEMBER_IDS.admin]: {
     nickname: '로컬 미리보기',
     isAdmin: true,
@@ -189,6 +273,8 @@ const findMember = (id) => members.find((member) => member.id === Number(id))
 const pages = members.flatMap(({ id, nickname, email, pages: ownPages }) =>
   ownPages.map((page) => ({ ...page, owner: { id, nickname, email } })),
 )
+
+const issuePages = pages.filter((page) => page.syncIssue)
 
 const findPage = (id) => pages.find((page) => page.id === id)
 
@@ -237,8 +323,22 @@ const SPECIAL_LOGS = [
     admin: { id: 7, nickname: null, exists: false },
   },
   { action: 'PAGE_CLOSE', target: pageTarget(PREVIEW_PAGE_IDS.forceClosed), reason: '신고 접수 · 학교 사칭' },
-  // 아래 두 가지는 뒤 단계에서 생기는 기록이다. 먼저 와도 화면이 깨지지 않아야 한다.
-  { action: 'PAGE_SYNC', target: pageTarget('812345678901234568') },
+  {
+    action: 'PAGE_SYNC',
+    target: pageTarget(PREVIEW_PAGE_IDS.permission),
+    result: 'FAILED',
+    syncErrorCode: 'GOOGLE_PERMISSION',
+  },
+  { action: 'PAGE_SYNC', target: pageTarget(PREVIEW_PAGE_IDS.recovers), newResponseCount: 3 },
+  { action: 'PAGE_SYNC', target: pageTarget(PREVIEW_PAGE_IDS.recovers), newResponseCount: 0 },
+  // 삭제된 조회 페이지이고, 화면이 모르는 오류다.
+  {
+    action: 'PAGE_SYNC',
+    target: pageTarget('812345678901234568'),
+    result: 'FAILED',
+    syncErrorCode: 'SOMETHING_NEW',
+  },
+  // 뒤에 생길 수 있는 기록이다. 먼저 와도 화면이 깨지지 않아야 한다.
   { action: 'MEMBER_NOTE', target: memberTarget(30), reason: '화면이 모르는 작업' },
 ]
 
@@ -281,13 +381,20 @@ const paginate = (items, params, counts) => {
   }
 }
 
+// 허용했는데 진행 중인 구글 폼 페이지가 권한 오류로 멈춰 있으면 해제된 것으로 본다(API 계약 4.1절).
+const getPermission = ({ googleFormPermission, pages }) =>
+  googleFormPermission === 'GRANTED' &&
+  pages.some(({ status, sync }) => status === 'ACTIVE' && sync?.errorCode === 'GOOGLE_PERMISSION')
+    ? 'REVOKED'
+    : googleFormPermission
+
 const toMemberSummary = ({ id, nickname, email, status, isAdmin, googleFormPermission, pages, createdAt }) => ({
   id,
   nickname,
   email,
   status,
   isAdmin,
-  googleFormPermission,
+  googleFormPermission: getPermission({ googleFormPermission, pages }),
   activePageCount: pages.filter((page) => page.status === 'ACTIVE').length,
   totalPageCount: pages.length,
   createdAt,
@@ -312,16 +419,38 @@ const hasStoredRows = ({ status, closedAt }) =>
 const getLogsOf = (type, id) =>
   logs.filter((log) => log.target.type === type && log.target.id === id).slice(0, MAX_DETAIL_LOGS)
 
+// 회원 상세의 페이지에는 동기화 이상인지만 붙고 자세한 정보(sync)는 없다.
+const toMemberPage = (page) => {
+  const summary = { ...page }
+  delete summary.sync
+  return summary
+}
+
 const getMemberDetail = (member) => ({
   ...toMemberSummary(member),
   storedRowCount: member.pages.filter(hasStoredRows).reduce((total, page) => total + page.count, 0),
   withdrawInProgress: member.withdrawInProgress,
-  pages: member.pages.slice(0, MAX_MEMBER_PAGES),
+  pages: member.pages.slice(0, MAX_MEMBER_PAGES).map(toMemberPage),
   logs: getLogsOf('MEMBER', String(member.id)),
 })
 
-// 검색어가 숫자 1~19자리이거나 그런 eventId 가 든 주소면 그 ID 다(API 계약 2.6절).
-const getSearchedPageId = (q) => (/^\d{1,19}$/.test(q) ? q : q.match(/(?:^|[?&\s])eventId=(\d{1,19})(?!\d)/)?.[1])
+// 검색어가 페이지 ID 이거나 조회 링크면 그 ID 다(API 계약 2.6절). 서버와 같이 조각마다 '#' 앞의 첫 '?' 뒤를 '&' 로 나눠
+// 처음 나온 eventId 의 값 전체를 읽는다. 물음표가 없으면 eventId=… 만 붙여 넣은 것으로 보고 전체를 쓴다.
+const PAGE_ID = /^[0-9]{1,19}$/
+const PAGE_ID_PARAMETER = 'eventId='
+const getLinkParameters = (link) => {
+  const [address] = link.split('#')
+  return address.slice(address.indexOf('?') + 1).split('&')
+}
+const getSearchedPageId = (q) => {
+  if (PAGE_ID.test(q)) return q
+  const value = q
+    .split(/\s+/)
+    .flatMap(getLinkParameters)
+    .find((parameter) => parameter.startsWith(PAGE_ID_PARAMETER))
+    ?.slice(PAGE_ID_PARAMETER.length)
+  return PAGE_ID.test(value ?? '') ? value : null
+}
 
 const getPageList = (params) => {
   const q = (params.get('q') ?? '').trim()
@@ -332,10 +461,12 @@ const getPageList = (params) => {
       [title, owner.nickname, owner.email].some((value) => (value ?? '').toLowerCase().includes(q.toLowerCase())),
   )
   const active = matched.filter((page) => page.status === 'ACTIVE')
+  const issue = matched.filter((page) => page.syncIssue)
   const closed = matched.filter((page) => page.status === 'CLOSED')
-  return paginate({ ACTIVE: active, CLOSED: closed }[params.get('status')] ?? matched, params, {
+  return paginate({ ACTIVE: active, ISSUE: issue, CLOSED: closed }[params.get('status')] ?? matched, params, {
     all: matched.length,
     active: active.length,
+    issue: issue.length,
     closed: closed.length,
   })
 }
@@ -363,6 +494,7 @@ export const getServiceAdminPreview = (url, { delayMs = GET_DELAY_MS } = {}) => 
   if (pathname === '/v1/admin/members') return respond(success(getMemberList(searchParams)), delayMs)
   if (pathname === '/v1/admin/pages') return respond(success(getPageList(searchParams)), delayMs)
   if (pathname === '/v1/admin/logs') return respond(success(getLogList(searchParams)), delayMs)
+  if (pathname === '/v1/admin/issue-count') return respond(success({ count: issuePages.length }), delayMs)
 
   const match = pathname.match(/^\/v1\/admin\/(members|pages)\/(\d+)$/)
   if (!match) return notFound(url)
@@ -406,11 +538,30 @@ const getCloseResponse = (page) =>
     ? failure('ADMIN-409', '이미 종료된 조회 페이지입니다.')
     : success()
 
+const NEW_RESPONSE_COUNTS = { [PREVIEW_PAGE_IDS.normal]: 3, [PREVIEW_PAGE_IDS.recovers]: 0 }
+
+// 시도하지 못한 것만 오류이고, 구글에서 가져오지 못한 것은 성공 응답의 synced 로 알린다(API 계약 6.4절).
+const getSyncResponse = (page) => {
+  if (page.id === PREVIEW_PAGE_IDS.conflict || page.type !== 'FORM' || page.status !== 'ACTIVE') {
+    return failure('ADMIN-409', '진행 중인 구글 폼 조회 페이지에서만 동기화할 수 있습니다.')
+  }
+  if (page.id === PREVIEW_PAGE_IDS.overdue) {
+    return failure('ADMIN-409', '자동 종료 시점이 지나 종료된 조회 페이지입니다.')
+  }
+  const newResponseCount = NEW_RESPONSE_COUNTS[page.id]
+  return page.syncIssue && newResponseCount === undefined
+    ? success({ synced: false, newResponseCount: null, errorCode: page.sync.errorCode, syncIssue: true })
+    : success({ synced: true, newResponseCount: newResponseCount ?? 0, errorCode: null, syncIssue: false })
+}
+
+const PAGE_ACTIONS = { close: getCloseResponse, sync: getSyncResponse }
+
 // 조치 하나의 응답. isSlow 면 응답이 70초 걸린다.
 const getAction = (id, action, body) => {
-  if (action === 'close') {
+  const getPageResponse = PAGE_ACTIONS[action]
+  if (getPageResponse) {
     const page = id === PREVIEW_PAGE_IDS.deleted ? undefined : findPage(id)
-    return { response: page ? getCloseResponse(page) : PAGE_NOT_FOUND, isSlow: id === PREVIEW_PAGE_IDS.slow }
+    return { response: page ? getPageResponse(page) : PAGE_NOT_FOUND, isSlow: id === PREVIEW_PAGE_IDS.slow }
   }
   const member = findMember(id)
   return {
@@ -420,10 +571,13 @@ const getAction = (id, action, body) => {
 }
 
 export const postServiceAdminPreview = (url, body, config = {}, { delayMs = POST_DELAY_MS } = {}) => {
-  const match = url.match(/^\/v1\/admin\/(?:members\/(\d+)\/(lock|unlock|withdraw)|pages\/(\d+)\/(close))$/)
+  const match = url.match(/^\/v1\/admin\/(?:members\/(\d+)\/(lock|unlock|withdraw)|pages\/(\d+)\/(close|sync))$/)
   if (!match) return notFound(url)
+  const id = match[1] ?? match[3]
+  const action = match[2] ?? match[4]
 
-  if (!body?.reason?.trim() || body.reason.length > 200) {
+  // 지금 동기화는 사유를 받지 않는다.
+  if (action !== 'sync' && (!body?.reason?.trim() || body.reason.length > 200)) {
     return Promise.reject(
       Object.assign(new Error('Request failed with status code 400'), {
         response: {
@@ -434,7 +588,7 @@ export const postServiceAdminPreview = (url, body, config = {}, { delayMs = POST
     )
   }
 
-  const { response, isSlow } = getAction(match[1] ?? match[3], match[2] ?? match[4], body)
+  const { response, isSlow } = getAction(id, action, body)
   const timeoutMs = config.timeout ?? DEFAULT_TIMEOUT_MS
   const responseMs = isSlow ? SLOW_RESPONSE_MS : delayMs
   if (responseMs > timeoutMs) {

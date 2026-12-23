@@ -40,7 +40,7 @@ export default function MemberPageTable({ pages }) {
               </td>
               <td className='serviceAdmin-table__muted serviceAdmin-table__wideOnly'>{type}</td>
               <td className='serviceAdmin-table__side'>
-                <PageStatus status={page.status} />
+                <PageStatus status={page.status} syncIssue={page.syncIssue} />
                 <span className='serviceAdmin-compactOnly serviceAdmin-table__sub'>{endDate}</span>
               </td>
               <CountCell value={page.count} />

@@ -16,6 +16,9 @@
   --sa-accent: #050064;
   --sa-on-accent: #ffffff;
   --sa-live: #1c9a6c;
+  /* 주황은 동기화 이상에만 쓴다. */
+  --sa-issue: #b54708;
+  --sa-issue-bg: #fff7ee;
   --sa-danger-text: #c4302b;
   --sa-danger: #c4302b;
   --sa-on-danger: #ffffff;
@@ -41,6 +44,8 @@
   --sa-accent: #adb9f4;
   --sa-on-accent: #101522;
   --sa-live: #7cdcc7;
+  --sa-issue: #f5b567;
+  --sa-issue-bg: #261f18;
   --sa-danger-text: #ff8f8f;
   --sa-danger: #ff8f8f;
   --sa-on-danger: #101522;
@@ -147,6 +152,16 @@
 
 .serviceAdmin-menuItem.active .serviceAdmin-icon {
   color: inherit;
+}
+
+/* 동기화 이상인 조회 페이지 수 */
+.serviceAdmin-menuItem__badge {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  color: var(--sa-issue);
 }
 
 .serviceAdmin-account {
@@ -314,6 +329,11 @@
 .serviceAdmin-status--danger {
   font-weight: var(--font-medium);
   color: var(--sa-danger-text);
+}
+
+.serviceAdmin-status--issue {
+  font-weight: var(--font-medium);
+  color: var(--sa-issue);
 }
 
 .serviceAdmin-status--live {
@@ -707,6 +727,7 @@
   }
 
   .serviceAdmin-bottomMenu__item {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -723,6 +744,17 @@
 
   .serviceAdmin-bottomMenu__item.active {
     color: var(--sa-text-strong);
+  }
+
+  /* 동기화 이상이 있으면 아이콘(20px)의 오른쪽 위에 붙는 점 */
+  .serviceAdmin-bottomMenu__badge {
+    position: absolute;
+    top: 9px;
+    left: calc(50% + 9px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--sa-issue);
   }
 
   /* 화면 끝에 붙어 있어 바깥 간격을 두면 외곽선이 잘린다. */

@@ -101,3 +101,11 @@
     margin-top: 6px;
   }
 }
+
+/* 조치 버튼이 세 개(조회 페이지 열기·지금 동기화·강제 종료)일 때 한 줄에 들어가게 한다. */
+@media (max-width: 359px) {
+  .pageDetail .serviceAdminDetail-actions .serviceAdmin-button {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+}

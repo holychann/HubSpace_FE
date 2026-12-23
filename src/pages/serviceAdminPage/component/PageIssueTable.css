@@ -1,0 +1,85 @@
+/* 조회 페이지 목록의 '동기화 이상' 탭 (Figma 824:6602, 다크 824:7415). 표의 공통 모양은 ServiceAdminLayout.css 에 있고,
+   열 너비에는 오른쪽 간격(20px)이나 화면 끝 여백이 들어 있다. */
+.pageIssues-col--reason {
+  width: 38%;
+}
+
+.pageIssues-col--time {
+  width: 144px;
+}
+
+.pageIssues-col--action {
+  width: calc(var(--sa-inset) + 90px);
+}
+
+.pageIssues td {
+  height: 76px;
+}
+
+.pageIssues .pageIssues-lead {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sa-text-strong);
+}
+
+.pageIssues .pageIssues-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.pageIssues-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: var(--font-regular);
+  line-height: 18px;
+  color: var(--sa-text-muted);
+}
+
+/* 끝 열의 너비와 맞춘다. */
+.pageIssues .pageSyncButton {
+  width: 90px;
+  padding: 0;
+}
+
+@media (max-width: 1239px) {
+  .pageIssues-col--reason {
+    width: auto;
+  }
+}
+
+/* 세 줄 묶음: 제목·회원 / 멈춘 이유 / 마지막 동기화와 버튼 */
+@media (max-width: 1023px) {
+  .pageIssues tbody > tr {
+    row-gap: 8px;
+    padding-block: 14px;
+  }
+
+  .pageIssues td {
+    height: auto;
+  }
+
+  .pageIssues td:not(.pageIssues-time, .pageIssues-action) {
+    grid-column: 1 / -1;
+  }
+
+  .pageIssues .pageIssues-time {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--sa-text);
+  }
+
+  .pageIssues-time .pageIssues-sub {
+    margin-top: 1px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* 버튼이 44px 로 커진다. 불러오는 동안의 행도 같은 높이로 둔다. */
+  .pageIssues-action {
+    min-height: 44px;
+  }
+
+  .pageIssues .pageSyncButton {
+    width: 100px;
+  }
+}

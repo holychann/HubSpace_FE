@@ -1,0 +1,72 @@
+/* 조회 페이지 상세의 동기화 이상 안내 (Figma 817:4945, 모바일 819:5665). 위아래 간격은 아래의 숫자 칸(pageDetail-kpis)과 같다. */
+.syncIssue {
+  gap: 12px;
+  align-self: stretch;
+  margin-top: 28px;
+  padding: 16px;
+  border-radius: 8px;
+  background-color: var(--sa-issue-bg);
+}
+
+.syncIssue-icon {
+  display: flex;
+  flex-shrink: 0;
+  height: 16px;
+  color: var(--sa-issue);
+}
+
+.syncIssue-body {
+  flex: 1;
+  min-width: 0;
+  word-break: keep-all;
+}
+
+.syncIssue-title {
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  line-height: 20px;
+  color: var(--sa-text-strong);
+}
+
+.syncIssue-hint,
+.syncIssue-time {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.syncIssue-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--sa-text-muted);
+}
+
+.syncIssue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+@media (max-width: 767px) {
+  .syncIssue {
+    margin-top: 18px;
+  }
+
+  .syncIssue-icon,
+  .syncIssue-more {
+    display: none;
+  }
+
+  .syncIssue-time {
+    margin-top: 0;
+    color: inherit;
+  }
+
+  .syncIssue-actions {
+    margin-top: 12px;
+  }
+
+  .syncIssue-actions .serviceAdmin-button {
+    flex: 1;
+  }
+}

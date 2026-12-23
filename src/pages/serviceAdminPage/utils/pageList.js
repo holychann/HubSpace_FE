@@ -1,10 +1,12 @@
 // 조회 페이지 목록의 탭과 주소. 브라우저 전역에 기대지 않아 node --test 로 검사한다.
 import { withQuery } from './serviceAdminQuery.js'
 
-// value 는 서버의 status 쿼리, countKey 는 응답의 counts 에 든 이름이다. 동기화 이상 탭은 그 기능을 만드는 단계에서 더한다.
+// value 는 서버의 status 쿼리, countKey 는 응답의 counts 에 든 이름이다.
+// 동기화 이상은 진행 중인 페이지의 일부라 진행 중에도 함께 들어 있다.
 export const PAGE_TABS = [
   { value: '', label: '전체', countKey: 'all' },
   { value: 'ACTIVE', label: '진행 중', countKey: 'active' },
+  { value: 'ISSUE', label: '동기화 이상', countKey: 'issue' },
   { value: 'CLOSED', label: '종료', countKey: 'closed' },
 ]
 
@@ -16,6 +18,7 @@ export const getPageListPath = ({ status, q, page }) =>
 
 const EMPTY_MESSAGES = {
   ACTIVE: '진행 중인 조회 페이지가 없어요.',
+  ISSUE: '동기화 이상이 있는 조회 페이지가 없어요.',
   CLOSED: '종료된 조회 페이지가 없어요.',
 }
 

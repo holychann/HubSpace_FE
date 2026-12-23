@@ -1,6 +1,12 @@
 import { mock, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ADMIN_WITHDRAW_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, isTimeoutError } from '../apis/requestTimeout.js'
+import {
+  ADMIN_SYNC_TIMEOUT_MS,
+  ADMIN_WITHDRAW_TIMEOUT_MS,
+  DEFAULT_TIMEOUT_MS,
+  isTimeoutError,
+} from '../apis/requestTimeout.js'
+import { formatElapsed, formatNextPolling } from '../pages/serviceAdminPage/utils/serviceAdminFormat.js'
 import { getRemainingDays } from '../utils/eventExpiration.js'
 import {
   getServiceAdminPreview,
@@ -19,6 +25,8 @@ const post = (id, action, body = { reason: '약관 위반' }) =>
   postServiceAdminPreview(`/v1/admin/members/${id}/${action}`, body, {}, { delayMs: 0 })
 const close = (id, body = { reason: '신고 접수' }) =>
   postServiceAdminPreview(`/v1/admin/pages/${id}/close`, body, {}, { delayMs: 0 })
+const sync = (id, config = {}) =>
+  postServiceAdminPreview(`/v1/admin/pages/${id}/sync`, undefined, config, { delayMs: 0 })
 const getPage = (id) => getData(`/v1/admin/pages/${id}`)
 const getPages = (query) => getData(`/v1/admin/pages?${new URLSearchParams(query)}`)
 const getMember = (id) => getData(`/v1/admin/members/${id}`)
@@ -117,6 +125,7 @@ test('회원 상세는 계약과 같은 필드를 돌려준다', async () => {
     'createdAt',
     'id',
     'status',
+    'syncIssue',
     'title',
     'type',
     'viewCount',
@@ -253,21 +262,26 @@ const PAGE_SUMMARY_KEYS = [
   'id',
   'owner',
   'status',
+  'sync',
+  'syncIssue',
   'title',
   'type',
   'viewCount',
 ]
+const SYNC_KEYS = ['errorCode', 'failCount', 'lastPollingAt', 'nextPollingAt']
 
-test('조회 페이지 목록은 3단계 계약의 필드만 최신순으로 20개씩 돌려준다', async () => {
+test('조회 페이지 목록은 4단계 계약의 필드를 최신순으로 20개씩 돌려준다', async () => {
   const data = await getPages({ page: 0 })
   assert.deepEqual(keys(data), PAGE_KEYS)
-  assert.deepEqual(keys(data.counts), ['active', 'all', 'closed'])
+  assert.deepEqual(keys(data.counts), ['active', 'all', 'closed', 'issue'])
   assert.equal(data.content.length, 20)
   assert.equal(data.totalElements, data.counts.all)
   assert.equal(data.counts.all, data.counts.active + data.counts.closed)
   for (const page of data.content) {
     assert.deepEqual(keys(page), PAGE_SUMMARY_KEYS)
     assert.deepEqual(keys(page.owner), ['email', 'id', 'nickname'])
+    if (page.type === 'FORM') assert.deepEqual(keys(page.sync), SYNC_KEYS)
+    else assert.equal(page.sync, null)
     assert.match(page.id, /^[0-9]{18}$/)
   }
   // TSID 는 숫자로 정확히 담지 못해 글자로 견준다. 길이가 모두 같다.
@@ -304,7 +318,9 @@ test('조회 페이지는 전체 ID 와 eventId 가 든 주소로도 찾는다',
     `https://listtofind.com/search?eventId=${id}`,
     `hubspacekw.com/search?eventId=${id}&from=kakao`,
     `https://listtofind.com/search?from=kakao&eventId=${id}`,
+    `https://listtofind.com/search?eventId=${id}#top`,
     `조회 링크 eventId=${id}`,
+    `안 열려요 https://listtofind.com/search?eventId=${id} 확인 부탁드려요`,
   ]) {
     assert.deepEqual((await getPages({ q })).content.map((page) => page.id), [id], q)
   }
@@ -315,15 +331,20 @@ test('조회 페이지는 전체 ID 와 eventId 가 든 주소로도 찾는다',
     `https://listtofind.com/search?previous_eventId=${id}`,
     `${id}00`,
     `eventId=${id}00`,
+    // 조회 화면이 여는 것과 같이 첫 eventId 의 값 전체를 읽는다. 뒤의 eventId, 다른 값과 '#' 뒤에 든 것은 보지 않는다.
+    `https://listtofind.com/search?eventId=abc&eventId=${id}`,
+    `https://listtofind.com/search?eventId=${id}abc`,
+    `https://listtofind.com/login?next=/search?eventId=${id}`,
+    `https://listtofind.com/search#eventId=${id}`,
   ]) {
     assert.equal((await getPages({ q })).totalElements, 0, q)
   }
   // 탭은 ID 로 찾은 결과에도 적용한다.
   const closed = await getPages({ q: id, status: 'CLOSED' })
-  assert.deepEqual([closed.totalElements, closed.counts], [0, { all: 1, active: 1, closed: 0 }])
+  assert.deepEqual([closed.totalElements, closed.counts], [0, { all: 1, active: 1, issue: 1, closed: 0 }])
 })
 
-test('조회 페이지 상세는 3단계 계약의 필드를 돌려주고 목록·회원 상세와 값이 같다', async () => {
+test('조회 페이지 상세는 4단계 계약의 필드를 돌려주고 목록·회원 상세와 값이 같다', async () => {
   const page = await getPage(PREVIEW_PAGE_IDS.normal)
   assert.deepEqual(keys(page), [...PAGE_SUMMARY_KEYS, 'logs', 'searchColumns'].sort())
   assert.ok(page.searchColumns.length > 0)
@@ -354,6 +375,126 @@ test('조회 페이지에 화면이 견뎌야 할 경우가 모두 있다', asyn
 
   const { content } = await getPages({ status: 'ACTIVE' })
   assert.deepEqual(new Set(content.map((page) => page.type)), new Set(['FILE', 'FORM']))
+})
+
+test('동기화 이상 개수·탭·항목의 표시가 모두 같은 페이지를 가리킨다', async () => {
+  const { count } = await getData('/v1/admin/issue-count')
+  assert.ok(count > 0)
+  const all = await getPages({})
+  const issue = await getPages({ status: 'ISSUE' })
+  assert.deepEqual(issue.counts, all.counts)
+  assert.deepEqual([issue.totalElements, issue.counts.issue], [count, count])
+  // 진행 중인 구글 폼 페이지의 일부다.
+  assert.ok(issue.counts.issue < issue.counts.active)
+  assert.ok(issue.content.every((page) => page.syncIssue && page.status === 'ACTIVE' && page.type === 'FORM'))
+
+  const active = await getPages({ status: 'ACTIVE' })
+  assert.equal(active.content.filter((page) => page.syncIssue).length, count)
+})
+
+test('동기화 이상에 화면이 견뎌야 할 경우가 모두 있다', async () => {
+  const ids = PREVIEW_PAGE_IDS
+  const { content } = await getPages({ status: 'ISSUE' })
+  const codes = new Set(content.map((page) => page.sync.errorCode))
+  for (const code of ['GOOGLE_PERMISSION', 'FORM_NOT_FOUND', 'GOOGLE_UNAVAILABLE', 'INTERNAL']) {
+    assert.ok(codes.has(code), code)
+  }
+  assert.ok(codes.has('SOMETHING_NEW'), '모르는 오류')
+  assert.ok(content.some((page) => page.owner.email === null), '이메일이 없는 회원')
+  assert.ok(content.some((page) => page.owner.nickname === null), '닉네임이 없는 회원')
+
+  const neverSynced = await getPage(ids.neverSynced)
+  assert.equal(neverSynced.sync.lastPollingAt, null)
+  assert.equal(formatNextPolling(neverSynced.sync.nextPollingAt), '곧')
+  const recovers = await getPage(ids.recovers)
+  assert.equal(formatElapsed(recovers.sync.lastPollingAt), '30분 전')
+  assert.match(formatNextPolling(recovers.sync.nextPollingAt), /^\d{2}:\d{2}$/)
+
+  // 구글 서버 오류는 한 번으로는 이상이 아니고, 종료한 페이지는 오류가 남아 있어도 이상이 아니다.
+  const once = await getPage(ids.noActiveUntil)
+  assert.deepEqual([once.sync.errorCode, once.syncIssue], ['GOOGLE_UNAVAILABLE', false])
+  const closed = await getPage(ids.noClosedAt)
+  assert.deepEqual([closed.sync.errorCode, closed.syncIssue], ['GOOGLE_PERMISSION', false])
+})
+
+test('구글 권한 오류로 멈춘 페이지가 있는 회원은 권한이 해제된 것으로 보이고, 상세의 페이지에도 이상이 붙는다', async () => {
+  const revoked = await getMember(PREVIEW_MEMBER_IDS.revoked)
+  assert.equal(revoked.googleFormPermission, 'REVOKED')
+  assert.ok(revoked.pages.some((page) => page.syncIssue))
+  assert.ok(revoked.pages.some((page) => page.status === 'ACTIVE' && !page.syncIssue))
+  const [summary] = (await getData(`/v1/admin/members?${new URLSearchParams({ q: revoked.email })}`)).content
+  assert.equal(summary.googleFormPermission, 'REVOKED')
+
+  // 다른 이유로 멈췄거나 종료한 페이지에만 권한 오류가 남은 회원은 그대로다.
+  assert.equal((await getMember(PREVIEW_MEMBER_IDS.unavailable)).googleFormPermission, 'GRANTED')
+  assert.equal((await getMember(PREVIEW_MEMBER_IDS.normal)).googleFormPermission, 'GRANTED')
+})
+
+test('지금 동기화는 본문 없이 받고, 가져오지 못한 것도 성공 응답으로 알린다', async () => {
+  const ids = PREVIEW_PAGE_IDS
+  const succeeded = (newResponseCount) => ({
+    success: true,
+    data: { synced: true, newResponseCount, errorCode: null, syncIssue: false },
+  })
+  assert.deepEqual(await sync(ids.normal), succeeded(3))
+  assert.deepEqual(await sync(ids.recovers), succeeded(0))
+  assert.deepEqual(await sync(ids.permission), {
+    success: true,
+    data: { synced: false, newResponseCount: null, errorCode: 'GOOGLE_PERMISSION', syncIssue: true },
+  })
+  // 데이터는 바꾸지 않는다.
+  assert.equal((await getPage(ids.recovers)).syncIssue, true)
+})
+
+test('동기화를 시도하지 못하면 이유를 오류로 알린다', async () => {
+  const ids = PREVIEW_PAGE_IDS
+  const notSyncable = '진행 중인 구글 폼 조회 페이지에서만 동기화할 수 있습니다.'
+  // 화면을 연 뒤 종료된 페이지, 파일 페이지, 종료한 구글 폼 페이지
+  assert.equal((await getPage(ids.conflict)).type, 'FORM')
+  for (const id of [ids.conflict, ids.noSearchColumns, ids.noClosedAt]) {
+    assert.deepEqual((await sync(id)).error, { errorCode: 'ADMIN-409', errorMessage: notSyncable })
+  }
+  assert.equal((await getPage(ids.overdue)).type, 'FORM')
+  assert.deepEqual((await sync(ids.overdue)).error, {
+    errorCode: 'ADMIN-409',
+    errorMessage: '자동 종료 시점이 지나 종료된 조회 페이지입니다.',
+  })
+  for (const id of [ids.deleted, '1']) assert.equal((await sync(id)).error.errorCode, 'EVENT-404')
+})
+
+test('응답이 70초 걸리는 페이지의 지금 동기화는 65초에 시간 초과로 끝난다', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    let failure = null
+    const request = sync(PREVIEW_PAGE_IDS.slow, { timeout: ADMIN_SYNC_TIMEOUT_MS }).catch((error) => {
+      failure = error
+    })
+    mock.timers.tick(ADMIN_SYNC_TIMEOUT_MS - 1)
+    await Promise.resolve()
+    assert.equal(failure, null)
+    mock.timers.tick(1)
+    await request
+    assert.equal(isTimeoutError(failure), true)
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('지금 동기화 기록에는 성공과 실패의 자세한 값이 있고, 그 페이지의 상세에도 보인다', async () => {
+  const { content, counts } = await getData('/v1/admin/logs?action=SYNC')
+  assert.equal(content.length, counts.sync)
+  assert.ok(content.every((log) => log.action === 'PAGE_SYNC' && log.reason === null))
+  const results = content.map((log) => [log.result, log.syncErrorCode, log.newResponseCount])
+  for (const expected of [
+    ['SUCCESS', null, 3],
+    ['SUCCESS', null, 0],
+    ['FAILED', 'GOOGLE_PERMISSION', null],
+    ['FAILED', 'SOMETHING_NEW', null],
+  ]) {
+    assert.ok(results.some((result) => JSON.stringify(result) === JSON.stringify(expected)), String(expected))
+  }
+  const { logs } = await getPage(PREVIEW_PAGE_IDS.permission)
+  assert.deepEqual(logs.map((log) => log.syncErrorCode), ['GOOGLE_PERMISSION'])
 })
 
 test('강제 종료 기록은 실제로 있는 종료된 페이지를 가리키고, 그 상세에도 보인다', async () => {
@@ -444,13 +585,13 @@ test('돌려준 값을 바꿔도 다음 응답에 영향을 주지 않는다', a
 })
 
 test('모르는 주소는 거절한다', async () => {
-  // 현황·동기화는 뒤 단계의 주소다.
-  for (const url of ['/v1/admin/stats', '/v1/admin/issue-count', '/v1/admin/pages/abc']) {
+  // 현황은 뒤 단계의 주소다.
+  for (const url of ['/v1/admin/stats', '/v1/admin/pages/abc']) {
     await assert.rejects(get(url), /로컬 미리보기 응답이 없는 요청/)
   }
   await assert.rejects(post(1, 'delete'), /로컬 미리보기 응답이 없는 요청/)
   await assert.rejects(
-    postServiceAdminPreview(`/v1/admin/pages/${PREVIEW_PAGE_IDS.normal}/sync`, {}, {}, { delayMs: 0 }),
+    postServiceAdminPreview(`/v1/admin/pages/${PREVIEW_PAGE_IDS.normal}/reopen`, {}, {}, { delayMs: 0 }),
     /로컬 미리보기 응답이 없는 요청/,
   )
 })

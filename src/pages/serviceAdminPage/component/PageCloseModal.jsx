@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import ServiceAdminModal from '../../../components/serviceAdmin/ServiceAdminModal'
 import { closePage } from '../apis/serviceAdminApi'
 import { isReasonValid, toReasonBody } from '../utils/memberActionForm'
@@ -8,6 +9,9 @@ import { useMemberAction } from './useMemberAction'
 export default function PageCloseModal({ page, onClose, onFinish }) {
   const [reason, setReason] = useState('')
   const { isProcessing, errorMessage, submit } = useMemberAction('close', onFinish)
+  // 동기화 이상이던 페이지면 메뉴의 개수가 준다. 기다리다 화면을 떠나도 메뉴는 남아 있어 onFinish 에 맡기지 않는다.
+  const { refreshIssueCount } = useOutletContext()
+  const send = () => closePage(page.id, toReasonBody({ reason })).finally(refreshIssueCount)
 
   return (
     <ServiceAdminModal
@@ -19,7 +23,7 @@ export default function PageCloseModal({ page, onClose, onFinish }) {
       canConfirm={isReasonValid(reason)}
       isProcessing={isProcessing}
       errorMessage={errorMessage}
-      onConfirm={() => submit(() => closePage(page.id, toReasonBody({ reason })))}
+      onConfirm={() => submit(send)}
       onClose={onClose}
     >
       <ReasonField

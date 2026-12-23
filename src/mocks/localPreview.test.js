@@ -188,7 +188,9 @@ test('서비스 관리 데이터는 개발 모드가 아니면 불러오지 않�
   // node --test 는 운영 빌드처럼 개발 모드가 아니다. 데이터는 localPreviewServiceAdmin.test.js 에서 검사한다.
   for (const request of [
     getLocalPreviewPrivateGet('/v1/admin/members?page=0'),
+    getLocalPreviewPrivateGet('/v1/admin/issue-count'),
     getLocalPreviewPrivatePost('/v1/admin/members/12/lock', { reason: '약관 위반' }, {}),
+    getLocalPreviewPrivatePost('/v1/admin/pages/812345678904800999/sync', undefined, {}),
   ]) {
     await assert.rejects(request, /개발 모드에서만/)
   }

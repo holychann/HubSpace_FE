@@ -3,6 +3,7 @@ import {
   formatDateTime,
   getActionLabel,
   getLogAdminName,
+  getLogNote,
   getLogTarget,
 } from '../../pages/serviceAdminPage/utils/serviceAdminFormat'
 import Skeleton from '../skeleton/Skeleton'
@@ -77,7 +78,7 @@ export default function ServiceAdminLogTable({ logs, showTarget = true }) {
               )}
               <td className='serviceAdminLogs-reason'>
                 <span className='serviceAdmin-compactOnly'>{time} · </span>
-                {log.reason || '-'}
+                {getLogNote(log)}
                 {log.action === 'MEMBER_WITHDRAW' && log.result === 'IN_PROGRESS' && (
                   <span className='serviceAdminLogs-progress'>진행 중</span>
                 )}

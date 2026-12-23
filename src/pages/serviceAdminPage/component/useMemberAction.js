@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { getActionFailure, getActionSuccess } from '../utils/memberActionResult'
 
 // 읽을 문장이 길어 기본(2초)보다 오래 보여 준다.
-const FAILURE_TOAST_DURATION_MS = 4000
+export const FAILURE_TOAST_DURATION_MS = 4000
 
 /**
  * 관리자 조치 모달 하나의 요청과 결과 처리를 맡는다. 결과마다 할 일은 memberActionResult.js 가 정한다.

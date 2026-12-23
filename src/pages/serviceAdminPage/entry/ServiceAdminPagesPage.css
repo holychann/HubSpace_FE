@@ -1,5 +1,38 @@
 /* 서비스 관리 조회 페이지 목록 (Figma '조회 페이지 목록' 817:4818). 검색칸·표·탭의 공통 모양은 ServiceAdminLayout.css 에 있다. */
 
+/* 동기화 이상 탭에서는 탭 줄의 오른쪽 끝에 안내를 둔다. */
+.serviceAdminPages-tabRow {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.serviceAdminPages-note {
+  padding: 0 var(--sa-inset);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sa-text-muted);
+}
+
+/* 탭과 안내가 한 줄에 다 들어가지 않는 폭부터는 안내를 탭 아래로 내린다. */
+@media (max-width: 859px) {
+  .serviceAdminPages-tabRow {
+    display: block;
+  }
+
+  .serviceAdminPages-note {
+    padding-bottom: 12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .serviceAdminPages-note {
+    padding-block: 12px;
+    border-bottom: 1px solid var(--sa-line);
+  }
+}
+
 /* 열 너비에는 오른쪽 간격(20px)이나 화면 끝 여백이 들어 있다. */
 .serviceAdminPages-col--owner {
   width: 116px;

@@ -1,6 +1,9 @@
 // 서비스 관리 화면에 보일 글자를 만든다. 값이 없거나 모르는 값이면 '-' 로 보여 화면이 깨지지 않게 한다.
 // 브라우저 전역에 기대지 않아 node --test 로 검사한다.
+import { getSyncErrorShortLabel } from './syncError.js'
+
 const EMPTY = '-'
+const NEVER_SYNCED = '기록 없음'
 
 // 서버 시각은 시간대 없는 한국 시간이고 소수 초 자릿수가 일정하지 않다. Date 로 바꾸지 않고 적힌 숫자를 그대로 쓴다.
 const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}):\d{2}/
@@ -13,6 +16,37 @@ export const formatDate = (value) => {
 export const formatDateTime = (value) => {
   const match = DATE_TIME.exec(value ?? '')
   return match ? `${match[1]}.${match[2]}.${match[3]} ${match[4]}` : EMPTY
+}
+
+// 동기화 시각은 대개 며칠 안이라 연도를 뺀다. 없으면 한 번도 동기화하지 못한 것이다.
+export const formatSyncTime = (value) => {
+  const match = DATE_TIME.exec(value ?? '')
+  return match ? `${match[2]}.${match[3]} ${match[4]}` : NEVER_SYNCED
+}
+
+// 서버 시각이 가리키는 순간. 얼마나 지났는지 셈할 때만 쓴다. 기기 시간대와 관계없이 한국 시간으로 읽는다.
+const toInstant = (value) => (DATE_TIME.test(value ?? '') ? Date.parse(`${value.slice(0, 19)}+09:00`) : null)
+
+const MINUTE_MS = 60 * 1000
+const HOUR_MS = 60 * MINUTE_MS
+const DAY_MS = 24 * HOUR_MS
+
+// '16시간 전'. 기기 시계가 서버보다 늦어 앞선 시각으로 보여도 방금 전으로 본다.
+export const formatElapsed = (value, now = new Date()) => {
+  const instant = toInstant(value)
+  if (instant === null) return NEVER_SYNCED
+  const elapsed = now.getTime() - instant
+  if (elapsed < MINUTE_MS) return '방금 전'
+  if (elapsed < HOUR_MS) return `${Math.floor(elapsed / MINUTE_MS)}분 전`
+  if (elapsed < DAY_MS) return `${Math.floor(elapsed / HOUR_MS)}시간 전`
+  return `${formatCount(Math.floor(elapsed / DAY_MS))}일 전`
+}
+
+// 다음 자동 시도의 시각. 자동 동기화는 1분마다 시작해 예정 시각이 잠깐 지날 수 있고, 그때는 '곧'이다. 예정이 없으면 null.
+export const formatNextPolling = (value, now = new Date()) => {
+  const instant = toInstant(value)
+  if (instant === null) return null
+  return instant <= now.getTime() ? '곧' : value.slice(11, 16)
 }
 
 export const formatCount = (value) => (Number.isFinite(value) ? value.toLocaleString('ko-KR') : EMPTY)
@@ -33,6 +67,9 @@ export const getPermissionLabel = createLabel({
 export const getPageTypeLabel = createLabel({ FILE: '파일', FORM: '구글 폼' })
 
 export const getPageStatusLabel = createLabel({ ACTIVE: '진행 중', CLOSED: '종료' })
+
+// 이상인지는 서버만 판정한다. 화면은 진행 중인 페이지에서만 그 값을 쓴다.
+export const hasSyncIssue = ({ status, syncIssue }) => status === 'ACTIVE' && syncIssue === true
 
 export const getActionLabel = createLabel({
   MEMBER_LOCK: '이용 정지',
@@ -68,6 +105,17 @@ export const getLogTarget = ({ type, id, name, exists }) => {
       : { text: '삭제된 조회 페이지', path: null, isGone: true }
   }
   return { text: EMPTY, path: null, isGone: false }
+}
+
+// 기록의 사유 칸. 지금 동기화는 사유를 받지 않으므로 결과를 적는다.
+export const getLogNote = ({ action, reason, result, syncErrorCode, newResponseCount }) => {
+  if (action !== 'PAGE_SYNC') return reason || EMPTY
+  if (result === 'SUCCESS') {
+    return newResponseCount > 0 ? `성공 · 새 응답 ${formatCount(newResponseCount)}건` : '성공 · 새 응답 없음'
+  }
+  if (result !== 'FAILED') return EMPTY
+  const cause = getSyncErrorShortLabel(syncErrorCode)
+  return cause ? `실패 · ${cause}` : '실패'
 }
 
 export const getLogAdminName = ({ id, nickname, exists }) => (exists && nickname ? nickname : `관리자 #${id}`)
