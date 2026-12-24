@@ -15,6 +15,7 @@ import CreateNotice from '../../../components/createNotice/CreateNotice'
 import CreateLoadingOverlay from '../../../components/createLoading/CreateLoadingOverlay'
 import { parseCsvDataset } from '../../../utils/csvDatasetParser'
 import { findDuplicateLookupKeys } from '../../../utils/csvDuplicateKeys'
+import { findUnsearchableRows } from '../../../utils/csvUnsearchableRows'
 import {
   convertExcelFile,
   isExcelFileName,
@@ -98,6 +99,17 @@ export default function CsvCreatePage() {
             searchColumns: validFields,
           })
         : NO_DUPLICATE_KEY_GROUPS,
+    [dataset, validFields],
+  )
+  const unsearchableRows = useMemo(
+    () =>
+      dataset
+        ? findUnsearchableRows({
+            headers: dataset.headers,
+            rows: dataset.rows,
+            searchColumns: validFields,
+          })
+        : null,
     [dataset, validFields],
   )
 
@@ -267,12 +279,14 @@ export default function CsvCreatePage() {
           displayValue={selectedColumns}
           onDisplayChange={setSelectedColumns}
           duplicateKeyGroups={duplicateKeyGroups}
+          unsearchableRows={unsearchableRows}
         />
 
         {/* ================= File Preview ================= */}
         <CsvPreview
           fileName={dataset?.fileName ?? ''}
           rowCount={dataset?.rowCount ?? 0}
+          savedRowCount={unsearchableRows?.searchableCount ?? null}
           columns={dataset?.headers ?? NO_COLUMNS}
           previewRows={dataset?.previewRows ?? NO_ROWS}
         />

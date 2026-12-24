@@ -1,9 +1,11 @@
 import './CsvPreview.css'
 
 // CSV 생성·파일 변경 화면이 함께 쓰는 첨부 파일 미리보기. columns 가 비어 있으면 빈 상태를 보여준다.
+// savedRowCount: 고른 조회 항목으로 저장될 행 수. 항목을 고르기 전이면 null 이고, 파일의 행 수와 다를 때만 함께 보여준다.
 export default function CsvPreview({
   fileName,
   rowCount,
+  savedRowCount = null,
   columns,
   previewRows,
   showDescription = true,
@@ -23,7 +25,11 @@ export default function CsvPreview({
           <div className='csvPreview__meta'>
             <div className='csvPreview__fileName'>{fileName}</div>
             <div className='csvPreview__stats'>
-              <span>{`${rowCount}개 행`}</span>
+              <span>
+                {savedRowCount === null || savedRowCount === rowCount
+                  ? `${rowCount}개 행`
+                  : `${rowCount}개 행 중 ${savedRowCount}개 저장`}
+              </span>
               <span>{`${columns.length}개 컬럼`}</span>
             </div>
           </div>

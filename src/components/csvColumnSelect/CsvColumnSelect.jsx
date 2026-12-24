@@ -6,14 +6,31 @@ import { Icon } from '../icon/Icon'
 import DisplayColumnRemoveIcon from '../../assets/detail/display-column-remove.svg?react'
 import InfoIcon from '../../assets/create/create-info.svg?react'
 import { getDuplicateKeyNotice } from '../../utils/csvDuplicateKeys'
+import { getUnsearchableRowNotice } from '../../utils/csvUnsearchableRows'
 import { useDismissableList } from '../../utils/useDismissableList'
 
 const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
 const NO_DUPLICATE_KEY_GROUPS = []
 
+// 조회 항목 드롭다운 아래의 한 줄 안내. 저장을 막지 않는 참고 정보라 아이콘과 글자만 둔다.
+function ColumnHint({ notice }) {
+  return (
+    <div className='csvColumnSelect__hint'>
+      <InfoIcon className='csvColumnSelect__hintIcon' aria-hidden='true' />
+      <div className='csvColumnSelect__hintText'>
+        <span className='csvColumnSelect__hintLead'>{notice.emphasis}</span>
+        {notice.secondary && (
+          <span className='csvColumnSelect__hintHelp'>{notice.secondary}</span>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // CSV 생성·파일 변경 화면이 함께 쓰는 검색(조회) 컬럼·표시 컬럼 선택 섹션.
 // searchValue 는 EventDropdown 형식(3칸, 빈 칸은 '선택')이고 displayValue 는 선택된 컬럼 목록이다.
 // duplicateKeyGroups: 고른 조회 항목의 값이 서로 같은 행 묶음(findDuplicateLookupKeys 의 결과). 있으면 드롭다운 아래에 알린다.
+// unsearchableRows: 고른 조회 항목이 비어 저장되지 않는 행(findUnsearchableRows 의 결과). 신청자로 보이는 행이 있으면 같은 자리에 알린다.
 export default function CsvColumnSelect({
   columns,
   searchValue,
@@ -22,6 +39,7 @@ export default function CsvColumnSelect({
   onDisplayChange,
   disabled = false,
   duplicateKeyGroups = NO_DUPLICATE_KEY_GROUPS,
+  unsearchableRows = null,
 }) {
   // 연 시점의 columns 를 기억해, 새 파일을 읽어 columns 가 바뀌면 목록이 닫히게 한다.
   const [openedColumns, setOpenedColumns] = useState(null)
@@ -43,6 +61,7 @@ export default function CsvColumnSelect({
   const duplicateNotice = columns.length
     ? getDuplicateKeyNotice(duplicateKeyGroups, validFields.length)
     : null
+  const unsearchableNotice = columns.length ? getUnsearchableRowNotice(unsearchableRows) : null
 
   // 조회 필드와 중복된 표시 필드는 선택 해제한다.
   const handleSearchChange = (nextValue) => {
@@ -91,17 +110,8 @@ export default function CsvColumnSelect({
           />
           {/* 화면 낭독기가 새로 생긴 안내를 읽도록 status 영역은 항상 두고 내용만 바꾼다. */}
           <div role='status' aria-live='polite'>
-            {duplicateNotice && (
-              <div className='csvColumnSelect__duplicate'>
-                <InfoIcon className='csvColumnSelect__duplicateIcon' aria-hidden='true' />
-                <div className='csvColumnSelect__duplicateText'>
-                  <span className='csvColumnSelect__duplicateLead'>{duplicateNotice.emphasis}</span>
-                  <span className='csvColumnSelect__duplicateHelp'>
-                    {duplicateNotice.secondary}
-                  </span>
-                </div>
-              </div>
-            )}
+            {unsearchableNotice && <ColumnHint notice={unsearchableNotice} />}
+            {duplicateNotice && <ColumnHint notice={duplicateNotice} />}
           </div>
         </div>
       </div>

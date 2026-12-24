@@ -66,9 +66,9 @@
   padding: 24px 0px 44px;
 }
 
-/* 조회 정보가 같은 행이 있을 때의 안내(Figma '18 UX-7' CsvDuplicateHint). 저장을 막지 않는 참고 정보라
+/* 조회 정보가 같은 행(Figma '18 UX-7' CsvDuplicateHint)이나 조회 항목이 빈 행이 있을 때의 안내. 저장을 막지 않는 참고 정보라
    배경·테두리 없이 드롭다운 아래에 글자만 둔다. 다음 섹션까지의 간격은 __field 의 아래 여백이 그대로 맡는다. */
-.csvColumnSelect__duplicate {
+.csvColumnSelect__hint {
   display: flex;
   align-items: flex-start;
   gap: 6px;
@@ -77,8 +77,13 @@
   line-height: 20px;
 }
 
+/* 안내가 둘이면 한 묶음으로 보이게 붙인다. */
+.csvColumnSelect__hint + .csvColumnSelect__hint {
+  margin-top: 6px;
+}
+
 /* 문구가 줄바꿈되어도 첫 줄 가운데에 오도록 줄 높이와의 차이만큼 내린다. */
-.csvColumnSelect__duplicateIcon {
+.csvColumnSelect__hintIcon {
   flex: none;
   width: 16px;
   height: 16px;
@@ -86,7 +91,7 @@
   color: #2d3b86;
 }
 
-.csvColumnSelect__duplicateText {
+.csvColumnSelect__hintText {
   display: flex;
   flex-wrap: wrap;
   column-gap: 8px;
@@ -95,12 +100,12 @@
   overflow-wrap: anywhere;
 }
 
-.csvColumnSelect__duplicateLead {
+.csvColumnSelect__hintLead {
   font-weight: var(--font-medium);
   color: #2d3b86;
 }
 
-.csvColumnSelect__duplicateHelp {
+.csvColumnSelect__hintHelp {
   font-weight: var(--font-regular);
   color: var(--color-text-additional);
 }
@@ -355,17 +360,17 @@
     padding: 20px 0 32px;
   }
 
-  .csvColumnSelect__duplicate {
+  .csvColumnSelect__hint {
     font-size: 12px;
     line-height: 18px;
   }
 
-  .csvColumnSelect__duplicateIcon {
+  .csvColumnSelect__hintIcon {
     margin-top: 1px;
   }
 
   /* 좁은 화면에서는 어느 행인지와 할 일을 줄을 나눠 보여준다. */
-  .csvColumnSelect__duplicateText {
+  .csvColumnSelect__hintText {
     flex-direction: column;
   }
 
@@ -469,13 +474,13 @@
   background: var(--home-dark-control);
 }
 
-[data-theme='dark'] .csvColumnSelect__duplicateIcon,
-[data-theme='dark'] .csvColumnSelect__duplicateLead {
+[data-theme='dark'] .csvColumnSelect__hintIcon,
+[data-theme='dark'] .csvColumnSelect__hintLead {
   color: var(--home-dark-icon);
 }
 
 [data-theme='dark'] .csvColumnSelect__info,
-[data-theme='dark'] .csvColumnSelect__duplicateHelp,
+[data-theme='dark'] .csvColumnSelect__hintHelp,
 [data-theme='dark'] .csvColumnSelect-display__title--selected,
 [data-theme='dark'] .csvColumnSelect-display__condition,
 [data-theme='dark'] .csvColumnSelect-display__action--clear {

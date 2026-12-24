@@ -105,6 +105,31 @@ test('1행이 비어 있으면 생성 화면의 너그러운 파서가 다른 �
   })
 })
 
+test('1행이 표 제목이면 열 번호 대신 제목 줄을 지우라고 알린다', () => {
+  const message = '1행의 표 제목을 지워 주세요.'
+  const roster = [['이름', '학번', '전화번호', '결과'], ['홍길동', '1', '010-1111-2222', '합격']]
+
+  assert.throws(() => excelToCsv(makeWorkbook({ 명단: [['2026 MT 명단'], ...roster] })), { message })
+  assert.throws(() => excelToCsv(makeWorkbook({ 명단: [['2026 MT 명단'], [], ...roster] })), { message })
+  assert.throws(() => excelToCsv(makeWorkbook({ 명단: [[null, null, null, '12월 24일 기준'], ...roster] })), {
+    message,
+  })
+})
+
+test('항목 이름이 일부만 빠진 1행은 제목으로 보지 않는다', () => {
+  const oneMissing = makeWorkbook({ 명단: [['이름', '학번', null, '결과'], ['홍길동', '1', '메모', '합격']] })
+  // 오른쪽에 떨어진 메모 때문에 열이 많아져도, 아래에 1행보다 채워진 줄이 없으면 제목이 아니다.
+  const farNote = makeWorkbook({
+    명단: [['이름', '학번', null, null, null, null, '메모'], ['홍길동', '1'], ['김철수', '2']],
+  })
+
+  for (const data of [oneMissing, farNote]) {
+    assert.throws(() => parseCsv(excelToCsv(data).csv), {
+      message: '1행(헤더): 3번째 열의 이름이 비어 있습니다.',
+    })
+  }
+})
+
 test('열 번호도 엑셀과 같아서 헤더 없는 열을 엑셀의 열 순서로 짚는다', () => {
   const data = makeWorkbook({ 명단: [['이름', '학번'], ['홍길동', '1', '메모']] })
 

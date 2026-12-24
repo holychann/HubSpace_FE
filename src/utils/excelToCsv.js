@@ -10,6 +10,7 @@ const ERRORS = {
   notExcel: '엑셀 파일 형식이 아닙니다. 엑셀에서 열어 Excel 통합 문서(.xlsx)로 다시 저장해 주세요.',
   password: '암호가 걸린 엑셀 파일은 읽을 수 없습니다. 엑셀에서 암호를 해제한 뒤 다시 올려 주세요.',
   broken: '엑셀 파일을 읽을 수 없습니다. 파일이 손상되었을 수 있으니 엑셀에서 열어 다시 저장해 주세요.',
+  titleRow: '1행의 표 제목을 지워 주세요.',
 }
 
 // 파일 앞부분으로 형식을 가린다. SheetJS 는 엑셀이 아닌 파일도 글자로 읽어 버리므로 먼저 거른다.
@@ -169,13 +170,21 @@ export const readFirstSheet = (data) => {
   return { rows, sheetName, dataSheetNames }
 }
 
+const filledCount = (row) => row.filter((text) => !isBlank(text)).length
+
+// 1행이 절반도 차 있지 않고 아래에 절반 이상 찬 줄이 있으면 1행을 표 제목으로 본다.
+// 이런 1행에는 빈 항목 이름이 있어 어차피 거부되므로, 받을 수 있는 파일을 막지 않고 안내만 바꾼다.
+const hasTitleRow = ([first, ...rest]) =>
+  filledCount(first) * 2 < first.length && rest.some((row) => filledCount(row) * 2 >= first.length)
+
 const toCsvField = (text) => (/[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text)
 
 /** RFC 4180 CSV 로 쓴다. 빈 행([])은 빈 줄이 된다. */
 export const rowsToCsv = (rows) => rows.map((row) => `${row.map(toCsvField).join(',')}\r\n`).join('')
 
 /**
- * 엑셀 파일을 CSV 문자열로 바꾼다. 읽을 수 없거나 첫 번째 시트·1행이 비어 있으면 이유를 담은 Error 를 던진다.
+ * 엑셀 파일을 CSV 문자열로 바꾼다.
+ * 읽을 수 없거나, 첫 번째 시트·1행이 비어 있거나, 1행이 표 제목이면 이유를 담은 Error 를 던진다.
  * @param {ArrayBuffer | Uint8Array} buffer 엑셀 파일 바이트
  * @returns {{ csv: string, sheetName: string, dataSheetNames: string[] }}
  */
@@ -190,6 +199,7 @@ export const excelToCsv = (buffer) => {
   if (rows[0].length === 0) {
     throw new Error(`1행(헤더)이 비어 있습니다. 첫 번째 시트('${sheetName}')의 1행에 항목 이름을 적어 주세요.`)
   }
+  if (hasTitleRow(rows)) throw new Error(ERRORS.titleRow)
 
   return { csv: rowsToCsv(rows), sheetName, dataSheetNames }
 }

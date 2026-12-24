@@ -30,6 +30,7 @@ import {
 } from '../utils/fileEventEdit'
 import { parseCsvDataset } from '../../../utils/csvDatasetParser'
 import { findDuplicateLookupKeys } from '../../../utils/csvDuplicateKeys'
+import { findUnsearchableRows } from '../../../utils/csvUnsearchableRows'
 import {
   convertExcelFile,
   isExcelFileName,
@@ -132,6 +133,17 @@ function CsvEventEditor({ eventId }) {
             searchColumns: searchValue.filter((value) => value !== '선택'),
           })
         : NO_DUPLICATE_KEY_GROUPS,
+    [dataset, searchValue],
+  )
+  const unsearchableRows = useMemo(
+    () =>
+      dataset
+        ? findUnsearchableRows({
+            headers: dataset.headers,
+            rows: dataset.rows,
+            searchColumns: searchValue.filter((value) => value !== '선택'),
+          })
+        : null,
     [dataset, searchValue],
   )
 
@@ -526,12 +538,14 @@ function CsvEventEditor({ eventId }) {
               onDisplayChange={handleDisplayChange}
               disabled={isSubmitting}
               duplicateKeyGroups={duplicateKeyGroups}
+              unsearchableRows={unsearchableRows}
             />
 
             {/* ================= CSV Preview ================= */}
             <CsvPreview
               fileName={dataset.fileName}
               rowCount={dataset.rowCount}
+              savedRowCount={unsearchableRows?.searchableCount ?? null}
               columns={dataset.headers}
               previewRows={dataset.previewRows}
               showDescription={false}

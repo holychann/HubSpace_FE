@@ -30,6 +30,23 @@ export const normalizeLookupValue = (value) => {
   return normalized
 }
 
+/** 백엔드가 빈 값으로 보는지(공백·제어 문자뿐인 값 포함). 이런 값이 든 행은 그 항목으로 조회할 수 없다. */
+export const isBlankLookupValue = (value) => javaTrim(normalizeLookupValue(value)) === ''
+
+/** 조회 항목이 2~3개로 올바르게 선택됐으면 각 항목의 열 번호, 아니면 null */
+export const getSearchColumnIndexes = (headers, searchColumns) => {
+  if (
+    searchColumns.length < 2 ||
+    searchColumns.length > 3 ||
+    new Set(searchColumns).size !== searchColumns.length
+  ) {
+    return null
+  }
+
+  const columnIndexes = searchColumns.map((column) => headers.indexOf(column))
+  return columnIndexes.includes(-1) ? null : columnIndexes
+}
+
 // 정규화 값에는 공백 문자가 남지 않으므로 줄바꿈으로 이으면 서로 다른 조합이 같은 키가 되지 않는다.
 const KEY_SEPARATOR = '\n'
 
@@ -53,16 +70,8 @@ const toLookupKey = (cells, columnIndexes) => {
  * @returns {{ rowNumbers: number[] }[]}
  */
 export const findDuplicateLookupKeys = ({ headers, rows, searchColumns }) => {
-  if (
-    searchColumns.length < 2 ||
-    searchColumns.length > 3 ||
-    new Set(searchColumns).size !== searchColumns.length
-  ) {
-    return []
-  }
-
-  const columnIndexes = searchColumns.map((column) => headers.indexOf(column))
-  if (columnIndexes.includes(-1)) return []
+  const columnIndexes = getSearchColumnIndexes(headers, searchColumns)
+  if (columnIndexes === null) return []
 
   const rowNumbersByKey = new Map()
   for (const { rowNumber, cells } of rows) {
