@@ -23,7 +23,7 @@
   display: flex;
   align-self: flex-end;
   gap: 8px;
-  margin: -44px var(--sa-inset) 12px 0;
+  margin: -44px calc(var(--sa-gutter) + var(--sa-inset)) 12px 0;
 }
 
 /* 왼쪽은 제목과 구역, 오른쪽은 정보. 좁아지면 제목 → 정보 → 구역 순서로 쌓는다. */
@@ -32,6 +32,7 @@
   flex: 1;
   grid-template-columns: minmax(0, 1fr) 368px;
   grid-template-rows: auto 1fr;
+  margin-inline: var(--sa-gutter);
 }
 
 .serviceAdminDetail-heading {
