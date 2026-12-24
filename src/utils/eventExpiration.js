@@ -6,6 +6,7 @@ const EXPIRING_SOON_DAYS = 7
 
 const DAY_MS = 86_400_000
 const DATE_PART = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/
+const TIME_PART = /[T ](\d{2}):(\d{2})(?::(\d{2}))?/
 
 // 적힌 날짜의 0시(기기 시간대). 문자열이 아니거나 날짜 형식이 아니면 null.
 export function parseLocalDate(value) {
@@ -43,4 +44,22 @@ export function getExpiration(activeUntil, now = new Date()) {
     date: `${date.getFullYear()}.${month}.${day}`,
     isSoon: getRemainingDays(activeUntil, now) <= EXPIRING_SOON_DAYS,
   }
+}
+
+// 자동 종료 예정 시각이 아직 남았는지. 직접 종료한 페이지는 이때까지만 복구할 수 있어, 서버의 복구 판정처럼
+// 날짜가 아니라 시각까지 비교한다. 시각이 없으면 그날 0시로 보고, 날짜를 읽을 수 없으면 false.
+export function isBeforeActiveUntil(activeUntil, now = new Date()) {
+  const deadline = parseLocalDate(activeUntil)
+  if (!deadline) return false
+
+  const time = activeUntil.match(TIME_PART)
+  if (time) deadline.setHours(Number(time[1]), Number(time[2]), Number(time[3] ?? 0))
+  return now < deadline
+}
+
+// 종료·복구 확인 문장에 넣는 날짜 'M월 D일'. 읽을 수 없으면 null.
+// 자동 종료일은 길어야 만든 지 30일 뒤라, 해가 바뀌어도 헷갈리지 않아 연도를 붙이지 않는다.
+export function formatMonthDay(value) {
+  const date = parseLocalDate(value)
+  return date ? `${date.getMonth() + 1}월 ${date.getDate()}일` : null
 }

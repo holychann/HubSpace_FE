@@ -54,5 +54,13 @@ export const useFetchClosedEvents = () => {
     setState((prev) => ({ ...prev, events: prev.events.filter((event) => event.id !== eventId) }))
   }, [])
 
-  return { events, loading, error, retry, removeEventLocally }
+  // 목록을 읽은 뒤 달라진 서버 상태(복구 기한 만료·관리자 종료)를 다시 조회하지 않고 그 행에만 반영한다.
+  const updateEventLocally = useCallback((eventId, patch) => {
+    setState((prev) => ({
+      ...prev,
+      events: prev.events.map((event) => (event.id === eventId ? { ...event, ...patch } : event)),
+    }))
+  }, [])
+
+  return { events, loading, error, retry, removeEventLocally, updateEventLocally }
 }

@@ -105,7 +105,36 @@ const previewEvents = [
 ]
 
 // 종료된 이벤트 목록(/dashboard/closed) 확인용. 서버처럼 생성 최신순이고 시각에는 시간대가 없다.
+// 복구할 수 있는 페이지(만료 전에 직접 종료), 관리자가 종료한 페이지, 복구 기한이 지난 페이지를 모두 담는다.
 const previewClosedEvents = [
+  {
+    id: 'preview-closed-006',
+    eventTitle: '미리배움터 신청',
+    eventType: 'FORM',
+    isActive: false,
+    createdAt: daysFromToday(-12),
+    closedAt: daysFromToday(-1),
+    viewCount: 86,
+    // 자동 종료 예정일이 남아 있어 복구할 수 있다
+    activeUntil: daysFromToday(18),
+    closedByAdmin: false,
+    restorable: true,
+    formUrl: 'https://forms.google.com/example-orientation',
+  },
+  {
+    id: 'preview-closed-007',
+    eventTitle: 'MT 참가 신청 확인',
+    eventType: 'FILE',
+    isActive: false,
+    createdAt: daysFromToday(-15),
+    closedAt: daysFromToday(-3),
+    viewCount: 52,
+    // 예정일이 남았어도 관리자가 종료한 페이지는 복구할 수 없다
+    activeUntil: daysFromToday(15),
+    closedByAdmin: true,
+    restorable: false,
+    fileName: 'MT 참가 신청자 명단.xlsx',
+  },
   {
     id: 'preview-closed-001',
     eventTitle: '중간고사 간식 행사 수령 확인',
@@ -114,6 +143,9 @@ const previewClosedEvents = [
     createdAt: '2026-10-14T09:00:00',
     closedAt: '2026-10-24T18:20:00',
     viewCount: 128,
+    activeUntil: '2026-11-13T09:00:00',
+    closedByAdmin: false,
+    restorable: false,
     fileName: '간식행사 신청자 명단.xlsx',
   },
   {
@@ -124,6 +156,10 @@ const previewClosedEvents = [
     createdAt: '2026-09-01T10:00:00',
     closedAt: '2026-10-10T23:59:00',
     viewCount: 312,
+    // 자동 종료 예정 시각을 저장하기 전에 만든 이벤트
+    activeUntil: null,
+    closedByAdmin: false,
+    restorable: false,
     fileName: '2026학년도 1학기 컴퓨터정보공학부 학생회비 납부자 최종 명단 (환불자 제외, 9월 30일 기준) v2.csv',
   },
   {
@@ -134,6 +170,9 @@ const previewClosedEvents = [
     createdAt: '2026-08-20T09:00:00',
     closedAt: '2026-09-05T12:00:00',
     viewCount: 1284,
+    activeUntil: '2026-09-19T09:00:00',
+    closedByAdmin: false,
+    restorable: false,
     formUrl: 'https://forms.google.com/example-ot-group',
   },
   {
@@ -144,6 +183,9 @@ const previewClosedEvents = [
     createdAt: '2026-05-02T09:00:00',
     closedAt: '2026-05-20T09:00:00',
     viewCount: 431,
+    activeUntil: '2026-06-01T09:00:00',
+    closedByAdmin: false,
+    restorable: false,
     formUrl: 'https://forms.google.com/example-festival-booth',
   },
   {
@@ -155,6 +197,9 @@ const previewClosedEvents = [
     createdAt: '2025-11-28T09:00:00',
     closedAt: '2025-12-12T09:00:00',
     viewCount: 207,
+    activeUntil: '2025-12-28T09:00:00',
+    closedByAdmin: false,
+    restorable: false,
     fileName: 'MT 참가자 입금 내역.csv',
   },
 ]
@@ -243,7 +288,7 @@ const previewCreateResponses = {
   '/v1/events/form': { success: true, data: { formUrl: previewEvents[0].formUrl } },
 }
 
-// 대시보드 이벤트 종료, 이벤트 생성, 서비스 관리의 조치 확인용. 샘플 데이터는 바꾸지 않아, 새로고침하면 처음 상태로 돌아간다.
+// 이벤트 종료·복구, 이벤트 생성, 서비스 관리의 조치 확인용. 샘플 데이터는 바꾸지 않아, 새로고침하면 처음 상태로 돌아간다.
 // data 와 config 는 요청 본문과 제한 시간이 결과를 정하는 서비스 관리만 쓴다.
 export const getLocalPreviewPrivatePost = (
   url,
@@ -264,6 +309,11 @@ export const getLocalPreviewPrivatePost = (
 
   const match = url.match(/^\/v1\/events\/([^/]+)\/close$/)
   if (match && previewEvents.some((event) => event.id === match[1])) {
+    return Promise.resolve({ success: true })
+  }
+
+  const restoreMatch = url.match(/^\/v1\/events\/([^/]+)\/restore$/)
+  if (restoreMatch && previewClosedEvents.some((event) => event.id === restoreMatch[1] && event.restorable)) {
     return Promise.resolve({ success: true })
   }
 

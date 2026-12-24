@@ -1,7 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import process from 'node:process'
-import { getExpiration, getRemainingDays, parseLocalDate } from './eventExpiration.js'
+import {
+  formatMonthDay,
+  getExpiration,
+  getRemainingDays,
+  isBeforeActiveUntil,
+  parseLocalDate,
+} from './eventExpiration.js'
 
 const toParts = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes()]
 
@@ -126,4 +132,39 @@ test('기준 시각을 주지 않으면 지금을 기준으로 한다', () => {
   assert.equal(getExpiration(toServerTime(today)).isSoon, true)
   assert.equal(getRemainingDays(toServerTime(inEightDays)), 8)
   assert.equal(getExpiration(toServerTime(inEightDays)).isSoon, false)
+})
+
+test('자동 종료 예정 시각이 남았는지는 날짜가 아니라 시각까지 비교한다', () => {
+  const now = new Date(2026, 11, 25, 15, 0, 0)
+  assert.equal(isBeforeActiveUntil('2027-01-13T01:30:00', now), true)
+  assert.equal(isBeforeActiveUntil('2026-12-25T15:00:01.123456', now), true)
+  assert.equal(isBeforeActiveUntil('2026-12-25T15:01', now), true)
+  // 예정 시각과 같거나 지났으면 남지 않은 것이다(서버의 now < activeUntil 과 같다).
+  assert.equal(isBeforeActiveUntil('2026-12-25T15:00:00', now), false)
+  assert.equal(isBeforeActiveUntil('2026-12-25T09:00:00', now), false)
+  assert.equal(isBeforeActiveUntil('2026-12-24T23:59:59', now), false)
+  // 시각이 없으면 그날 0시로 본다.
+  assert.equal(isBeforeActiveUntil('2026-12-26', now), true)
+  assert.equal(isBeforeActiveUntil('2026-12-25', now), false)
+  for (const invalid of [null, undefined, '', 'invalid', '2027-02-31T09:00:00']) {
+    assert.equal(isBeforeActiveUntil(invalid, now), false, String(invalid))
+  }
+})
+
+test('예정 시각 비교는 시간대 없는 시각을 기기 시각으로 읽는다', () => {
+  for (const timeZone of ['Asia/Seoul', 'America/Los_Angeles', 'UTC']) {
+    withTimeZone(timeZone, () => {
+      const now = new Date(2026, 11, 25, 15, 0, 0)
+      assert.equal(isBeforeActiveUntil('2026-12-25T15:00:01', now), true, timeZone)
+      assert.equal(isBeforeActiveUntil('2026-12-25T14:59:59', now), false, timeZone)
+    })
+  }
+})
+
+test('안내 문장의 날짜는 앞의 0 과 연도 없이 M월 D일로 쓴다', () => {
+  assert.equal(formatMonthDay('2027-01-13T01:30:00'), '1월 13일')
+  assert.equal(formatMonthDay('2026-12-05'), '12월 5일')
+  for (const invalid of [null, undefined, '', 'invalid', '2026-02-31']) {
+    assert.equal(formatMonthDay(invalid), null, String(invalid))
+  }
 })

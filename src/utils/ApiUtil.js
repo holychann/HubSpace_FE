@@ -25,7 +25,7 @@ export const apiPostPrivate = (url, data, config = {}) =>
   isLocalPreviewMode &&
   (url === '/v1/events/form' ||
     url === '/v1/events/file' ||
-    /^\/v1\/events\/preview-[^/]+\/close$/.test(url) ||
+    /^\/v1\/events\/preview-[^/]+\/(close|restore)$/.test(url) ||
     /^\/v1\/admin\/members\/[^/]+\/(lock|unlock|withdraw)$/.test(url) ||
     /^\/v1\/admin\/pages\/[^/]+\/close$/.test(url) ||
     /^\/v1\/admin\/pages\/[^/]+\/sync$/.test(url))

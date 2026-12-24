@@ -4,25 +4,34 @@ import { toast } from 'sonner'
 import { Icon } from '../../../components/icon/Icon'
 import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
 import { runWork } from '../../../components/workOverlay/workOverlayStore'
-import { apiDeletePrivate } from '../../../utils/ApiUtil'
+import { apiDeletePrivate, apiPostPrivate } from '../../../utils/ApiUtil'
+import { invalidateEventListCache } from '../../../utils/eventListCache'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 import { formatDuration, formatEndDate } from '../utils/closedEventDate'
+import { getRestoreBlockedReason, getRestoreNotice, toRestoreFailure } from '../utils/closedEventRestore'
 
 // 종료 시각이나 기간을 알 수 없을 때 칸을 비워 두지 않고 보여주는 값
 const EMPTY_VALUE = '-'
 
-export default function ClosedEventRow({ event, onDeleted }) {
+// 메뉴를 아래로 펼치는 데 필요한 높이: 메뉴와 간격(최대 114px) + 화면 아래 고정 푸터(최대 52px)
+const MENU_SPACE_BELOW_PX = 166
+
+export default function ClosedEventRow({ event, onRemove, onUpdate }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isMenuAbove, setIsMenuAbove] = useState(false)
+  const [isRestoreConfirmOpen, setIsRestoreConfirmOpen] = useState(false)
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
-  // 확인 버튼을 연속으로 눌러도 삭제 요청은 한 번만 보낸다.
-  const isDeletingRef = useRef(false)
+  // 확인 버튼을 연속으로 눌러도 요청은 한 번만 보내고, 복구와 삭제가 함께 나가지 않게 한다.
+  const isWorkingRef = useRef(false)
   const actionsRef = useRef(null)
+  const moreButtonRef = useRef(null)
 
   const isForm = event.eventType === 'FORM'
   const endDate = formatEndDate(event.closedAt)
   const duration = formatDuration(event.createdAt, event.closedAt)
   const fileNameLabel = isForm ? null : (toFileNameLabel(event.fileName) ?? UNKNOWN_FILE_NAME)
   const viewCount = Number(event.viewCount ?? 0).toLocaleString('ko-KR')
+  const restoreBlockedReason = getRestoreBlockedReason(event)
 
   useEffect(() => {
     if (!isMenuOpen) return
@@ -31,7 +40,10 @@ export default function ClosedEventRow({ event, onDeleted }) {
       if (!actionsRef.current?.contains(e.target)) setIsMenuOpen(false)
     }
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setIsMenuOpen(false)
+      if (e.key === 'Escape') {
+        setIsMenuOpen(false)
+        moreButtonRef.current?.focus()
+      }
     }
 
     document.addEventListener('mousedown', handleClickOutside)
@@ -42,20 +54,72 @@ export default function ClosedEventRow({ event, onDeleted }) {
     }
   }, [isMenuOpen])
 
+  // 화면 아래쪽 행은 펼친 메뉴가 고정 푸터에 가려 누를 수 없으므로 위로 펼친다.
+  const handleMoreClick = () => {
+    const spaceBelow = window.innerHeight - moreButtonRef.current.getBoundingClientRect().bottom
+    setIsMenuAbove(spaceBelow < MENU_SPACE_BELOW_PX)
+    setIsMenuOpen((open) => !open)
+  }
+
+  // 누른 메뉴 항목은 메뉴와 함께 사라지므로, 확인 모달이 닫힐 때 돌아올 자리로 더보기 버튼에 먼저 포커스를 둔다.
+  const handleRestoreClick = () => {
+    moreButtonRef.current?.focus()
+    setIsMenuOpen(false)
+    setIsRestoreConfirmOpen(true)
+  }
+
   const handleDeleteClick = () => {
+    moreButtonRef.current?.focus()
     setIsMenuOpen(false)
     setIsDeleteConfirmOpen(true)
   }
 
   // 확인하면 모달을 닫고 진행은 화면 전체 작업 오버레이가 보여준다. 실패하면 다시 시도할 때 확인을 새로 받는다.
-  const finishDeleteWithError = (message) => {
+  const finishWithError = (message) => {
     toast.error(message, { duration: 2000 })
-    isDeletingRef.current = false
+    isWorkingRef.current = false
+  }
+
+  // 목록을 읽은 뒤 기한이 지났거나 관리자가 종료했거나 삭제된 페이지면 행도 서버 상태에 맞춘다.
+  const finishRestoreWithError = (body, requestErrorMessage) => {
+    const { message, isMissing, rowPatch } = toRestoreFailure(body, requestErrorMessage)
+    finishWithError(message)
+    if (isMissing) onRemove(event.id)
+    else if (rowPatch) onUpdate(event.id, rowPatch)
+  }
+
+  const handleRestore = async () => {
+    if (isWorkingRef.current) return
+    isWorkingRef.current = true
+    setIsRestoreConfirmOpen(false)
+
+    try {
+      const res = await runWork(
+        { message: '페이지를 복구하고 있어요', detail: event.eventTitle },
+        () => apiPostPrivate(`/v1/events/${event.id}/restore`),
+      )
+      const isSuccess = res?.isSuccess ?? res?.success ?? false
+
+      if (!isSuccess) {
+        finishRestoreWithError(res)
+        return
+      }
+
+      // 대시보드로 가면 캐시된 목록 대신 복구한 페이지가 들어 있는 목록을 다시 읽게 한다.
+      invalidateEventListCache()
+      toast.success('페이지가 복구되었습니다!', { duration: 2000 })
+      onRemove(event.id)
+    } catch (err) {
+      console.error('이벤트 복구 실패:', err)
+      // 시간 초과·네트워크 오류·502 처럼 응답만 못 받고 서버에서는 복구됐을 수 있어, 대시보드가 목록을 다시 읽게 한다.
+      invalidateEventListCache()
+      finishRestoreWithError(err?.response?.data, err?.message)
+    }
   }
 
   const handleDelete = async () => {
-    if (isDeletingRef.current) return
-    isDeletingRef.current = true
+    if (isWorkingRef.current) return
+    isWorkingRef.current = true
     setIsDeleteConfirmOpen(false)
 
     try {
@@ -66,15 +130,15 @@ export default function ClosedEventRow({ event, onDeleted }) {
       const isSuccess = res?.isSuccess ?? res?.success ?? false
 
       if (!isSuccess) {
-        finishDeleteWithError(res?.message || '페이지 삭제에 실패했습니다.')
+        finishWithError(res?.message || '페이지 삭제에 실패했습니다.')
         return
       }
 
       toast.success('페이지가 삭제되었습니다!', { duration: 1000 })
-      onDeleted(event.id)
+      onRemove(event.id)
     } catch (err) {
       console.error('이벤트 삭제 실패:', err)
-      finishDeleteWithError(err?.response?.data?.message || err?.message || '페이지 삭제에 실패했습니다.')
+      finishWithError(err?.response?.data?.message || err?.message || '페이지 삭제에 실패했습니다.')
     }
   }
 
@@ -116,17 +180,30 @@ export default function ClosedEventRow({ event, onDeleted }) {
       <td className='closedEvent-actions'>
         <div className='closedEvent-actions__inner' ref={actionsRef}>
           <button
+            ref={moreButtonRef}
             type='button'
             className='closedEvent-actions__more'
             aria-label={`'${event.eventTitle}' 메뉴`}
             aria-haspopup='menu'
             aria-expanded={isMenuOpen}
-            onClick={() => setIsMenuOpen((open) => !open)}
+            onClick={handleMoreClick}
           >
             <Icon name='button-more' width={3} aria-hidden='true' />
           </button>
           {isMenuOpen && (
-            <div className='closedEvent-menu' role='menu'>
+            <div className={`closedEvent-menu${isMenuAbove ? ' closedEvent-menu--above' : ''}`} role='menu'>
+              <button
+                type='button'
+                role='menuitem'
+                className='closedEvent-menu__item'
+                disabled={restoreBlockedReason !== null}
+                onClick={handleRestoreClick}
+              >
+                <span className='closedEvent-menu__label'>페이지 복구</span>
+                {restoreBlockedReason && (
+                  <span className='closedEvent-menu__reason'>{restoreBlockedReason}</span>
+                )}
+              </button>
               <button
                 type='button'
                 role='menuitem'
@@ -138,6 +215,20 @@ export default function ClosedEventRow({ event, onDeleted }) {
             </div>
           )}
         </div>
+        <ConfirmModal
+          isOpen={isRestoreConfirmOpen}
+          title='페이지를 복구할까요?'
+          description={
+            <>
+              ‘<strong>{event.eventTitle}</strong>’
+              <br />
+              {getRestoreNotice(event.activeUntil)}
+            </>
+          }
+          confirmText='복구'
+          onConfirm={handleRestore}
+          onClose={() => setIsRestoreConfirmOpen(false)}
+        />
         <ConfirmModal
           isOpen={isDeleteConfirmOpen}
           title='페이지를 삭제할까요?'

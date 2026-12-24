@@ -1,6 +1,6 @@
 import './EventItem.css'
 import { toast } from 'sonner'
-import { getEventMetaItems, makeSearchUrl, toSafeHttpUrl } from '../utils/formatStrings'
+import { getCloseNotice, getEventMetaItems, makeSearchUrl, toSafeHttpUrl } from '../utils/formatStrings'
 import { Icon } from '../../../components/icon/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -157,7 +157,7 @@ export default function EventItem({
         return
       }
 
-      // 삭제는 종료된 페이지 목록에서만 할 수 있어, 그 목록으로 가는 길을 함께 보여준다.
+      // 복구와 삭제는 종료된 페이지 목록에서만 할 수 있어, 그 목록으로 가는 길을 함께 보여준다.
       toast.success('페이지가 종료되었습니다!', {
         duration: CLOSED_TOAST_MS,
         action: { label: '목록 보기', onClick: () => navigate('/dashboard/closed') },
@@ -312,9 +312,7 @@ export default function EventItem({
           <>
             ‘<strong>{event.eventTitle}</strong>’
             <br />
-            조회 링크가 닫히며, 다시 열 수 없습니다.
-            <br />
-            종료한 뒤 ‘종료된 페이지’에서 삭제할 수 있습니다.
+            {getCloseNotice(event.activeUntil)}
           </>
         }
         confirmText='종료'

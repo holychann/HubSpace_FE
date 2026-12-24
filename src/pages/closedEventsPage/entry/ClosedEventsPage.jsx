@@ -15,7 +15,7 @@ const toYearLabel = (event) => {
 // 종료된 이벤트 목록 (Figma '06 · 종료된 이벤트 목록' A3 · 최종).
 // 진행 중 목록(대시보드)과 헷갈리지 않게 카드 대신 표를 쓰고, 첫 열에 종료일을 둔다.
 export default function ClosedEventsPage() {
-  const { events, loading, error, retry, removeEventLocally } = useFetchClosedEvents()
+  const { events, loading, error, retry, removeEventLocally, updateEventLocally } = useFetchClosedEvents()
 
   return (
     <div className='closedEvents'>
@@ -84,7 +84,14 @@ export default function ClosedEventsPage() {
               {!loading &&
                 !error &&
                 events.flatMap((event, index) => {
-                  const row = <ClosedEventRow key={event.id} event={event} onDeleted={removeEventLocally} />
+                  const row = (
+                    <ClosedEventRow
+                      key={event.id}
+                      event={event}
+                      onRemove={removeEventLocally}
+                      onUpdate={updateEventLocally}
+                    />
+                  )
                   const year = toYearLabel(event)
                   if (index > 0 && toYearLabel(events[index - 1]) === year) return [row]
                   return [

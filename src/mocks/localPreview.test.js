@@ -7,8 +7,9 @@ import {
   getLocalPreviewPrivatePut,
   getLocalPreviewPublicGet,
 } from './localPreview.js'
+import { getRestoreBlockedReason } from '../pages/closedEventsPage/utils/closedEventRestore.js'
 import { formatDate } from '../pages/dashBoardPage/utils/formatStrings.js'
-import { getRemainingDays } from '../utils/eventExpiration.js'
+import { getRemainingDays, isBeforeActiveUntil } from '../utils/eventExpiration.js'
 
 const searchUrl = (id, values) => `/v1/events/${id}/search?${new URLSearchParams(values)}`
 
@@ -80,6 +81,32 @@ test('종료 목록은 종료된 샘플 이벤트만 종료 시각과 함께 돌
     assert.equal(event.isActive, false)
     assert.match(event.closedAt, /^\d{4}-\d{2}-\d{2}T/)
   }
+})
+
+test('종료 목록은 복구 가능·관리자 종료·기한 만료 상태를 실행한 날과 관계없이 모두 담는다', async () => {
+  const { events } = await getLocalPreviewPrivateGet('/v1/events/closed')
+  const reasons = new Set(events.map((event) => getRestoreBlockedReason(event)))
+  assert.deepEqual(reasons, new Set([null, '관리자에 의해 종료됨', '복구 기한 만료']))
+
+  for (const event of events) {
+    assert.equal(typeof event.closedByAdmin, 'boolean', event.id)
+    assert.equal(typeof event.restorable, 'boolean', event.id)
+    // 서버처럼 관리자가 종료하지 않았고 자동 종료 예정 시각이 남은 페이지만 복구할 수 있다.
+    assert.equal(event.restorable, !event.closedByAdmin && isBeforeActiveUntil(event.activeUntil), event.id)
+  }
+})
+
+test('페이지 복구는 복구할 수 있는 종료 샘플에만 성공을 돌려준다', async () => {
+  const { events } = await getLocalPreviewPrivateGet('/v1/events/closed')
+  for (const event of events) {
+    const request = getLocalPreviewPrivatePost(`/v1/events/${event.id}/restore`)
+    if (event.restorable) assert.deepEqual(await request, { success: true }, event.id)
+    else await assert.rejects(request, /로컬 미리보기 응답이 없는 요청/, event.id)
+  }
+  await assert.rejects(
+    getLocalPreviewPrivatePost('/v1/events/preview-closed-999/restore'),
+    /로컬 미리보기 응답이 없는 요청/,
+  )
 })
 
 test('진행 중 목록은 자동 종료 예정일의 여유·임박·당일·없음 상태를 실행한 날과 관계없이 모두 담는다', async () => {
