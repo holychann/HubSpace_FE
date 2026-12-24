@@ -10,9 +10,10 @@ import { getCachedNickname } from '../../utils/nicknameCache'
 import ServiceAdminIcon from './ServiceAdminIcon'
 import './ServiceAdminLayout.css'
 
-// 화면이 있는 메뉴만 둔다. 현황은 그 화면을 만드는 단계에서 더한다.
+const OVERVIEW_PATH = '/admin'
 const PAGES_PATH = '/admin/pages'
 const MENU = [
+  { to: OVERVIEW_PATH, label: '현황', icon: 'layout-dashboard' },
   { to: PAGES_PATH, label: '조회 페이지', icon: 'file-search' },
   { to: '/admin/members', label: '회원', icon: 'users' },
   { to: '/admin/logs', label: '작업 기록', icon: 'history' },
@@ -40,8 +41,12 @@ export default function ServiceAdminLayout() {
   const memberDetail = useMatch('/admin/members/:id')
   const pageDetail = useMatch('/admin/pages/:id')
   const isDetail = memberDetail !== null || pageDetail !== null
+  // 현황의 주소는 다른 모든 메뉴의 앞부분이라, 현황이 아닐 때는 정확히 같은 주소만(end) 고른 것으로 본다.
+  // 늘 end 로 두면 끝에 / 가 붙은 /admin/ 에서 현황이 골라지지 않는다.
+  const isOverview = useMatch(OVERVIEW_PATH) !== null
+  const isExactOnly = (to) => to === OVERVIEW_PATH && !isOverview
 
-  // 들어올 때 한 번 부르고, 강제 종료(하위 화면이 부른다)와 지금 동기화가 끝나면 다시 부른다. 주기적으로 부르지 않는다.
+  // 들어올 때 한 번 부르고, 강제 종료와 현황의 새로고침(하위 화면이 부른다), 지금 동기화가 끝난 뒤에 다시 부른다. 주기적으로 부르지 않는다.
   // 못 불러왔으면 0 으로 보고 배지만 숨긴다.
   const { data, refresh: refreshIssueCount } = useServiceAdminResource(fetchIssueCount, ISSUE_COUNT_QUERY)
   const issueCount = data?.count ?? 0
@@ -55,13 +60,13 @@ export default function ServiceAdminLayout() {
       data-theme={theme}
     >
       <aside className='serviceAdmin-sidebar'>
-        <Link to='/admin/members' className='serviceAdmin-logo'>
+        <Link to={OVERVIEW_PATH} className='serviceAdmin-logo'>
           <img src={hubspaceLogo} alt='ListToFind' />
           <span>관리</span>
         </Link>
         <nav className='serviceAdmin-menu' aria-label='서비스 관리 메뉴'>
           {MENU.map(({ to, label, icon }) => (
-            <NavLink key={to} to={to} className='serviceAdmin-menuItem'>
+            <NavLink key={to} to={to} end={isExactOnly(to)} className='serviceAdmin-menuItem'>
               <ServiceAdminIcon name={icon} />
               {label}
               {to === PAGES_PATH && issueCount > 0 && <IssueBadge count={issueCount} />}
@@ -84,7 +89,7 @@ export default function ServiceAdminLayout() {
 
       <nav className='serviceAdmin-bottomMenu' aria-label='서비스 관리 메뉴'>
         {MENU.map(({ to, label, icon }) => (
-          <NavLink key={to} to={to} className='serviceAdmin-bottomMenu__item'>
+          <NavLink key={to} to={to} end={isExactOnly(to)} className='serviceAdmin-bottomMenu__item'>
             <ServiceAdminIcon name={icon} size={20} />
             {label}
             {to === PAGES_PATH && issueCount > 0 && <IssueBadge count={issueCount} compact />}

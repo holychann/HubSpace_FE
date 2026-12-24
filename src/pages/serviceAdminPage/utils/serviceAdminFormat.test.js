@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  formatAsOf,
   formatCount,
   formatDate,
   formatDateTime,
@@ -23,6 +24,7 @@ import {
   getPageBeyondLast,
   hasSyncIssue,
   isUnexpectedlyEmpty,
+  parseDay,
 } from './serviceAdminFormat.js'
 
 test('시각은 소수 초 자릿수와 관계없이 적힌 숫자 그대로 자른다', () => {
@@ -43,6 +45,43 @@ test('시각이 없거나 모르는 모양이면 - 로 보여 준다', () => {
 test('마지막 동기화는 연도 없이 적고, 없으면 기록 없음으로 보여 준다', () => {
   assert.equal(formatSyncTime('2026-12-22T21:30:12.1'), '12.22 21:30')
   for (const value of [null, undefined, '', 'abc']) assert.equal(formatSyncTime(value), '기록 없음')
+})
+
+test('현황의 기준 시각은 적힌 숫자 그대로 자르고, 없으면 비운다', () => {
+  assert.equal(formatAsOf('2026-12-23T14:20:05'), '12.23 14:20 기준')
+  assert.equal(formatAsOf('2026-12-23T00:00:00.123456'), '12.23 00:00 기준')
+  assert.equal(formatAsOf('2028-02-29T23:59:59'), '02.29 23:59 기준')
+})
+
+test('현황의 기준 시각은 모양이 다르거나 달력과 시계에 없는 때면 비운다', () => {
+  const values = [
+    null,
+    undefined,
+    '',
+    'abc',
+    20261223,
+    '2026-12-23',
+    '2026-12-23 14:20:05',
+    '2026-12-23T14:20',
+    '2026-12-23T14:20:05Z',
+    '2026-13-23T14:20:05',
+    '2026-00-23T14:20:05',
+    '2026-12-00T14:20:05',
+    '2026-02-29T14:20:05',
+    '2026-11-31T14:20:05',
+    '2026-12-23T24:00:00',
+    '2026-12-23T14:60:05',
+    '2026-12-23T14:20:60',
+  ]
+  for (const value of values) assert.equal(formatAsOf(value), '', String(value))
+})
+
+test('날짜는 달력에 있는 날만 나눈다', () => {
+  assert.deepEqual(parseDay('2026-12-05'), { year: '2026', month: '12', day: '05' })
+  assert.deepEqual(parseDay('2028-02-29'), { year: '2028', month: '02', day: '29' })
+  for (const value of [null, undefined, '', 'bad', 0, '2026-13-40', '2026-02-29', '2026-04-31', '2026-12-5']) {
+    assert.equal(parseDay(value), null, String(value))
+  }
 })
 
 // 서버 시각은 한국 시간이다. 기기 시간대가 달라도 같은 결과가 나오게 순간으로 견준다.

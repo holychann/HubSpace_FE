@@ -1,0 +1,398 @@
+/* 서비스 관리 현황 (Figma 817:4537, 모바일 819:5459). 카드 없이 여백으로만 나눈다. 조회 추이는 ViewTrend.css 에 있다. */
+
+.overview-topbar__side {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.overview-topbar__asOf {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 아이콘 끝이 본문 오른쪽 끝선에 맞도록 버튼 안쪽 여백만큼 당긴다. */
+.overview-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  border-radius: 6px;
+  color: var(--sa-text-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.overview-refresh[aria-disabled='true'] {
+  cursor: default;
+}
+
+.overview-refresh[aria-disabled='true'] .serviceAdmin-icon {
+  animation: overview-spin 0.9s linear infinite;
+}
+
+@keyframes overview-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  padding: 36px var(--sa-inset) 40px;
+}
+
+.overview-section {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 아주 좁으면 보조 문구가 제목 아래 줄로 내려간다. */
+.overview-section__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 8px;
+  padding-bottom: 12px;
+}
+
+.overview-section__title {
+  font-size: 15px;
+  font-weight: var(--font-medium);
+  line-height: 22px;
+  color: var(--sa-text-strong);
+  white-space: nowrap;
+}
+
+.overview-section__note {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  color: var(--sa-text-muted);
+}
+
+.overview-columns {
+  display: flex;
+  align-items: flex-start;
+  gap: 56px;
+}
+
+.overview-columns > .overview-section {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* 0 은 보조 색으로 낮춘다. */
+.overview .overview-value--zero {
+  font-weight: var(--font-regular);
+  color: var(--sa-text-muted);
+}
+
+/* 핵심 숫자. 숫자가 길면 옆 칸을 덮지 않게 네 칸의 숫자를 함께 줄인다.
+   오른쪽을 칸 사이만큼 비워 두면 칸의 시작 자리가 전체 폭의 1/4 씩으로 떨어진다. */
+.overview-kpis {
+  --value-size: 32px;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 8px;
+  margin-right: 8px;
+}
+
+.overview-kpi {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sa-text-muted);
+}
+
+/* 0.5525 는 쉼표가 든 숫자의 한 글자 평균 폭(em), 16px 는 뒤에 붙는 단위의 자리다. */
+.overview-kpi__value {
+  font-size: min(var(--value-size), calc((100cqi - 16px) / (var(--value-length) * 0.5525)));
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 40px;
+  letter-spacing: -0.022em;
+  color: var(--sa-text-strong);
+  white-space: nowrap;
+}
+
+.overview-kpi__unit {
+  margin-left: 3px;
+  font-size: 14px;
+  font-weight: var(--font-regular);
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  color: var(--sa-text-muted);
+}
+
+.overview-kpi__note {
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 월별 세로 막대 */
+.overview-months {
+  display: flex;
+}
+
+.overview-month {
+  container-type: inline-size;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.overview-month__column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 176px;
+  border-bottom: 1px solid var(--sa-line-strong);
+}
+
+/* 옆 달의 숫자와 겹치지 않게 한 달의 폭에 맞춰 줄인다. 0.565 는 한 글자 평균 폭(em), 2px 는 옆 숫자와의 사이다. */
+.overview-month__value {
+  font-size: min(13px, calc((100cqi - 2px) / (var(--value-length) * 0.565)));
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  color: var(--sa-text-strong);
+}
+
+.overview-month__value.overview-value--zero {
+  margin-bottom: 4px;
+}
+
+/* 28px 는 가장 높은 막대 위의 숫자 자리다. 값이 작아도 0 과 달라 보이게 2px 는 남긴다. */
+.overview-month__bar {
+  flex-shrink: 0;
+  width: 24px;
+  height: calc((100% - 28px) * var(--bar-ratio));
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background-color: var(--sa-chart);
+}
+
+.overview-month__label {
+  display: block;
+  padding-top: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sa-text-muted);
+  text-align: center;
+}
+
+/* 가로 막대. 가장 긴 막대 옆에도 숫자가 들어가도록 --value-space 만큼 남긴 나머지를 1 로 본다. */
+.overview-rows {
+  margin-top: -2px;
+}
+
+.overview-rows__item {
+  position: relative;
+}
+
+.overview-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+}
+
+.overview-rows--topPages {
+  --label-width: min(232px, 43%);
+  --value-space: 72px;
+}
+
+.overview-rows--composition {
+  --label-width: 72px;
+  --value-space: 62px;
+}
+
+.overview-row__label {
+  flex-shrink: 0;
+  width: var(--label-width);
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sa-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-row__track {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.overview-row__bar {
+  flex-shrink: 0;
+  width: calc((100% - max(var(--value-space), 10px + var(--value-length) * 1ch)) * var(--bar-ratio));
+  min-width: 2px;
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--sa-chart);
+}
+
+.overview-row__value {
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--sa-text-strong);
+}
+
+/* 상태 두 줄과 형식 두 줄 사이 */
+.overview-rows--composition .overview-rows__item:nth-child(3) .overview-row {
+  border-top: 1px solid var(--sa-line);
+}
+
+/* hover 면은 글자보다 양옆으로 8px 넓다. */
+.overview-row--link {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 6px;
+}
+
+.overview-empty {
+  padding-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sa-text-muted);
+}
+
+/* 불러오는 동안의 자리. 높이는 불러온 뒤의 구역과 같다. */
+.overview-skeleton__value {
+  height: 40px;
+}
+
+.overview-skeleton__trend {
+  height: 194px;
+  margin-top: 12px;
+}
+
+.overview-skeleton__months {
+  height: 200px;
+  margin-top: 12px;
+}
+
+.overview-skeleton__rows {
+  height: 180px;
+  margin-top: 10px;
+}
+
+@media (hover: hover) {
+  .overview-refresh:hover:not([aria-disabled='true']),
+  .overview-row--link:hover {
+    background-color: var(--sa-bg-hover);
+  }
+}
+
+/* 두 열이 좁아지는 폭에서는 페이지 이름이 덜 잘리게 자리를 더 준다. */
+@media (max-width: 1279px) {
+  .overview-columns {
+    gap: 40px;
+  }
+
+  .overview-rows--topPages {
+    --label-width: min(232px, 50%);
+  }
+}
+
+@media (max-width: 1023px) {
+  .overview-columns {
+    flex-direction: column;
+    gap: inherit;
+  }
+
+  .overview-columns > .overview-section {
+    flex: none;
+    width: 100%;
+  }
+
+  .overview-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  .overview-topbar {
+    border-bottom: 0;
+  }
+
+  .overview-topbar__asOf {
+    display: none;
+  }
+
+  .overview-refresh {
+    width: 44px;
+    height: 44px;
+    margin-right: -12px;
+  }
+
+  .overview-refresh .serviceAdmin-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .overview {
+    gap: 40px;
+    padding: 8px var(--sa-inset) 32px;
+  }
+
+  .overview-kpis {
+    --value-size: 24px;
+  }
+
+  .overview-kpi__value {
+    line-height: 32px;
+  }
+
+  .overview-rows--topPages {
+    --label-width: min(232px, 54%);
+    --value-space: 56px;
+  }
+
+  .overview-rows--composition {
+    --value-space: 38px;
+  }
+
+  .overview-row--link {
+    height: 44px;
+  }
+
+  .overview-skeleton__value {
+    height: 32px;
+  }
+
+  .overview-skeleton__trend {
+    height: 174px;
+  }
+
+  .overview-skeleton__rows {
+    height: 220px;
+  }
+}
+
+/* 도는 대신 흐리게 해 불러오는 중임을 알린다. */
+@media (prefers-reduced-motion: reduce) {
+  .overview-refresh[aria-disabled='true'] .serviceAdmin-icon {
+    animation: none;
+    opacity: 0.45;
+  }
+}

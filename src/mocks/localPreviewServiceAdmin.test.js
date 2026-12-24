@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process'
+import process from 'node:process'
 import { mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -7,7 +9,7 @@ import {
   isTimeoutError,
 } from '../apis/requestTimeout.js'
 import { formatElapsed, formatNextPolling } from '../pages/serviceAdminPage/utils/serviceAdminFormat.js'
-import { getRemainingDays } from '../utils/eventExpiration.js'
+import { getRemainingDays, parseLocalDate } from '../utils/eventExpiration.js'
 import {
   getServiceAdminPreview,
   postServiceAdminPreview,
@@ -364,10 +366,12 @@ test('조회 페이지에 화면이 견뎌야 할 경우가 모두 있다', asyn
   assert.deepEqual([noClosedAt.status, noClosedAt.closedAt], ['CLOSED', null])
 
   const endsToday = await getPage(ids.endsToday)
-  assert.deepEqual([endsToday.status, getRemainingDays(endsToday.activeUntil)], ['ACTIVE', 0])
+  // 미리보기의 날짜는 한국 날짜다. 기기의 오늘이 아니라 한국의 오늘과 견준다.
+  const koreanToday = parseLocalDate((await getData('/v1/admin/stats')).today)
+  assert.deepEqual([endsToday.status, getRemainingDays(endsToday.activeUntil, koreanToday)], ['ACTIVE', 0])
   const overdue = await getPage(ids.overdue)
   assert.equal(overdue.status, 'ACTIVE')
-  assert.ok(getRemainingDays(overdue.activeUntil) < 0)
+  assert.ok(getRemainingDays(overdue.activeUntil, koreanToday) < 0)
 
   assert.ok((await getPage(ids.longTitle)).title.length > 60)
   assert.deepEqual((await getPage(ids.noSearchColumns)).searchColumns, [])
@@ -565,6 +569,104 @@ test('응답이 70초 걸리는 페이지의 강제 종료는 기본 제한 시�
   }
 })
 
+test('현황은 계약과 같은 필드를 돌려준다', async () => {
+  const stats = await getData('/v1/admin/stats')
+  assert.deepEqual(keys(stats), [
+    'activePages',
+    'asOf',
+    'members',
+    'monthly',
+    'pageComposition',
+    'people',
+    'today',
+    'topPages',
+    'viewTrend',
+    'views',
+  ])
+  assert.deepEqual(keys(stats.members), ['joinedLast7Days', 'total'])
+  assert.deepEqual(keys(stats.activePages), ['createdLast7Days', 'total'])
+  assert.deepEqual(keys(stats.views), ['last7Days', 'total'])
+  assert.deepEqual(keys(stats.people), ['total'])
+  assert.deepEqual(keys(stats.viewTrend), ['days', 'recordStartDate', 'total'])
+  assert.deepEqual(keys(stats.pageComposition), ['active', 'closed', 'file', 'form', 'total'])
+  assert.match(stats.asOf, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
+  assert.equal(stats.asOf.slice(0, 10), stats.today)
+})
+
+test('현황의 조회 추이는 30일이고, 기록을 시작하기 전은 null, 조회가 없던 날은 0 이다', async () => {
+  const { today, views, viewTrend } = await getData('/v1/admin/stats')
+  const { days, recordStartDate, total } = viewTrend
+  assert.equal(days.length, 30)
+  assert.equal(days.at(-1).date, today)
+  days.forEach((day, index) => {
+    assert.deepEqual(keys(day), ['date', 'views'])
+    if (index > 0) assert.equal(Date.parse(day.date) - Date.parse(days[index - 1].date), 24 * 60 * 60 * 1000)
+    assert.equal(day.views === null, day.date < recordStartDate)
+  })
+  assert.ok(days.some((day) => day.views === null))
+  assert.ok(days.some((day) => day.views === 0))
+  assert.equal(total, days.reduce((sum, day) => sum + (day.views ?? 0), 0))
+  assert.equal(views.last7Days, days.slice(-7).reduce((sum, day) => sum + (day.views ?? 0), 0))
+})
+
+test('미리보기의 날짜는 기기 시간대가 달라도 한국 날짜로 같다', () => {
+  // 한국은 2027년 1월 1일 0시 30분, 다른 시간대는 아직 2026년이거나 1월 1일 낮이다.
+  const script = `
+    const RealDate = Date
+    const now = RealDate.parse('2026-12-31T15:30:00Z')
+    globalThis.Date = class extends RealDate {
+      constructor(...args) { super(...(args.length ? args : [now])) }
+      static now() { return now }
+    }
+    const { getServiceAdminPreview, PREVIEW_PAGE_IDS } = await import(${JSON.stringify(new URL('./localPreviewServiceAdmin.js', import.meta.url).href)})
+    const read = async (url) => (await getServiceAdminPreview(url, { delayMs: 0 })).data
+    const stats = await read('/v1/admin/stats')
+    const page = await read('/v1/admin/pages/' + PREVIEW_PAGE_IDS.endsToday)
+    process.stdout.write(JSON.stringify({ stats, activeUntil: page.activeUntil }))`
+  const outputs = ['Asia/Seoul', 'UTC', 'America/Los_Angeles', 'Pacific/Kiritimati'].map((TZ) => {
+    const { stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      env: { ...process.env, TZ },
+      encoding: 'utf8',
+    })
+    assert.equal(stderr, '', TZ)
+    return stdout
+  })
+
+  const { stats, activeUntil } = JSON.parse(outputs[0])
+  assert.deepEqual([stats.asOf, stats.today], ['2027-01-01T00:30:00', '2027-01-01'])
+  assert.equal(stats.viewTrend.days.at(-1).date, '2027-01-01')
+  assert.deepEqual(
+    stats.monthly.map(({ month }) => month),
+    ['2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01'],
+  )
+  assert.equal(activeUntil.slice(0, 10), '2027-01-01')
+  for (const output of outputs) assert.equal(output, outputs[0])
+})
+
+test('현황의 숫자는 목록과 맞는다', async () => {
+  const stats = await getData('/v1/admin/stats')
+  const { counts } = await getPages({})
+  const { total, active, closed, file, form } = stats.pageComposition
+  assert.equal(stats.members.total, (await getData('/v1/admin/members')).totalElements)
+  assert.deepEqual([total, active, closed], [counts.all, counts.active, counts.closed])
+  assert.equal(file + form, total)
+  assert.equal(stats.activePages.total, active)
+
+  assert.equal(stats.monthly.length, 6)
+  assert.equal(stats.monthly.at(-1).month, stats.today.slice(0, 7))
+  const months = stats.monthly.map(({ month }) => month)
+  assert.deepEqual(months, [...new Set(months)].sort())
+  for (const item of stats.monthly) assert.deepEqual(keys(item), ['createdPages', 'joinedMembers', 'month'])
+
+  assert.equal(stats.topPages.length, 5)
+  for (const [index, top] of stats.topPages.entries()) {
+    assert.deepEqual(keys(top), ['id', 'title', 'viewCount'])
+    const page = await getPage(top.id)
+    assert.deepEqual([page.title, page.viewCount], [top.title, top.viewCount])
+    if (index > 0) assert.ok(top.viewCount <= stats.topPages[index - 1].viewCount)
+  }
+})
+
 test('이메일은 모두 example.com 이다', async () => {
   const { totalPages } = await getData('/v1/admin/members')
   for (let page = 0; page < totalPages; page += 1) {
@@ -585,8 +687,7 @@ test('돌려준 값을 바꿔도 다음 응답에 영향을 주지 않는다', a
 })
 
 test('모르는 주소는 거절한다', async () => {
-  // 현황은 뒤 단계의 주소다.
-  for (const url of ['/v1/admin/stats', '/v1/admin/pages/abc']) {
+  for (const url of ['/v1/admin/stats/daily', '/v1/admin/pages/abc']) {
     await assert.rejects(get(url), /로컬 미리보기 응답이 없는 요청/)
   }
   await assert.rejects(post(1, 'delete'), /로컬 미리보기 응답이 없는 요청/)

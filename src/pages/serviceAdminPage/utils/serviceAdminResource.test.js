@@ -12,6 +12,7 @@ test('처음 부르는 동안은 다시 부르는 중으로 보지 않는다', (
     data: null,
     lastData: null,
     error: null,
+    refreshError: null,
     isRefreshing: false,
   })
 })
@@ -52,7 +53,19 @@ test('다시 부르기에 실패하면 오류를 보이고, 화면을 지키는 
   const kept = viewResult(failResult(load(), { query: '12', request: quiet, error }), { query: '12', request: quiet })
   assert.equal(kept.data, MEMBER)
   assert.equal(kept.error, null)
+  assert.equal(kept.refreshError, error)
   assert.equal(kept.isRefreshing, false)
+})
+
+test('내용을 지킨 채 실패한 것은 다음에 성공하면 지운다', () => {
+  const quiet = { id: 1, keepsDataOnError: true }
+  const failed = failResult(load(), { query: '12', request: quiet, error: new Error('끊김') })
+
+  const next = { id: 2, keepsDataOnError: true }
+  const done = succeedResult({ query: '12', request: next, data: MEMBER })
+  assert.notEqual(viewResult(failed, { query: '12', request: next }).refreshError, null)
+  assert.equal(viewResult(done, { query: '12', request: next }).refreshError, null)
+  assert.equal(viewResult(failed, { query: '13', request: quiet }).refreshError, null)
 })
 
 test('보여 줄 이전 내용이 없으면 화면을 지키는 요청이어도 오류를 보인다', () => {

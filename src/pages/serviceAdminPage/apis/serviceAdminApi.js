@@ -38,6 +38,8 @@ export const fetchPage = (id) => get(`/v1/admin/pages/${id}`, '조회 페이지 
 export const fetchLogs = ({ action, page }) =>
   getList(withQuery('/v1/admin/logs', { action, page: page - 1 }), '작업 기록을 불러오지 못했어요.')
 
+export const fetchStats = () => get('/v1/admin/stats', '현황을 불러오지 못했어요.')
+
 // 메뉴에 붙는 동기화 이상 개수. 실패하면 화면이 배지를 숨길 뿐이라 문구는 보이지 않는다.
 export const fetchIssueCount = () => get('/v1/admin/issue-count', '동기화 이상 개수를 불러오지 못했어요.')
 

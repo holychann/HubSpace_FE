@@ -8,6 +8,18 @@ const NEVER_SYNCED = '기록 없음'
 // 서버 시각은 시간대 없는 한국 시간이고 소수 초 자릿수가 일정하지 않다. Date 로 바꾸지 않고 적힌 숫자를 그대로 쓴다.
 const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}):\d{2}/
 
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
+
+// 'YYYY-MM-DD'를 적힌 글자대로 나눈다. 모르는 모양이거나 13월, 2월 30일처럼 달력에 없는 날이면 null.
+export const parseDay = (value) => {
+  const match = DAY.exec(value ?? '')
+  if (!match) return null
+  const [, year, month, day] = match
+  const lastDay = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate()
+  const isOnCalendar = Number(month) >= 1 && Number(month) <= 12 && Number(day) >= 1 && Number(day) <= lastDay
+  return isOnCalendar ? { year, month, day } : null
+}
+
 export const formatDate = (value) => {
   const match = DATE_TIME.exec(value ?? '')
   return match ? `${match[1]}.${match[2]}.${match[3]}` : EMPTY
@@ -18,10 +30,22 @@ export const formatDateTime = (value) => {
   return match ? `${match[1]}.${match[2]}.${match[3]} ${match[4]}` : EMPTY
 }
 
-// 동기화 시각은 대개 며칠 안이라 연도를 뺀다. 없으면 한 번도 동기화하지 못한 것이다.
-export const formatSyncTime = (value) => {
+// 연도를 뺀 '12.23 14:20'. 읽을 수 없으면 null.
+const formatShortTime = (value) => {
   const match = DATE_TIME.exec(value ?? '')
-  return match ? `${match[2]}.${match[3]} ${match[4]}` : NEVER_SYNCED
+  return match ? `${match[2]}.${match[3]} ${match[4]}` : null
+}
+
+// 동기화 시각은 대개 며칠 안이라 연도를 뺀다. 없으면 한 번도 동기화하지 못한 것이다.
+export const formatSyncTime = (value) => formatShortTime(value) ?? NEVER_SYNCED
+
+// 시와 분, 초까지 시계에 있는 때만 받는다.
+const AS_OF = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?$/
+
+// 현황을 셈한 때. 잘못된 시각은 언제의 숫자인지 오해하게 하므로 빈 글자를 돌려주고, 화면은 자리를 비운다.
+export const formatAsOf = (value) => {
+  const match = AS_OF.exec(value ?? '')
+  return match && parseDay(match[1]) ? `${formatShortTime(value)} 기준` : ''
 }
 
 // 서버 시각이 가리키는 순간. 얼마나 지났는지 셈할 때만 쓴다. 기기 시간대와 관계없이 한국 시간으로 읽는다.

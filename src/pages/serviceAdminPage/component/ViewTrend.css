@@ -1,0 +1,212 @@
+/* 서비스 관리 현황의 조회 추이 (Figma 827:6583). 자리는 모두 그래프 영역(viewTrend-plot)에서의 비율로 준다. */
+
+/* 왼쪽 눈금은 숫자가 길면 그만큼 넓어지고 그래프가 나머지를 쓴다. 위 6px 는 맨 위 눈금의 반, 아래는 날짜 자리다. */
+.viewTrend {
+  --trend-height: 160px;
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 6px 6px 28px 0;
+}
+
+/* 줄 높이가 16px 이라 위아래로 반씩 내밀면 글자의 가운데가 눈금선에 맞는다. */
+.viewTrend-ticks {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  min-width: 24px;
+  margin-block: -8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  color: var(--sa-text-muted);
+  text-align: right;
+}
+
+.viewTrend-plot {
+  position: relative;
+  height: var(--trend-height);
+}
+
+.viewTrend-gridline {
+  position: absolute;
+  right: -6px;
+  left: 0;
+  height: 1px;
+  background-color: var(--sa-line);
+}
+
+/* 0 의 눈금선 */
+.viewTrend-gridline:first-child {
+  background-color: var(--sa-line-strong);
+}
+
+.viewTrend-guide {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  background-color: var(--sa-line-strong);
+}
+
+/* 0 과 맨 위 값의 선이 반쯤 잘리지 않게 넘침을 보인다. */
+.viewTrend-shape {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.viewTrend-area {
+  fill: var(--sa-chart-area);
+}
+
+.viewTrend-line {
+  fill: none;
+  stroke: var(--sa-chart);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 지름 10px 에 바탕색 테두리 2px. 선과 겹쳐도 또렷하다. */
+.viewTrend-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--sa-bg-page);
+  border-radius: 50%;
+  background-color: var(--sa-chart);
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+}
+
+.viewTrend-day {
+  position: absolute;
+  top: calc(100% + 12px);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  color: var(--sa-text-muted);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* 양 끝의 날짜는 그래프 밖으로 나가지 않게 안쪽으로 붙인다. */
+.viewTrend-day:first-child {
+  margin-left: -4px;
+  transform: none;
+}
+
+.viewTrend-day:last-child {
+  margin-left: 6px;
+  transform: translateX(-100%);
+}
+
+/* 기록을 시작한 날의 안내. 기록이 없는 구간의 가운데에 두고, 좁아서 안 들어가면 제목 아래로 뺀다. */
+.viewTrend-note {
+  margin: -8px 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sa-text-muted);
+}
+
+.viewTrend-note--inGap {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  margin: 0;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+/* 점이 아니라 날짜만 맞추면 되게 그래프 전체와 아래 날짜까지 받는다. 세로로 미는 손짓은 화면 스크롤에 남긴다. */
+.viewTrend-scrubber {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viewTrend-scrubber::before {
+  position: absolute;
+  inset: -6px -6px -28px -10px;
+  content: '';
+}
+
+.viewTrend-scrubber:focus {
+  outline: none;
+}
+
+.viewTrend-scrubber:focus-visible {
+  outline: 2px solid var(--sa-focus);
+  outline-offset: 5px;
+}
+
+/* 점의 높이를 따라가되 그래프 위아래로 벗어나지 않는다(높이 53px).
+   점까지의 자리(::before)만 줄어들어, 말풍선이 길면 점에서 12px 를 지키지 못하더라도 그래프 안에 남는다. */
+.viewTrend-tooltipRow {
+  position: absolute;
+  inset-inline: 0;
+  top: clamp(-4px, calc(var(--trend-y) - 26px), calc(100% - 57px));
+  display: flex;
+  pointer-events: none;
+}
+
+.viewTrend-tooltipRow::before {
+  flex: 0 1 calc(var(--trend-x) + 12px);
+  content: '';
+}
+
+.viewTrend-tooltipRow--left {
+  flex-direction: row-reverse;
+}
+
+.viewTrend-tooltipRow--left::before {
+  flex-basis: calc(100% - var(--trend-x) + 12px);
+}
+
+.viewTrend-tooltip {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--sa-line-strong);
+  border-radius: 6px;
+  background-color: var(--sa-bg-raised);
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
+.viewTrend-tooltip__day {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sa-text-muted);
+  white-space: nowrap;
+}
+
+/* 그래프보다 긴 숫자만 줄을 바꾼다. */
+.viewTrend-tooltip__value {
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  line-height: 20px;
+  color: var(--sa-text-strong);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .viewTrend {
+    --trend-height: 140px;
+  }
+
+  .viewTrend-day--wideOnly {
+    display: none;
+  }
+}

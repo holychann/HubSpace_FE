@@ -85,18 +85,17 @@ export const PREVIEW_PAGE_IDS = {
   recovers: createPageId(PREVIEW_MEMBER_IDS.unavailable, 0),
 }
 
-// 서버 형식 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss'). 소수 초 자릿수는 서버처럼 일정하지 않게 둔다.
-const daysFromToday = (days, time = '09:00:11.120000') => {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-  const pad = (value) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${time}`
-}
+// 서버 형식 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss'). 서버처럼 기기 시간대와 관계없이 한국 시간으로 적는다.
+const MINUTE_MS = 60 * 1000
+const DAY_MS = 24 * 60 * MINUTE_MS
+const KST_OFFSET_MS = 9 * 60 * MINUTE_MS
+const toKoreanTime = (offsetMs = 0) => new Date(Date.now() + KST_OFFSET_MS + offsetMs).toISOString().slice(0, 19)
 
-// 지금에서 minutes 분 떨어진 서버 형식 시각. 얼마나 지났는지 셈하는 값이라 기기 시간대와 관계없이 한국 시간으로 적는다.
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000
-const minutesFromNow = (minutes) =>
-  `${new Date(Date.now() + KST_OFFSET_MS + minutes * 60 * 1000).toISOString().slice(0, 19)}.120000`
+// 소수 초 자릿수는 서버처럼 일정하지 않게 둔다.
+const daysFromToday = (days, time = '09:00:11.120000') => `${toKoreanTime(days * DAY_MS).slice(0, 10)}T${time}`
+
+// 지금에서 minutes 분 떨어진 시각. 얼마나 지났는지 셈하는 값에 쓴다.
+const minutesFromNow = (minutes) => `${toKoreanTime(minutes * MINUTE_MS)}.120000`
 
 const createSync = (overrides) => ({
   errorCode: null,
@@ -489,11 +488,82 @@ const getLogList = (params) => {
   })
 }
 
+// 조회 수를 날짜별로 쌓기 시작한 지 5일째다. 그 앞은 기록이 없어 null 이고, 조회가 없던 날은 0 이다.
+const RECORDED_VIEWS = [47, 24, 0, 27, 15]
+const TREND_DAYS = 30
+const TREND_MONTHS = 6
+const TOP_PAGE_COUNT = 5
+
+const toDate = (dateTime) => dateTime.slice(0, 10)
+const sumOf = (items, getValue) => items.reduce((total, item) => total + getValue(item), 0)
+
+// 이번 달과 앞의 다섯 달('YYYY-MM')
+const getRecentMonths = (today) => {
+  const [year, month] = today.split('-').map(Number)
+  return Array.from({ length: TREND_MONTHS }, (_, index) =>
+    new Date(Date.UTC(year, month - TREND_MONTHS + index, 1)).toISOString().slice(0, 7),
+  )
+}
+
+const getViewTrend = () => {
+  const days = Array.from({ length: TREND_DAYS }, (_, index) => ({
+    date: toDate(daysFromToday(index - TREND_DAYS + 1)),
+    views: RECORDED_VIEWS[index - TREND_DAYS + RECORDED_VIEWS.length] ?? null,
+  }))
+  return {
+    recordStartDate: days.find(({ views }) => views !== null).date,
+    total: sumOf(days, ({ views }) => views ?? 0),
+    days,
+  }
+}
+
+// 현황은 서버처럼 부를 때마다 회원과 조회 페이지에서 센다. 그래서 목록·상세의 숫자와 맞는다.
+const getStats = () => {
+  const asOf = toKoreanTime()
+  const weekStart = daysFromToday(-6, '00:00:00')
+  const isRecent = ({ createdAt }) => createdAt >= weekStart
+  const isCreatedIn = (month) => ({ createdAt }) => createdAt.startsWith(month)
+  const countPages = (matches) => pages.filter(matches).length
+  const activeCount = countPages(({ status }) => status === 'ACTIVE')
+  const viewTrend = getViewTrend()
+
+  return {
+    asOf,
+    today: toDate(asOf),
+    members: { total: members.length, joinedLast7Days: members.filter(isRecent).length },
+    activePages: { total: activeCount, createdLast7Days: countPages(isRecent) },
+    views: {
+      total: sumOf(pages, ({ viewCount }) => viewCount),
+      last7Days: sumOf(viewTrend.days.slice(-7), ({ views }) => views ?? 0),
+    },
+    people: { total: sumOf(pages, ({ count }) => count) },
+    viewTrend,
+    monthly: getRecentMonths(toDate(asOf)).map((month) => ({
+      month,
+      joinedMembers: members.filter(isCreatedIn(month)).length,
+      createdPages: countPages(isCreatedIn(month)),
+    })),
+    topPages: pages
+      .filter(({ viewCount }) => viewCount > 0)
+      .sort((a, b) => b.viewCount - a.viewCount || (a.id < b.id ? 1 : -1))
+      .slice(0, TOP_PAGE_COUNT)
+      .map(({ id, title, viewCount }) => ({ id, title, viewCount })),
+    pageComposition: {
+      total: pages.length,
+      active: activeCount,
+      closed: countPages(({ status }) => status === 'CLOSED'),
+      file: countPages(({ type }) => type === 'FILE'),
+      form: countPages(({ type }) => type === 'FORM'),
+    },
+  }
+}
+
 export const getServiceAdminPreview = (url, { delayMs = GET_DELAY_MS } = {}) => {
   const { pathname, searchParams } = new URL(url, 'http://hubspace.local')
   if (pathname === '/v1/admin/members') return respond(success(getMemberList(searchParams)), delayMs)
   if (pathname === '/v1/admin/pages') return respond(success(getPageList(searchParams)), delayMs)
   if (pathname === '/v1/admin/logs') return respond(success(getLogList(searchParams)), delayMs)
+  if (pathname === '/v1/admin/stats') return respond(success(getStats()), delayMs)
   if (pathname === '/v1/admin/issue-count') return respond(success({ count: issuePages.length }), delayMs)
 
   const match = pathname.match(/^\/v1\/admin\/(members|pages)\/(\d+)$/)

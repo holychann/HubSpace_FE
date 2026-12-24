@@ -21,6 +21,7 @@ import ServiceAdminGate from './serviceAdmin/ServiceAdminGate'
 
 // 서비스 관리 화면은 관리자만 쓰므로 주 묶음에 넣지 않는다. ServiceAdminGate 가 관리자를 확인한 뒤에 내려받는다.
 const ServiceAdminLayout = lazy(() => import('./serviceAdmin/ServiceAdminLayout'))
+const ServiceAdminOverviewPage = lazy(() => import('../pages/serviceAdminPage/entry/ServiceAdminOverviewPage'))
 const ServiceAdminPagesPage = lazy(() => import('../pages/serviceAdminPage/entry/ServiceAdminPagesPage'))
 const ServiceAdminPageDetailPage = lazy(
   () => import('../pages/serviceAdminPage/entry/ServiceAdminPageDetailPage'),
@@ -82,7 +83,7 @@ export const AppRouter = createBrowserRouter([
           },
         ],
       },
-      // 서비스 관리(관리자 전용). 아직 없는 하위 주소는 회원 목록으로 보낸다.
+      // 서비스 관리(관리자 전용). 없는 하위 주소는 현황으로 보낸다.
       {
         path: '/admin',
         element: (
@@ -93,13 +94,13 @@ export const AppRouter = createBrowserRouter([
           </AuthGate>
         ),
         children: [
-          { index: true, element: <Navigate to='/admin/members' replace /> },
+          { index: true, element: <ServiceAdminOverviewPage /> },
           { path: 'pages', element: <ServiceAdminPagesPage /> },
           { path: 'pages/:id', element: <ServiceAdminPageDetailPage /> },
           { path: 'members', element: <ServiceAdminMembersPage /> },
           { path: 'members/:id', element: <ServiceAdminMemberDetailPage /> },
           { path: 'logs', element: <ServiceAdminLogsPage /> },
-          { path: '*', element: <Navigate to='/admin/members' replace /> },
+          { path: '*', element: <Navigate to='/admin' replace /> },
         ],
       },
       {

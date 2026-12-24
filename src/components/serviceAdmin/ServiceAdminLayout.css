@@ -16,6 +16,9 @@
   --sa-accent: #050064;
   --sa-on-accent: #ffffff;
   --sa-live: #1c9a6c;
+  /* 현황 그래프의 선과 막대, 선 아래의 면 */
+  --sa-chart: #4b63d4;
+  --sa-chart-area: rgb(75 99 212 / 0.08);
   /* 주황은 동기화 이상에만 쓴다. */
   --sa-issue: #b54708;
   --sa-issue-bg: #fff7ee;
@@ -44,6 +47,8 @@
   --sa-accent: #adb9f4;
   --sa-on-accent: #101522;
   --sa-live: #7cdcc7;
+  --sa-chart: #7f92ee;
+  --sa-chart-area: rgb(127 146 238 / 0.08);
   --sa-issue: #f5b567;
   --sa-issue-bg: #261f18;
   --sa-danger-text: #ff8f8f;
