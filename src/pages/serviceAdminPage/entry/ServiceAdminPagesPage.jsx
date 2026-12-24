@@ -16,6 +16,7 @@ import { toSearchQuery } from '../utils/memberSearchInput'
 import { getPageListPath, getPagesEmptyMessage, getPageStatusParam, PAGE_TABS } from '../utils/pageList'
 import {
   formatCount,
+  formatDate,
   getEndDate,
   getMemberName,
   getPageBeyondLast,
@@ -66,6 +67,9 @@ function PageRow({ page, listSearch }) {
       <CountCell value={page.count} />
       <CountCell value={page.viewCount} />
       <td className='serviceAdmin-table__number serviceAdmin-table__muted serviceAdmin-table__wideOnly'>
+        {formatDate(page.createdAt)}
+      </td>
+      <td className='serviceAdmin-table__number serviceAdmin-table__muted serviceAdmin-table__wideOnly'>
         {endDate}
       </td>
     </ServiceAdminLinkRow>
@@ -99,6 +103,9 @@ function SkeletonRow() {
       <td className='serviceAdmin-table__number serviceAdmin-table__wideOnly'>
         <Skeleton width={68} height={14} />
       </td>
+      <td className='serviceAdmin-table__number serviceAdmin-table__wideOnly'>
+        <Skeleton width={68} height={14} />
+      </td>
     </tr>
   )
 }
@@ -115,6 +122,7 @@ function PageTable({ pages, listSearch }) {
           <th scope='col' className='serviceAdminPages-col--status'>상태</th>
           <th scope='col' className='serviceAdminPages-col--count serviceAdmin-table__number'>인원</th>
           <th scope='col' className='serviceAdminPages-col--views serviceAdmin-table__number'>조회 수</th>
+          <th scope='col' className='serviceAdminPages-col--created serviceAdmin-table__number'>생성일</th>
           <th scope='col' className='serviceAdminPages-col--end serviceAdmin-table__number'>종료일</th>
         </tr>
       </thead>

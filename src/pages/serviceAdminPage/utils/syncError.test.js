@@ -11,7 +11,7 @@ test('멈춘 이유는 계약 8.1절의 문구 두 줄이다', () => {
   })
   assert.deepEqual(getSyncErrorReason('FORM_NOT_FOUND'), {
     reason: '구글 폼이 삭제됐어요',
-    hint: '회원이 폼을 되살려야 해요',
+    hint: '영구 삭제된 폼은 되살릴 수 없어요',
   })
   assert.deepEqual(getSyncErrorReason('GOOGLE_UNAVAILABLE'), {
     reason: '구글 서버가 응답하지 않아요',
@@ -42,7 +42,7 @@ test('배너는 회원이 풀어야 하는 오류와 저절로 다시 시도하�
   ])
   assert.deepEqual(textOf('FORM_NOT_FOUND'), [
     '구글 폼이 삭제돼 응답을 가져오지 못하고 있어요',
-    '회원이 폼을 되살려야 해요. 그 전에는 지금 동기화해도 같은 이유로 실패해요.',
+    '영구 삭제된 폼은 되살릴 수 없어 새 응답을 더 가져올 수 없어요. 이미 가져온 응답은 계속 조회할 수 있고, 필요 없으면 강제 종료해 주세요.',
   ])
   assert.deepEqual(textOf('GOOGLE_UNAVAILABLE'), [
     '구글 서버가 응답하지 않아 응답을 가져오지 못하고 있어요',

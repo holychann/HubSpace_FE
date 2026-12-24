@@ -31,6 +31,12 @@ const sync = (id, config = {}) =>
   postServiceAdminPreview(`/v1/admin/pages/${id}/sync`, undefined, config, { delayMs: 0 })
 const getPage = (id) => getData(`/v1/admin/pages/${id}`)
 const getPages = (query) => getData(`/v1/admin/pages?${new URLSearchParams(query)}`)
+// 탭의 첫 페이지부터 마지막 페이지까지 이어 붙인 목록
+const getAllPages = async (status) => {
+  const { totalPages } = await getPages({ status })
+  const lists = Array.from({ length: totalPages }, (_, page) => getPages({ status, page }))
+  return (await Promise.all(lists)).flatMap(({ content }) => content)
+}
 const getMember = (id) => getData(`/v1/admin/members/${id}`)
 const withdrawBody = async (id) => ({ reason: '본인 요청 · 이메일', email: (await getMember(id)).email })
 const keys = (value) => Object.keys(value).sort()
@@ -272,7 +278,7 @@ const PAGE_SUMMARY_KEYS = [
 ]
 const SYNC_KEYS = ['errorCode', 'failCount', 'lastPollingAt', 'nextPollingAt']
 
-test('조회 페이지 목록은 4단계 계약의 필드를 최신순으로 20개씩 돌려준다', async () => {
+test('조회 페이지 목록은 4단계 계약의 필드를 20개씩 돌려준다', async () => {
   const data = await getPages({ page: 0 })
   assert.deepEqual(keys(data), PAGE_KEYS)
   assert.deepEqual(keys(data.counts), ['active', 'all', 'closed', 'issue'])
@@ -286,10 +292,29 @@ test('조회 페이지 목록은 4단계 계약의 필드를 최신순으로 20�
     else assert.equal(page.sync, null)
     assert.match(page.id, /^[0-9]{18}$/)
   }
-  // TSID 는 숫자로 정확히 담지 못해 글자로 견준다. 길이가 모두 같다.
-  const ids = data.content.map((page) => page.id)
-  assert.deepEqual(ids, [...ids].sort().reverse())
-  assert.equal(new Set(ids).size, ids.length)
+})
+
+test('조회 페이지 목록은 탭마다 생성일 최신순이고, 생성일이 같으면 ID 가 큰 것부터, 없으면 맨 뒤다', async () => {
+  for (const status of ['', 'ACTIVE', 'ISSUE', 'CLOSED']) {
+    const listed = await getAllPages(status)
+    assert.equal(new Set(listed.map(({ id }) => id)).size, (await getPages({ status })).totalElements)
+    for (const [index, next] of listed.slice(1).entries()) {
+      const previous = listed[index]
+      const pair = `${status} ${previous.id} ${next.id}`
+      // TSID 는 숫자로 정확히 담지 못해 글자로 견준다. 길이가 모두 같다.
+      if (previous.createdAt === next.createdAt) assert.ok(previous.id > next.id, pair)
+      else assert.ok(next.createdAt === null || previous.createdAt > next.createdAt, pair)
+    }
+  }
+
+  // 위에서 견줄 경우가 모두 있다: 생성일이 같은 페이지, 그리고 ID 는 크지만 생성일이 없는 페이지 둘
+  const all = await getAllPages('')
+  const createdAts = all.map(({ createdAt }) => createdAt).filter((createdAt) => createdAt !== null)
+  assert.ok(new Set(createdAts).size < createdAts.length)
+  assert.deepEqual(
+    all.slice(-2).map(({ id, createdAt }) => [id, createdAt]),
+    [[PREVIEW_PAGE_IDS.noActiveUntil, null], [PREVIEW_PAGE_IDS.noClosedAt, null]],
+  )
 })
 
 test('조회 페이지 목록의 탭은 상태로 거르고, 개수는 탭과 관계없이 돌려준다', async () => {
@@ -392,8 +417,8 @@ test('동기화 이상 개수·탭·항목의 표시가 모두 같은 페이지�
   assert.ok(issue.counts.issue < issue.counts.active)
   assert.ok(issue.content.every((page) => page.syncIssue && page.status === 'ACTIVE' && page.type === 'FORM'))
 
-  const active = await getPages({ status: 'ACTIVE' })
-  assert.equal(active.content.filter((page) => page.syncIssue).length, count)
+  const active = await getAllPages('ACTIVE')
+  assert.equal(active.filter((page) => page.syncIssue).length, count)
 })
 
 test('동기화 이상에 화면이 견뎌야 할 경우가 모두 있다', async () => {

@@ -39,11 +39,11 @@
 }
 
 .serviceAdminPages-col--type {
-  width: 92px;
+  width: 80px;
 }
 
 .serviceAdminPages-col--status {
-  width: 128px;
+  width: 108px;
 }
 
 .serviceAdminPages-col--count {
@@ -54,11 +54,15 @@
   width: 92px;
 }
 
+.serviceAdminPages-col--created {
+  width: 96px;
+}
+
 .serviceAdminPages-col--end {
   width: calc(var(--sa-inset) + 96px);
 }
 
-/* 1200px 남짓까지는 제목 칸이 남도록 다른 열을 조금씩 줄인다. */
+/* 1200px 남짓까지는 제목 칸이 남도록 다른 열을 조금씩 줄인다. '동기화 이상'은 73px, 날짜는 69px 가 있어야 한 줄에 들어간다. */
 @media (min-width: 1024px) and (max-width: 1239px) {
   .serviceAdminPages-table th,
   .serviceAdminPages-table td {
@@ -66,26 +70,30 @@
   }
 
   .serviceAdminPages-col--owner {
-    width: 96px;
+    width: 84px;
   }
 
   .serviceAdminPages-col--type {
-    width: 68px;
+    width: 52px;
   }
 
   .serviceAdminPages-col--status {
-    width: 80px;
+    width: 88px;
   }
 
   .serviceAdminPages-col--count {
-    width: 68px;
+    width: 60px;
   }
 
   .serviceAdminPages-col--views {
     width: 72px;
   }
 
+  .serviceAdminPages-col--created {
+    width: 84px;
+  }
+
   .serviceAdminPages-col--end {
-    width: calc(var(--sa-inset) + 80px);
+    width: calc(var(--sa-inset) + 72px);
   }
 }

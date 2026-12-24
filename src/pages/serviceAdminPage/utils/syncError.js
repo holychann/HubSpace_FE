@@ -19,12 +19,12 @@ const SYNC_ERRORS = new Map(
     },
     FORM_NOT_FOUND: {
       reason: '구글 폼이 삭제됐어요',
-      hint: '회원이 폼을 되살려야 해요',
+      hint: '영구 삭제된 폼은 되살릴 수 없어요',
       shortLabel: '구글 폼 삭제',
       banner: {
         title: '구글 폼이 삭제돼 응답을 가져오지 못하고 있어요',
-        hint: '회원이 폼을 되살려야 해요.',
-        more: SAME_FAILURE,
+        hint: '영구 삭제된 폼은 되살릴 수 없어 새 응답을 더 가져올 수 없어요.',
+        more: '이미 가져온 응답은 계속 조회할 수 있고, 필요 없으면 강제 종료해 주세요.',
       },
     },
     GOOGLE_UNAVAILABLE: {

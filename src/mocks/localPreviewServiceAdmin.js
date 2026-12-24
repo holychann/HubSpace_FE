@@ -45,7 +45,7 @@ export const PREVIEW_MEMBER_IDS = {
   admin: 1,
 }
 
-// index 0 이 그 회원이 가장 최근에 만든 페이지다. 새 회원, 새 페이지일수록 값이 커서 ID 내림차순이 최신순이 된다.
+// index 0 이 그 회원이 가장 최근에 만든 페이지다. 새 회원, 새 페이지일수록 값이 크다.
 const createPageId = (memberId, index) =>
   `8123456789${String(memberId).padStart(3, '0')}${String(999 - index).padStart(5, '0')}`
 
@@ -54,9 +54,9 @@ const createPageId = (memberId, index) =>
 export const PREVIEW_PAGE_IDS = {
   // 강제 종료에 성공하고, 지금 동기화로 새 응답 3건을 가져온다. 작업 기록은 없다.
   normal: createPageId(PREVIEW_MEMBER_IDS.normal, 0),
-  // 예정일을 저장하기 전에 만들어 자동 종료 예정일이 없다. 구글 서버 오류가 한 번뿐이라 아직 동기화 이상이 아니다.
+  // 생성일과 예정일을 저장하기 전에 만들어 둘 다 없다. 구글 서버 오류가 한 번뿐이라 아직 동기화 이상이 아니다.
   noActiveUntil: createPageId(PREVIEW_MEMBER_IDS.normal, 2),
-  // 종료일을 저장하기 전에 종료했다. 동기화 오류가 남아 있지만 종료돼 동기화 이상이 아니다.
+  // 생성일과 종료일을 저장하기 전에 만들고 종료해 둘 다 없다. 동기화 오류가 남아 있지만 종료돼 동기화 이상이 아니다.
   noClosedAt: createPageId(PREVIEW_MEMBER_IDS.normal, 4),
   // 관리자가 강제 종료해 작업 기록이 있다.
   forceClosed: createPageId(PREVIEW_MEMBER_IDS.locked, 1),
@@ -147,8 +147,8 @@ const isSyncIssue = ({ type, status, sync }) =>
 
 // 화면에서 확인할 상태가 되도록 덮어쓸 값
 const SPECIAL_PAGES = {
-  [PREVIEW_PAGE_IDS.noActiveUntil]: { activeUntil: null },
-  [PREVIEW_PAGE_IDS.noClosedAt]: { closedAt: null },
+  [PREVIEW_PAGE_IDS.noActiveUntil]: { createdAt: null, activeUntil: null },
+  [PREVIEW_PAGE_IDS.noClosedAt]: { createdAt: null, closedAt: null },
   // 작업 기록의 강제 종료 시각과 같다.
   [PREVIEW_PAGE_IDS.forceClosed]: { closedAt: daysFromToday(-6, '14:20:31.512345') },
   [PREVIEW_PAGE_IDS.endsToday]: { createdAt: daysFromToday(-30), activeUntil: daysFromToday(0) },
@@ -169,11 +169,11 @@ const PAGE_TITLES = [
   '개강총회 신청 확인',
 ]
 
-// 앞의 activeCount 개만 진행 중이다.
+// 앞의 activeCount 개만 진행 중이다. 목록의 최신순이 눈에 보이도록 만든 날을 회원마다 며칠씩 다르게 둔다.
 const createPages = (memberId, totalCount, activeCount) =>
   Array.from({ length: totalCount }, (_, index) => {
     const isActive = index < activeCount
-    const createdDaysAgo = isActive ? 3 + index * 6 : 40 + index * 9
+    const createdDaysAgo = (isActive ? 3 + index * 6 : 40 + index * 9) + ((48 - memberId) % 12)
     const id = createPageId(memberId, index)
     const page = {
       id,
@@ -268,10 +268,19 @@ const members = Array.from({ length: 48 }, (_, index) => 48 - index).map((id) =>
 
 const findMember = (id) => members.find((member) => member.id === Number(id))
 
-// 회원마다 최신순이고 회원도 최신순이라, 이어 붙이면 전체가 최신순이다.
-const pages = members.flatMap(({ id, nickname, email, pages: ownPages }) =>
-  ownPages.map((page) => ({ ...page, owner: { id, nickname, email } })),
-)
+// 서버와 같이 생성일 최신순이다. 생성일이 없으면 맨 뒤에 두고, 생성일이 같으면 ID 가 큰 것이 먼저다.
+// 시각은 형식이, ID 는 길이가 모두 같아 글자 그대로 견준다.
+const compareNewest = (a, b) => {
+  const [createdA, createdB] = [a.createdAt ?? '', b.createdAt ?? '']
+  if (createdA !== createdB) return createdA < createdB ? 1 : -1
+  return a.id < b.id ? 1 : -1
+}
+
+const pages = members
+  .flatMap(({ id, nickname, email, pages: ownPages }) =>
+    ownPages.map((page) => ({ ...page, owner: { id, nickname, email } })),
+  )
+  .sort(compareNewest)
 
 const issuePages = pages.filter((page) => page.syncIssue)
 
@@ -522,7 +531,8 @@ const getStats = () => {
   const asOf = toKoreanTime()
   const weekStart = daysFromToday(-6, '00:00:00')
   const isRecent = ({ createdAt }) => createdAt >= weekStart
-  const isCreatedIn = (month) => ({ createdAt }) => createdAt.startsWith(month)
+  // 생성일이 없는 옛 페이지는 어느 달에도 세지 않는다.
+  const isCreatedIn = (month) => ({ createdAt }) => createdAt?.startsWith(month)
   const countPages = (matches) => pages.filter(matches).length
   const activeCount = countPages(({ status }) => status === 'ACTIVE')
   const viewTrend = getViewTrend()
