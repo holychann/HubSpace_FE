@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatDate, getCloseNotice, getEventMetaItems, makeSearchUrl, toSafeHttpUrl } from './formatStrings.js'
+import { formatDate, getCloseSummaryItems, getEventMetaItems, makeSearchUrl, toSafeHttpUrl } from './formatStrings.js'
 
 test('생성일은 YYYY.MM.DD 형식으로 포맷한다', () => {
   assert.equal(formatDate('2026-07-04T09:00:00.000Z'), '2026.07.04')
@@ -175,20 +175,20 @@ test('안전하지 않거나 잘못된 주소는 새 탭 링크로 쓰지 않는
   }
 })
 
-test('종료 확인 문구는 복구할 수 있는 기한이 남아 있으면 그 날짜를 알린다', () => {
-  assert.equal(
-    getCloseNotice('2027-01-13T01:30:00', NOW),
-    '조회 링크가 닫힙니다. ‘종료된 페이지’에서 1월 13일까지 복구할 수 있고, 삭제는 언제든 할 수 있습니다.',
-  )
+test('종료 확인 요약은 복구할 수 있는 기한이 남아 있으면 그 날짜를 알린다', () => {
+  assert.deepEqual(getCloseSummaryItems('2027-01-13T01:30:00', NOW), [
+    { label: '조회 링크', value: '바로 닫힘' },
+    { label: '복구 기한', value: '1월 13일까지' },
+  ])
   // 종료 당일이어도 예정 시각 전이면 복구할 수 있다.
-  assert.match(getCloseNotice('2026-12-14T18:00:00', NOW), /12월 14일까지/)
+  assert.deepEqual(getCloseSummaryItems('2026-12-14T18:00:00', NOW)[1], { label: '복구 기한', value: '12월 14일까지' })
 })
 
-test('자동 종료 예정일이 없거나 지났으면 종료 확인 문구에서 복구를 말하지 않는다', () => {
+test('자동 종료 예정일이 없거나 지났으면 종료 확인 요약에서 복구를 말하지 않는다', () => {
   for (const activeUntil of [null, undefined, '', 'invalid', '2026-12-13T23:30:00', '2026-12-14T09:00:00']) {
-    assert.equal(
-      getCloseNotice(activeUntil, NOW),
-      '조회 링크가 닫힙니다. 종료한 뒤 ‘종료된 페이지’에서 삭제할 수 있습니다.',
+    assert.deepEqual(
+      getCloseSummaryItems(activeUntil, NOW),
+      [{ label: '조회 링크', value: '바로 닫힘' }],
       String(activeUntil),
     )
   }

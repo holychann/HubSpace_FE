@@ -8,7 +8,7 @@ import { apiDeletePrivate, apiPostPrivate } from '../../../utils/ApiUtil'
 import { invalidateEventListCache } from '../../../utils/eventListCache'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 import { formatDuration, formatEndDate } from '../utils/closedEventDate'
-import { getRestoreBlockedReason, getRestoreNotice, toRestoreFailure } from '../utils/closedEventRestore'
+import { getRestoreBlockedReason, getRestoreSummaryItems, toRestoreFailure } from '../utils/closedEventRestore'
 
 // 종료 시각이나 기간을 알 수 없을 때 칸을 비워 두지 않고 보여주는 값
 const EMPTY_VALUE = '-'
@@ -218,13 +218,8 @@ export default function ClosedEventRow({ event, onRemove, onUpdate }) {
         <ConfirmModal
           isOpen={isRestoreConfirmOpen}
           title='페이지를 복구할까요?'
-          description={
-            <>
-              ‘<strong>{event.eventTitle}</strong>’
-              <br />
-              {getRestoreNotice(event.activeUntil)}
-            </>
-          }
+          description={<strong>{event.eventTitle}</strong>}
+          summaryItems={getRestoreSummaryItems(event.activeUntil)}
           confirmText='복구'
           onConfirm={handleRestore}
           onClose={() => setIsRestoreConfirmOpen(false)}

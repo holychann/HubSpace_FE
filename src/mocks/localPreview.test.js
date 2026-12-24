@@ -85,8 +85,20 @@ test('종료 목록은 종료된 샘플 이벤트만 종료 시각과 함께 돌
 
 test('종료 목록은 복구 가능·관리자 종료·기한 만료 상태를 실행한 날과 관계없이 모두 담는다', async () => {
   const { events } = await getLocalPreviewPrivateGet('/v1/events/closed')
-  const reasons = new Set(events.map((event) => getRestoreBlockedReason(event)))
-  assert.deepEqual(reasons, new Set([null, '관리자에 의해 종료됨', '복구 기한 만료']))
+  // 만료 샘플의 날짜는 고정이라, 연도를 붙일지 정하는 기준 시각도 고정한다.
+  const now = new Date(2026, 11, 25)
+  assert.deepEqual(
+    Object.fromEntries(events.map((event) => [event.id, getRestoreBlockedReason(event, now)])),
+    {
+      'preview-closed-006': null,
+      'preview-closed-007': '관리자에 의해 종료됨',
+      'preview-closed-001': '11월 13일 만료',
+      'preview-closed-002': '복구 기한 만료',
+      'preview-closed-003': '9월 19일 만료',
+      'preview-closed-004': '6월 1일 만료',
+      'preview-closed-005': '2025년 12월 28일 만료',
+    },
+  )
 
   for (const event of events) {
     assert.equal(typeof event.closedByAdmin, 'boolean', event.id)

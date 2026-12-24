@@ -1,6 +1,6 @@
 import './EventItem.css'
 import { toast } from 'sonner'
-import { getCloseNotice, getEventMetaItems, makeSearchUrl, toSafeHttpUrl } from '../utils/formatStrings'
+import { getCloseSummaryItems, getEventMetaItems, makeSearchUrl, toSafeHttpUrl } from '../utils/formatStrings'
 import { Icon } from '../../../components/icon/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -308,13 +308,8 @@ export default function EventItem({
       <ConfirmModal
         isOpen={isCloseConfirmOpen}
         title='페이지를 종료할까요?'
-        description={
-          <>
-            ‘<strong>{event.eventTitle}</strong>’
-            <br />
-            {getCloseNotice(event.activeUntil)}
-          </>
-        }
+        description={<strong>{event.eventTitle}</strong>}
+        summaryItems={getCloseSummaryItems(event.activeUntil)}
         confirmText='종료'
         onConfirm={handleCloseEvent}
         onClose={handleCloseConfirmClose}

@@ -57,8 +57,8 @@ export function isBeforeActiveUntil(activeUntil, now = new Date()) {
   return now < deadline
 }
 
-// 종료·복구 확인 문장에 넣는 날짜 'M월 D일'. 읽을 수 없으면 null.
-// 자동 종료일은 길어야 만든 지 30일 뒤라, 해가 바뀌어도 헷갈리지 않아 연도를 붙이지 않는다.
+// 종료·복구 확인 모달과 종료 목록 메뉴에 넣는 날짜 'M월 D일'. 읽을 수 없으면 null.
+// 확인 모달의 자동 종료일은 길어야 만든 지 30일 뒤라, 해가 바뀌어도 헷갈리지 않아 연도를 붙이지 않는다.
 export function formatMonthDay(value) {
   const date = parseLocalDate(value)
   return date ? `${date.getMonth() + 1}월 ${date.getDate()}일` : null

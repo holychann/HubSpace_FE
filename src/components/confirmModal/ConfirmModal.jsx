@@ -8,6 +8,8 @@ export default function ConfirmModal({
   isOpen,
   title,
   description,
+  // 제목·설명 아래 요약 상자에 넣을 [{ label, value }]. 없거나 비어 있으면 상자를 그리지 않는다.
+  summaryItems,
   confirmText,
   onConfirm,
   onClose,
@@ -23,6 +25,7 @@ export default function ConfirmModal({
 }) {
   const titleId = useId()
   const descriptionId = useId()
+  const summaryId = useId()
   const contentRef = useRef(null)
   const cancelButtonRef = useRef(null)
 
@@ -80,6 +83,9 @@ export default function ConfirmModal({
 
   if (!isOpen) return null
 
+  const hasSummary = Boolean(summaryItems?.length)
+  const describedBy = [description && descriptionId, hasSummary && summaryId].filter(Boolean).join(' ')
+
   const handleClose = () => {
     if (!isProcessing) onClose()
   }
@@ -96,7 +102,7 @@ export default function ConfirmModal({
         role='dialog'
         aria-modal='true'
         aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={describedBy || undefined}
         aria-busy={isProcessing}
         tabIndex={-1}
       >
@@ -128,6 +134,17 @@ export default function ConfirmModal({
             </div>
           )}
         </div>
+
+        {hasSummary && (
+          <dl id={summaryId} className='confirmModal-summary'>
+            {summaryItems.map(({ label, value }) => (
+              <div key={label} className='confirmModal-summary__row'>
+                <dt className='confirmModal-summary__label'>{label}</dt>
+                <dd className='confirmModal-summary__value'>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         {children && <div className='confirmModal-body'>{children}</div>}
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getRestoreBlockedReason, getRestoreNotice, toRestoreFailure } from './closedEventRestore.js'
+import { getRestoreBlockedReason, getRestoreSummaryItems, toRestoreFailure } from './closedEventRestore.js'
 
 const NOW = new Date(2026, 11, 25, 15, 0, 0)
 const FUTURE = '2027-01-13T01:30:00'
@@ -16,7 +16,7 @@ test('서버 판정이 있으면 기기 시계로 다시 판단하지 않는다'
   assert.equal(getRestoreBlockedReason({ closedByAdmin: false, restorable: true, activeUntil: null }, NOW), null)
   assert.equal(
     getRestoreBlockedReason({ closedByAdmin: false, restorable: false, activeUntil: FUTURE }, NOW),
-    '복구 기한 만료',
+    '2027년 1월 13일 만료',
   )
 })
 
@@ -32,21 +32,39 @@ test('관리자가 종료한 페이지는 기한이 남아 있어도 관리자 �
 
 test('구 서버 응답처럼 restorable 이 없으면 자동 종료 예정 시각이 남았는지로 판단한다', () => {
   assert.equal(getRestoreBlockedReason({ activeUntil: FUTURE }, NOW), null)
-  assert.equal(getRestoreBlockedReason({ activeUntil: PAST }, NOW), '복구 기한 만료')
+  assert.equal(getRestoreBlockedReason({ activeUntil: PAST }, NOW), '12월 20일 만료')
   // 같은 날이면 시각까지 본다. 예정 시각이 된 순간부터는 복구할 수 없다.
   assert.equal(getRestoreBlockedReason({ activeUntil: '2026-12-25T15:00:01' }, NOW), null)
-  assert.equal(getRestoreBlockedReason({ activeUntil: '2026-12-25T15:00:00' }, NOW), '복구 기한 만료')
+  assert.equal(getRestoreBlockedReason({ activeUntil: '2026-12-25T15:00:00' }, NOW), '12월 25일 만료')
   // boolean 이 아닌 값은 서버 판정으로 보지 않는다.
   assert.equal(getRestoreBlockedReason({ restorable: null, activeUntil: FUTURE }, NOW), null)
+})
+
+test('기한이 지난 페이지는 만료된 날짜를 알리고, 올해가 아니면 연도를 붙인다', () => {
+  const reasonOf = (activeUntil, now = NOW) => getRestoreBlockedReason({ restorable: false, activeUntil }, now)
+
+  assert.equal(reasonOf('2026-01-01T00:00:00'), '1월 1일 만료')
+  assert.equal(reasonOf('2025-12-31T23:59:59'), '2025년 12월 31일 만료')
+  // 같은 날짜라도 해가 바뀌면 연도를 붙인다.
+  assert.equal(reasonOf(PAST, new Date(2027, 0, 1)), '2026년 12월 20일 만료')
+  // 예정 시각이 없는 예전 페이지나 읽을 수 없는 값은 날짜 없이 알린다.
   for (const activeUntil of [null, undefined, '', 'invalid', '2027-02-31T09:00:00']) {
+    assert.equal(reasonOf(activeUntil), '복구 기한 만료', String(activeUntil))
     assert.equal(getRestoreBlockedReason({ activeUntil }, NOW), '복구 기한 만료', String(activeUntil))
   }
 })
 
-test('복구 확인 문구는 원래 자동 종료일까지만 유지된다고 알린다', () => {
-  assert.equal(getRestoreNotice(FUTURE), '조회 링크가 다시 열리며, 원래 자동 종료일(1월 13일)까지 유지됩니다.')
+test('복구 확인 요약은 원래 자동 종료일이 바뀌지 않는다고 알린다', () => {
+  assert.deepEqual(getRestoreSummaryItems(FUTURE), [
+    { label: '조회 링크', value: '다시 열림' },
+    { label: '자동 종료일', value: '1월 13일 (변동 없음)' },
+  ])
   for (const activeUntil of [null, undefined, '', 'invalid']) {
-    assert.equal(getRestoreNotice(activeUntil), '조회 링크가 다시 열립니다.', String(activeUntil))
+    assert.deepEqual(
+      getRestoreSummaryItems(activeUntil),
+      [{ label: '조회 링크', value: '다시 열림' }],
+      String(activeUntil),
+    )
   }
 })
 
@@ -80,7 +98,7 @@ test('복구할 수 없게 된 이유에 맞춰 행의 상태를 고친다', () 
 
   const expired = failWith('EVENT-409-EXPIRED')
   assert.equal(expired.isMissing, false)
-  assert.equal(getRestoreBlockedReason({ restorable: true, activeUntil: FUTURE, ...expired.rowPatch }, NOW), '복구 기한 만료')
+  assert.equal(getRestoreBlockedReason({ restorable: true, activeUntil: PAST, ...expired.rowPatch }, NOW), '12월 20일 만료')
 
   const byAdmin = failWith('EVENT-403-ADMIN')
   assert.equal(byAdmin.isMissing, false)

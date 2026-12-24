@@ -103,6 +103,43 @@
   font-weight: var(--font-medium);
 }
 
+/* 요약 상자. Figma '22 · 종료·복구 모달·메뉴 개선' B안 기준 */
+.confirmModal-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(206, 213, 236, 0.72);
+  border-radius: 10px;
+  background-color: var(--color-box-default);
+}
+
+.confirmModal-summary__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.confirmModal-summary__label {
+  flex-shrink: 0;
+  width: 82px;
+  color: #667196;
+  font-weight: var(--font-regular);
+}
+
+.confirmModal-summary__value {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text);
+  font-weight: var(--font-medium);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .confirmModal-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -252,6 +289,19 @@ body:has(.adminLayout[data-theme='dark']) .confirmModal-header__info strong {
 body:has(.adminLayout[data-theme='dark']) .confirmModal-close,
 body:has(.adminLayout[data-theme='dark']) .confirmModal-header__info {
   color: var(--home-dark-text-secondary);
+}
+
+body:has(.adminLayout[data-theme='dark']) .confirmModal-summary {
+  border-color: var(--home-dark-border-soft);
+  background-color: var(--home-dark-section);
+}
+
+body:has(.adminLayout[data-theme='dark']) .confirmModal-summary__label {
+  color: var(--home-dark-text-muted);
+}
+
+body:has(.adminLayout[data-theme='dark']) .confirmModal-summary__value {
+  color: var(--home-dark-text);
 }
 
 body:has(.adminLayout[data-theme='dark']) .confirmModal-button--cancel {

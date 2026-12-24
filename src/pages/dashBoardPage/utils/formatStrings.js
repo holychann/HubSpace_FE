@@ -40,12 +40,13 @@ export function getEventMetaItems(event, now = new Date()) {
   return items
 }
 
-// 종료 확인 모달의 안내. 복구할 수 있는 기한(원래 자동 종료 예정 시각)이 남아 있을 때만 그 날짜를 알려 준다.
-export function getCloseNotice(activeUntil, now = new Date()) {
-  if (!isBeforeActiveUntil(activeUntil, now)) {
-    return '조회 링크가 닫힙니다. 종료한 뒤 ‘종료된 페이지’에서 삭제할 수 있습니다.'
+// 종료 확인 모달의 요약 행. 복구할 수 있는 기한(원래 자동 종료 예정 시각)이 남아 있을 때만 그 날짜를 알려 준다.
+export function getCloseSummaryItems(activeUntil, now = new Date()) {
+  const items = [{ label: '조회 링크', value: '바로 닫힘' }]
+  if (isBeforeActiveUntil(activeUntil, now)) {
+    items.push({ label: '복구 기한', value: `${formatMonthDay(activeUntil)}까지` })
   }
-  return `조회 링크가 닫힙니다. ‘종료된 페이지’에서 ${formatMonthDay(activeUntil)}까지 복구할 수 있고, 삭제는 언제든 할 수 있습니다.`
+  return items
 }
 
 export function makeSearchUrl(id) {
