@@ -4,7 +4,7 @@ import { getEventMetaItems, makeSearchUrl, toSafeHttpUrl } from '../utils/format
 import { Icon } from '../../../components/icon/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { apiDeletePrivate, apiPostPrivate } from '../../../utils/ApiUtil'
+import { apiPostPrivate } from '../../../utils/ApiUtil'
 import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
 import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
@@ -12,6 +12,9 @@ import EventQrModal from './EventQrModal'
 
 // 방금 만든 카드의 강조가 사라지는 데 걸리는 시간. EventItem.css의 강조 사라짐 애니메이션 중 가장 긴 것과 맞춘다.
 const CREATED_EXIT_MS = 240
+
+// 종료 알림은 '목록 보기'를 누를 시간이 있도록 기본(2초)보다 오래 보여준다.
+const CLOSED_TOAST_MS = 5000
 
 // 링크 상자의 왼쪽. 데스크톱은 라벨 아래 주소를, 모바일(767px 이하)은 주소 없이 라벨 한 줄을 보여준다.
 // 여는 링크는 하나만 두고 안의 내용만 CSS 로 바꿔, 키보드 포커스와 화면 낭독기에 같은 링크가 두 번 나오지 않게 한다.
@@ -49,20 +52,17 @@ function EventLinkInfo({ label, url, href, eventTitle }) {
 
 export default function EventItem({
   event,
-  onDeleted,
   onClosed,
   // 방금 만든 FORM 카드일 때만 조회 항목 이름 배열이 온다. 그 밖에는 null.
   createdSearchColumns = null,
   onDismissCreated,
 }) {
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false)
-  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
   const [isCloseConfirmOpen, setIsCloseConfirmOpen] = useState(false)
   const [isQrOpen, setIsQrOpen] = useState(false)
   // 안내의 '확인'을 누르면 강조가 사라지는 애니메이션을 먼저 보여주고, 끝난 뒤에 강조 상태를 지운다.
   const [isCreatedLeaving, setIsCreatedLeaving] = useState(false)
-  // 확인 버튼을 연속으로 눌러도 삭제·종료 요청은 한 번만 보낸다.
-  const isDeletingRef = useRef(false)
+  // 확인 버튼을 연속으로 눌러도 종료 요청은 한 번만 보낸다.
   const isClosingRef = useRef(false)
   const actionMenuRef = useRef(null)
   const moreButtonRef = useRef(null)
@@ -127,48 +127,6 @@ export default function EventItem({
       })
   }
 
-  const handleDeleteClick = () => {
-    setIsActionMenuOpen(false)
-    setIsDeleteConfirmOpen(true)
-  }
-
-  const handleDeleteConfirmClose = () => setIsDeleteConfirmOpen(false)
-
-  // 확인하면 모달을 닫고 진행은 화면 전체 작업 오버레이가 보여준다. 실패하면 다시 시도할 때 확인을 새로 받는다.
-  const finishDeleteWithError = (message) => {
-    toast.error(message, { duration: 2000 })
-    isDeletingRef.current = false
-  }
-
-  const handleDelete = async () => {
-    if (isDeletingRef.current) return
-    isDeletingRef.current = true
-    setIsDeleteConfirmOpen(false)
-
-    try {
-      const res = await runWork(
-        { message: '페이지를 삭제하고 있어요', detail: event.eventTitle },
-        () => apiDeletePrivate(`/v1/events/${event.id}`),
-      )
-      const isSuccess = res?.isSuccess ?? res?.success ?? false
-
-      if (!isSuccess) {
-        finishDeleteWithError(res?.message || '페이지 삭제에 실패했습니다.')
-        return
-      }
-
-      toast.success('페이지가 삭제되었습니다!', {
-        duration: 1000,
-      })
-      onDeleted(event.id)
-    } catch (err) {
-      console.error('이벤트 삭제 실패:', err)
-      finishDeleteWithError(
-        err?.response?.data?.message || err?.message || '페이지 삭제에 실패했습니다.',
-      )
-    }
-  }
-
   const handleCloseClick = () => {
     setIsActionMenuOpen(false)
     setIsCloseConfirmOpen(true)
@@ -199,8 +157,10 @@ export default function EventItem({
         return
       }
 
+      // 삭제는 종료된 페이지 목록에서만 할 수 있어, 그 목록으로 가는 길을 함께 보여준다.
       toast.success('페이지가 종료되었습니다!', {
-        duration: 1000,
+        duration: CLOSED_TOAST_MS,
+        action: { label: '목록 보기', onClick: () => navigate('/dashboard/closed') },
       })
       onClosed(event.id)
     } catch (err) {
@@ -270,14 +230,6 @@ export default function EventItem({
                 onClick={handleCloseClick}
               >
                 페이지 종료
-              </button>
-              <button
-                type='button'
-                role='menuitem'
-                className='eventItem-actionMenu__delete'
-                onClick={handleDeleteClick}
-              >
-                페이지 삭제
               </button>
             </div>
           )}
@@ -354,21 +306,6 @@ export default function EventItem({
       </div>
 
       <ConfirmModal
-        isOpen={isDeleteConfirmOpen}
-        title='페이지를 삭제할까요?'
-        description={
-          <>
-            ‘<strong>{event.eventTitle}</strong>’ 페이지가 삭제됩니다. 삭제 후에는 되돌릴 수
-            없습니다.
-          </>
-        }
-        confirmText='삭제'
-        onConfirm={handleDelete}
-        onClose={handleDeleteConfirmClose}
-        variant='danger'
-      />
-
-      <ConfirmModal
         isOpen={isCloseConfirmOpen}
         title='페이지를 종료할까요?'
         description={
@@ -376,6 +313,8 @@ export default function EventItem({
             ‘<strong>{event.eventTitle}</strong>’
             <br />
             조회 링크가 닫히며, 다시 열 수 없습니다.
+            <br />
+            종료한 뒤 ‘종료된 페이지’에서 삭제할 수 있습니다.
           </>
         }
         confirmText='종료'

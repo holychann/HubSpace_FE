@@ -112,7 +112,6 @@ export default function DashBoardPage() {
             <EventItem
               key={`${event.id}-${event.createdAt}-${index}`}
               event={event}
-              onDeleted={removeEventLocally}
               onClosed={removeEventLocally}
               createdSearchColumns={
                 createdForm && event.formUrl === createdForm.formUrl
