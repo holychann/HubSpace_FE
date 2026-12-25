@@ -203,7 +203,7 @@ export default function HomeMethods({ theme = 'light' }) {
           activeIndex={activeIndex}
           onSelect={selectMethod}
           idPrefix='home-methods'
-          panelId='home-methods-panel'
+          getPanelId={() => 'home-methods-panel'}
         />
 
         <div

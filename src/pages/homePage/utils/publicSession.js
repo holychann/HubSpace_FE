@@ -20,7 +20,8 @@ const subscribeToSession = (onChange) => {
 // 홈과 문의하기 화면이 함께 쓴다. 로그인 상태면 대시보드로, 아니면 Google 로그인으로 보낸다.
 export function usePublicSession() {
   const navigate = useNavigate()
-  const validSession = useSyncExternalStore(subscribeToSession, hasValidSession)
+  // 마지막 값은 빌드에서 화면을 HTML 로 미리 그릴 때 쓴다. 로그인하지 않은 방문자로 그린다.
+  const validSession = useSyncExternalStore(subscribeToSession, hasValidSession, () => false)
   const hasSession = isLocalPreviewMode || validSession
 
   const handleStart = () => {

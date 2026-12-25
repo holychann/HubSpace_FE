@@ -55,6 +55,10 @@
   margin-top: 16px;
 }
 
+.guide__panel--inactive {
+  display: none;
+}
+
 .guide__method-description {
   font-size: 15px;
   line-height: 1.65;

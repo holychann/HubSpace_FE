@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef } from 'react'
 
 // 홈 Methods 와 이용 방법 화면이 함께 쓰는 'Google Forms / 파일 업로드' 토글. 모양은 HomePage.css 의 home-methods__tabs 다.
 // methods 는 { type, title, Icon } 목록이고, 탭 id 는 `${idPrefix}-tab-${type}` 이다.
-export default function MethodTabs({ methods, activeIndex, onSelect, idPrefix, panelId }) {
+// getPanelId 는 방식(type)의 내용이 들어 있는 영역의 id 를 돌려준다.
+export default function MethodTabs({ methods, activeIndex, onSelect, idPrefix, getPanelId }) {
   const tablistRef = useRef(null)
   const tabRefs = useRef([])
 
@@ -57,7 +58,7 @@ export default function MethodTabs({ methods, activeIndex, onSelect, idPrefix, p
           id={`${idPrefix}-tab-${item.type}`}
           className={`home-methods__tab home-methods__tab--${item.type}`}
           aria-selected={index === activeIndex}
-          aria-controls={panelId}
+          aria-controls={getPanelId(item.type)}
           tabIndex={index === activeIndex ? 0 : -1}
           onClick={() => onSelect(index)}
           onKeyDown={handleTabKeyDown}

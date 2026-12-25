@@ -108,6 +108,8 @@ const METHODS = [
   },
 ]
 
+const getPanelId = (type) => `guide-panel-${type}`
+
 // 이용 방법 화면 (Figma 'Guide v3'). 로그인 없이 보이며, 헤더는 홈과 같다.
 // 홈의 스크롤 영역·버튼 스타일을 그대로 쓰려고 루트에 home 클래스를 함께 둔다.
 export default function GuidePage() {
@@ -141,32 +143,42 @@ export default function GuidePage() {
               activeIndex={activeIndex}
               onSelect={setActiveIndex}
               idPrefix='guide'
-              panelId='guide-panel'
+              getPanelId={getPanelId}
             />
           </div>
 
-          <div id='guide-panel' className='guide__panel' role='tabpanel' aria-labelledby={`guide-tab-${method.type}`}>
-            <p className='guide__method-description'>{method.description}</p>
+          {/* 고르지 않은 방식도 그려 두고 CSS 로 숨긴다. 미리 만든 HTML 에서 크롤러가 두 방식의 글을 모두 읽는다.
+              hidden 속성은 본문을 뽑는 도구가 버릴 수 있어 쓰지 않는다. */}
+          {METHODS.map(({ type, description, steps }, methodIndex) => (
+            <div
+              key={type}
+              id={getPanelId(type)}
+              className={`guide__panel${methodIndex === activeIndex ? '' : ' guide__panel--inactive'}`}
+              role='tabpanel'
+              aria-labelledby={`guide-tab-${type}`}
+            >
+              <p className='guide__method-description'>{description}</p>
 
-            <ol className='guide-steps'>
-              {method.steps.map((step, index) => (
-                <li key={step.title} className='guide-step'>
-                  <div className='guide-step__text'>
-                    <span className='guide-step__number' aria-hidden='true'>
-                      0{index + 1}
-                    </span>
-                    <h2 className='guide-step__title'>{step.title}</h2>
-                    <p className='guide-step__body'>{step.body}</p>
-                    {step.note && <p className='guide-step__note'>{step.note}</p>}
-                  </div>
-                  {/* 실제 화면을 옮긴 예시라 화면 낭독기에서는 숨긴다. 할 일은 왼쪽 글이 모두 설명한다. */}
-                  <div className='guide-mockup' aria-hidden='true'>
-                    <step.Mockup theme={theme} />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
+              <ol className='guide-steps'>
+                {steps.map((step, index) => (
+                  <li key={step.title} className='guide-step'>
+                    <div className='guide-step__text'>
+                      <span className='guide-step__number' aria-hidden='true'>
+                        0{index + 1}
+                      </span>
+                      <h2 className='guide-step__title'>{step.title}</h2>
+                      <p className='guide-step__body'>{step.body}</p>
+                      {step.note && <p className='guide-step__note'>{step.note}</p>}
+                    </div>
+                    {/* 실제 화면을 옮긴 예시라 화면 낭독기에서는 숨긴다. 할 일은 왼쪽 글이 모두 설명한다. */}
+                    <div className='guide-mockup' aria-hidden='true'>
+                      <step.Mockup theme={theme} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
 
           {/* 홈 첫 화면처럼 문구·버튼만 두고 배경 상자는 두지 않는다. */}
           <section className='guide-start' aria-labelledby='guide-start-title'>
