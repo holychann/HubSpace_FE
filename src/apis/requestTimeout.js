@@ -43,3 +43,11 @@ export { ADMIN_SYNC_UNKNOWN_MESSAGE, ADMIN_WITHDRAW_UNKNOWN_MESSAGE } from './ad
 // 응답 없이 제한 시간이 지나 끝난 요청인지 본다. 서버가 응답한 오류(4xx·5xx)와 네트워크 오류는 아니다.
 export const isTimeoutError = (error) =>
   !error?.response && (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT')
+
+// 보낸 요청이 서버에서 끝났는지 모르는 오류인지 본다. 시간 초과, 그 밖에 응답 없이 끝난 요청(네트워크 오류), 504 가 해당한다.
+// Nginx 가 60초에 504 로 끊어도 서버는 하던 일을 계속한다. 그 504 에는 CORS 헤더가 없어 브라우저에서는 네트워크 오류로 보인다.
+// 응답이 없어도 결과를 아는 오류(중복 요청 차단, 인증 실패, 로컬 미리보기)는 createApiClient 가 axios 오류가 아닌 Error 로 던진다.
+export const isResultUnknownError = (error) =>
+  isTimeoutError(error) ||
+  (error?.isAxiosError === true && !error.response) ||
+  error?.response?.status === 504

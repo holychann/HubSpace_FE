@@ -9,6 +9,7 @@ import {
   DEFAULT_TIMEOUT_MS,
   FORM_CREATE_TIMEOUT_MS,
   getUploadTimeoutMs,
+  isResultUnknownError,
   isTimeoutError,
   SEARCH_TIMEOUT_MS,
 } from './requestTimeout.js'
@@ -56,4 +57,18 @@ test('응답 없이 시간이 지난 오류만 시간 초과로 본다', () => {
   assert.equal(isTimeoutError({ code: 'ERR_NETWORK' }), false)
   assert.equal(isTimeoutError({ code: 'ECONNABORTED', response: { status: 504 } }), false)
   assert.equal(isTimeoutError(undefined), false)
+})
+
+test('시간 초과, 응답 없이 끝난 axios 오류, 504 는 서버에서 끝났는지 모르는 상태로 본다', () => {
+  assert.equal(isResultUnknownError({ code: 'ECONNABORTED' }), true)
+  assert.equal(isResultUnknownError({ isAxiosError: true, code: 'ERR_NETWORK' }), true)
+  assert.equal(isResultUnknownError({ isAxiosError: true, response: { status: 504 } }), true)
+})
+
+test('504 가 아닌 응답을 받았거나 axios 오류가 아니면 서버에서 끝났는지 모르는 상태로 보지 않는다', () => {
+  for (const status of [400, 401, 500, 502, 503]) {
+    assert.equal(isResultUnknownError({ isAxiosError: true, response: { status } }), false)
+  }
+  assert.equal(isResultUnknownError(new Error('중복 요청 차단됨')), false)
+  assert.equal(isResultUnknownError(undefined), false)
 })

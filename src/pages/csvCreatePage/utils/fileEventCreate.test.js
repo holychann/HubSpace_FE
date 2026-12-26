@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { CREATE_TIMEOUT_MESSAGE } from '../../../apis/requestTimeout.js'
 import { AuthUnauthorizedError } from '../../../utils/authRefresh.js'
 import {
   FILE_CREATE_FAILED_MESSAGE,
@@ -236,26 +237,36 @@ test('화면 문구는 오류 자체의 message 가 문자열이 아니면 기�
   )
 })
 
-test('네트워크 오류는 원본 오류를 그대로 전파하고 캐시를 비우지 않는다', async () => {
-  const original = new Error('Network Error')
-  original.code = 'ERR_NETWORK'
+for (const [label, original] of [
+  [
+    '응답 없는 네트워크 오류',
+    Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' }),
+  ],
+  ['본문이 HTML 인 504', httpError(504, '<html>504 Gateway Time-out</html>')],
+  ['시간 초과', Object.assign(new Error(CREATE_TIMEOUT_MESSAGE), { isAxiosError: true, code: 'ECONNABORTED' })],
+]) {
+  test(`${label}는 서버에서는 만들어졌을 수 있어 생성 여부를 모른다고 안내하고 목록 캐시를 비운다`, async () => {
+    const { promise, calls } = run(async () => {
+      throw original
+    })
+
+    await assert.rejects(promise, (error) => {
+      assert.equal(getFileCreateErrorMessage(error), CREATE_TIMEOUT_MESSAGE)
+      assert.equal(error.cause, original)
+      return true
+    })
+    assert.equal(calls.invalidate, 1)
+  })
+}
+
+test('중복 요청 차단은 원본 오류를 그대로 전파하고 캐시를 비우지 않는다', async () => {
+  const original = new Error('중복 요청 차단됨')
   const { promise, calls } = run(async () => {
     throw original
   })
 
   await assert.rejects(promise, (error) => error === original)
   assert.equal(calls.invalidate, 0)
-})
-
-test('시간 초과는 원본 오류를 그대로 전파하되, 서버에서는 만들어졌을 수 있어 목록 캐시를 비운다', async () => {
-  const original = Object.assign(new Error('대시보드에서 확인해주세요.'), { code: 'ECONNABORTED' })
-  const { promise, calls } = run(async () => {
-    throw original
-  })
-
-  await assert.rejects(promise, (error) => error === original)
-  assert.equal(calls.invalidate, 1)
-  assert.equal(getFileCreateErrorMessage(original), '대시보드에서 확인해주세요.')
 })
 
 test('AuthUnauthorizedError 는 원본 오류를 그대로 전파하고 캐시를 비우지 않는다', async () => {

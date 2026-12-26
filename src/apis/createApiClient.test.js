@@ -3,7 +3,7 @@ import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { createApiClient } from './createApiClient.js'
-import { DEFAULT_TIMEOUT_MS, isTimeoutError, TIMEOUT_MESSAGE } from './requestTimeout.js'
+import { DEFAULT_TIMEOUT_MS, isResultUnknownError, isTimeoutError, TIMEOUT_MESSAGE } from './requestTimeout.js'
 import { AuthUnauthorizedError, AuthUnavailableError, createAuthRefresher } from '../utils/authRefresh.js'
 
 // 응답하지 않는 요청을 빨리 끝낼 때만 쓴다. 응답을 받아야 하는 요청에 쓰면 컴퓨터가 바쁠 때 실패할 수 있다.
@@ -372,4 +372,48 @@ test('저장·생성, 공개 조회, 점검이 아닌 503 에는 점검을 알�
   await assert.rejects(api.get('/v1/events/1/summary'))
   await assert.rejects(api.get('/v1/events', { requireAuth: true }))
   assert.equal(maintenanceReports.length, 0)
+})
+
+// 생성 화면은 이 구분으로 '생성 여부를 확인하지 못했습니다'를 띄운다. 응답이 없다는 것만으로 가르면 보내지 않은 요청까지 섞인다.
+for (const { name, handler, timeout } of [
+  { name: '시간 초과', handler: 'hang', timeout: SHORT_TIMEOUT_MS },
+  { name: '연결 끊김', handler: 'drop' },
+  { name: '본문이 HTML 인 504', handler: { status: 504, html: '<html>504 Gateway Time-out</html>' } },
+]) {
+  test(`생성 요청의 결과를 모르는 상태로 본다: ${name}`, async () => {
+    const { api } = setup()
+    handlers = [handler]
+
+    await assert.rejects(api.post('/v1/events/form', {}, { requireAuth: true, timeout }), isResultUnknownError)
+  })
+}
+
+test('보내지 않았거나 서버가 거절한 생성 요청은 결과를 모르는 상태로 보지 않는다', async () => {
+  const create = ({ api }, config) => api.post('/v1/events/form', {}, { requireAuth: true, ...config })
+  const assertResultKnown = (promise, expected) =>
+    assert.rejects(promise, (error) => {
+      assert.match(error.message, expected)
+      assert.equal(isResultUnknownError(error), false)
+      return true
+    })
+
+  const pending = setup()
+  handlers = ['hang']
+  const first = create(pending, { timeout: SHORT_TIMEOUT_MS })
+  await assertResultKnown(create(pending), /중복 요청 차단됨/)
+  await assert.rejects(first, isTimeoutError)
+
+  handlers = [{ status: 401 }]
+  await assertResultKnown(create(setup({ refreshResults: [{ status: 401 }] })), /로그인이 만료되었습니다/)
+
+  handlers = [{ status: 401 }]
+  await assertResultKnown(
+    create(setup({ refreshResults: ['timeout', 'timeout', 'timeout'] })),
+    /로그인 상태를 확인하지 못했습니다/,
+  )
+
+  handlers = [MAINTENANCE_RESPONSE]
+  await assertResultKnown(create(setup()), /서비스 점검 중입니다/)
+
+  await assertResultKnown(create({ api: createApiClient({ baseURL, isLocalPreview: true }) }), /로컬 미리보기 모드/)
 })
