@@ -51,7 +51,9 @@ export default function DashBoardPage() {
         <div className='dashBoard-header__header'>
           <div className='dashBoard-header__title'>내 조회 페이지</div>
           <div className='dashBoard-header__info'>
-            {loading ? <Skeleton width={240} height={16} /> : `총 ${count}개의 페이지를 관리하고 있어요.`}
+            {loading && <Skeleton width={240} height={16} />}
+            {/* 목록을 불러오지 못했을 때 0개로 보이면 페이지가 사라진 줄 안다. */}
+            {!loading && (error ? '페이지 수를 확인하지 못했어요.' : `총 ${count}개의 페이지를 관리하고 있어요.`)}
           </div>
         </div>
         <EventButton

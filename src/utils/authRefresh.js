@@ -1,3 +1,4 @@
+import { MAINTENANCE_MESSAGE } from '../apis/maintenance.js'
 import { getTokenExpiresAt, getTokenSubject, isOtherAccountToken, REFRESH_THRESHOLD_MS } from './authToken.js'
 
 // 브라우저 전역에 의존하지 않도록 세션 저장소·전송·잠금·시간을 주입받는다(authRefresh.test.js 참고).
@@ -17,11 +18,12 @@ export class AuthUnauthorizedError extends Error {
   }
 }
 
-// 네트워크 오류·타임아웃·5xx 로 갱신하지 못했다. 세션은 유지한다.
+// 네트워크 오류·타임아웃·5xx 로 갱신하지 못했다. 세션은 유지한다. maintenance 는 서버가 점검 중이라 실패했다는 뜻이다.
 export class AuthUnavailableError extends Error {
-  constructor() {
-    super('로그인 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.')
+  constructor({ maintenance = false } = {}) {
+    super(maintenance ? MAINTENANCE_MESSAGE : '로그인 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.')
     this.name = 'AuthUnavailableError'
+    this.maintenance = maintenance
   }
 }
 
@@ -36,13 +38,14 @@ export class AuthSessionChangedError extends Error {
 /**
  * @param session   { getAccessToken, getEpoch, saveAccessToken(token), startSession(token), clear() }
  *                  epoch 는 로그인·세션 삭제마다 바뀌는 값이다. 같은 세션 안의 토큰 갱신에서는 바뀌지 않는다.
- * @param transport { refresh({ timeoutMs }), exchange({ timeoutMs }) } → { status, accessToken }.
- *                  네트워크 오류·타임아웃이면 reject 한다.
+ * @param transport { refresh({ timeoutMs }), exchange({ timeoutMs }) } → { status, accessToken, maintenance }.
+ *                  maintenance 는 점검 응답이면 true. 네트워크 오류·타임아웃이면 reject 한다.
  * @param locks     navigator.locks. 없으면 탭 사이 조율 없이 실행한다.
  */
 export const createAuthRefresher = ({ session, transport, locks, sleep, now = Date.now }) => {
   let inflight = null
   // 'unavailable': 일시 오류로 갱신하지 못했고 쓸 수 있는 access 토큰도 없다. 화면이 재시도 안내를 띄운다.
+  // 'maintenance': 'unavailable' 과 같지만 서버가 점검 중이다. 화면이 점검 안내를 띄운다.
   let status = 'idle'
   const listeners = new Set()
 
@@ -65,6 +68,8 @@ export const createAuthRefresher = ({ session, transport, locks, sleep, now = Da
       const result = await call({ timeoutMs: AUTH_REQUEST_TIMEOUT_MS }).catch(() => null)
 
       if (result?.status === 401) throw new AuthUnauthorizedError()
+      // 점검은 몇 초 뒤 다시 보내도 같으므로 바로 알린다.
+      if (result?.maintenance) throw new AuthUnavailableError({ maintenance: true })
       if (result && result.status < 500) {
         const { accessToken } = result
         if (result.status >= 200 && result.status < 300 && typeof accessToken === 'string' && accessToken.length > 0) {
@@ -126,7 +131,8 @@ export const createAuthRefresher = ({ session, transport, locks, sleep, now = Da
           },
           (error) => {
             const stillUsable = isUsable(session.getAccessToken())
-            setStatus(error instanceof AuthUnavailableError && !stillUsable ? 'unavailable' : 'idle')
+            if (!(error instanceof AuthUnavailableError) || stillUsable) setStatus('idle')
+            else setStatus(error.maintenance ? 'maintenance' : 'unavailable')
             throw error
           },
         )
@@ -161,7 +167,7 @@ export const createAuthRefresher = ({ session, transport, locks, sleep, now = Da
     // 페이지 복귀·온라인 전환: 복구에 실패한 상태이거나 갱신 시점이 지났을 때만 다시 시도한다.
     resume: () => {
       const token = session.getAccessToken()
-      if (status === 'unavailable' || (token && !isFresh(token))) return refresh()
+      if (status !== 'idle' || (token && !isFresh(token))) return refresh()
       return Promise.resolve(token)
     },
 

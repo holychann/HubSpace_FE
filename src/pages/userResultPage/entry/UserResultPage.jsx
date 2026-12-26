@@ -17,6 +17,7 @@ import {
   saveResultSession,
 } from '../utils/resultSession'
 
+import { isMaintenanceError } from '../../../apis/maintenance'
 import { fetchUserSearch } from '../apis/fetchUserSearch'
 import LoadingSpinner from '../../../components/loadingSpinner/LoadingSpinner'
 import { pickEventDetailState } from '../../userDetailPage/utils/eventDetailReuse'
@@ -47,7 +48,7 @@ export default function UserResultPage() {
 
   const [userSearchResult, setUserSearchResult] = useState(null)
   const [loading, setLoading] = useState(isReady)
-  const [hasFetchError, setHasFetchError] = useState(false)
+  const [fetchError, setFetchError] = useState(null)
   const [retryCount, setRetryCount] = useState(0)
   const [canGoBack, setCanGoBack] = useState(false)
 
@@ -56,12 +57,12 @@ export default function UserResultPage() {
     document.querySelector('.gradient-layout')?.scrollTo(0, 0)
   }, [])
 
-  // 조회 결과 대신 보여 줄 상태 안내 화면(종료·없음·일시 오류). 없으면 null.
+  // 조회 결과 대신 보여 줄 상태 안내 화면(종료·없음·점검·일시 오류). 없으면 null.
   const statusScreen = getResultStatusScreen({
     contextKind: context.kind,
     unavailableStatus: context.status,
     loading,
-    hasFetchError,
+    fetchError,
     userSearchResult,
   })
 
@@ -79,7 +80,7 @@ export default function UserResultPage() {
     let cancelled = false
     const fetchData = async () => {
       setLoading(true)
-      setHasFetchError(false)
+      setFetchError(null)
       setCanGoBack(false)
       try {
         const userApiResponse = await fetchUserSearch(eventId, userSearchData)
@@ -113,7 +114,7 @@ export default function UserResultPage() {
         if (cancelled) return
         console.error('[UserResultPage][FetchError]', err)
         setUserSearchResult(null)
-        setHasFetchError(true)
+        setFetchError(isMaintenanceError(err) ? 'maintenance' : 'error')
       } finally {
         if (!cancelled) setLoading(false)
       }

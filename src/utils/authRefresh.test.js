@@ -9,6 +9,7 @@ import {
   createAuthRefresher,
 } from './authRefresh.js'
 import { getTokenExpiresAt } from './authToken.js'
+import { isMaintenanceError } from '../apis/maintenance.js'
 
 const NOW = 1_800_000_000_000
 const MINUTE = 60 * 1000
@@ -163,6 +164,28 @@ test('3회 모두 실패하면 세션을 유지하고 복구 오류 상태가 �
   assert.equal(session.state.cleared, 0)
   assert.equal(refresher.getStatus(), 'unavailable')
   assert.equal(notified, 1)
+})
+
+test('서버 점검 중이면 재시도 없이 점검 상태가 되고, 점검이 끝난 뒤 다시 시도하면 복구한다', async () => {
+  const expired = makeToken(NOW - MINUTE)
+  const fresh = makeToken(NOW + 60 * MINUTE)
+  const { refresher, session, transport, sleeps } = setup({
+    accessToken: expired,
+    responses: [{ status: 503, maintenance: true }, { status: 200, accessToken: fresh }],
+  })
+
+  await assert.rejects(
+    refresher.recover(),
+    (error) => error instanceof AuthUnavailableError && isMaintenanceError(error),
+  )
+  assert.equal(transport.calls.length, 1)
+  assert.deepEqual(sleeps, [])
+  assert.equal(session.state.accessToken, expired)
+  assert.equal(session.state.cleared, 0)
+  assert.equal(refresher.getStatus(), 'maintenance')
+
+  assert.equal(await refresher.resume(), fresh)
+  assert.equal(refresher.getStatus(), 'idle')
 })
 
 test('보호된 요청 직전 갱신이 일시 오류로 실패해도 아직 유효한 토큰은 계속 쓴다', async () => {

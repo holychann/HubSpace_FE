@@ -62,14 +62,15 @@ export const getUnavailableStatus = (userSearchResult) => {
   return null
 }
 
-// 결과 화면이 조회 결과 대신 보여 줄 상태 안내 화면('closed' | 'notFound' | 'error'). 없으면 null.
+// 결과 화면이 조회 결과 대신 보여 줄 상태 안내 화면('closed' | 'notFound' | 'maintenance' | 'error'). 없으면 null.
 // 화면 분기와 탭 제목이 같은 값을 쓰도록 한곳에서 정한다.
 // unavailableStatus: 종료·삭제가 이미 확정된 기록(contextKind 'unavailable')의 상태. 다시 조회하지 않고 그대로 보여 준다.
-export const getResultStatusScreen = ({ contextKind, unavailableStatus, loading, hasFetchError, userSearchResult }) => {
+// fetchError: 조회 요청이 실패한 이유('maintenance' | 'error'). 실패하지 않았으면 null.
+export const getResultStatusScreen = ({ contextKind, unavailableStatus, loading, fetchError, userSearchResult }) => {
   if (contextKind === 'missingEventId') return 'notFound'
   if (contextKind === 'unavailable') return unavailableStatus === 'closed' ? 'closed' : 'notFound'
   if (contextKind !== 'ready' || loading) return null
-  if (hasFetchError || !userSearchResult) return 'error'
+  if (fetchError || !userSearchResult) return fetchError ?? 'error'
   return getUnavailableStatus(userSearchResult)
 }
 

@@ -12,6 +12,7 @@ import {
 import { AuthUnauthorizedError, createAuthRefresher } from '../utils/authRefresh'
 import { isLocalPreviewMode } from '../mocks/localPreview'
 import { createApiClient } from './createApiClient'
+import { createMaintenanceState, isMaintenanceResponse } from './maintenance'
 
 // ------------------------------
 // Refresh Token 로직
@@ -29,7 +30,11 @@ const postAuth = (path, { timeoutMs }) =>
         validateStatus: () => true,
       },
     )
-    .then((res) => ({ status: res.status, accessToken: res.data?.accessToken }))
+    .then((res) => ({
+      status: res.status,
+      accessToken: res.data?.accessToken,
+      maintenance: isMaintenanceResponse(res),
+    }))
 
 export const authRefresher = createAuthRefresher({
   session: {
@@ -77,12 +82,15 @@ export const handleAuthFailure = (error) => {
 // ------------------------------
 // Axios 인스턴스
 // ------------------------------
+export const maintenanceState = createMaintenanceState()
+
 export const api = createApiClient({
   baseURL: import.meta.env.VITE_SERVER_DOMAIN,
   authRefresher,
   getAuthSessionId,
   hasAccessToken: () => getStoredAccessToken() !== null,
   onAuthFailure: handleAuthFailure,
+  onMaintenance: maintenanceState.report,
   isLocalPreview: isLocalPreviewMode,
 })
 

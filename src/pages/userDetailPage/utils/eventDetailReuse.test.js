@@ -277,6 +277,11 @@ test('classifySummaryError 는 HTTP 오류와 비즈니스 오류 코드를 전�
   assert.equal(classifySummaryError({ response: { status: 400, data: { error: 'INVALID_PARAMETER' } } }), 'notFound')
   assert.equal(classifySummaryError({ response: { status: 404 } }), 'notFound')
   assert.equal(classifySummaryError({ response: { status: 410 } }), 'closed')
+  assert.equal(
+    classifySummaryError({ response: { status: 503, data: { error: { errorCode: 'MAINTENANCE' } } } }),
+    'maintenance',
+  )
+  assert.equal(classifySummaryError({ response: { status: 503 } }), 'error')
   assert.equal(classifySummaryError({ response: { status: 500 } }), 'error')
   assert.equal(classifySummaryError(new Error('Network Error')), 'error')
 })

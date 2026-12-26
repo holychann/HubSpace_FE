@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { LOCAL_PREVIEW_READ_ONLY_MESSAGE } from '../mocks/localPreview.js'
+import { isMaintenanceError } from './maintenance.js'
 import { DEFAULT_TIMEOUT_MS, TIMEOUT_MESSAGE } from './requestTimeout.js'
 
 // 중복 요청 방지와 401 복구를 붙인 axios 인스턴스를 만든다.
@@ -22,6 +23,7 @@ const getServerErrorMessage = (body) => {
  * @param getAuthSessionId  지금 세션의 id. 요청을 보낼 때의 세션을 기억하는 데 쓴다
  * @param hasAccessToken    저장된 access 토큰이 있는지(만료됐어도 있는 것으로 본다)
  * @param onAuthFailure     토큰을 얻지 못해 요청을 끝낼 때 부른다. 네트워크 오류·시간 초과·5xx 로 실패한 요청에는 부르지 않는다
+ * @param onMaintenance     로그인이 필요한 화면의 조회(GET)가 서버 점검으로 실패했을 때 부른다. 저장·생성 요청에는 부르지 않는다(입력하던 화면을 지키려고)
  * @param isLocalPreview    로컬 미리보기면 로그인이 필요한 요청을 서버로 보내지 않는다
  */
 export const createApiClient = ({
@@ -30,6 +32,7 @@ export const createApiClient = ({
   getAuthSessionId,
   hasAccessToken = () => true,
   onAuthFailure,
+  onMaintenance,
   isLocalPreview = false,
 }) => {
   const api = axios.create({
@@ -42,6 +45,10 @@ export const createApiClient = ({
   })
 
   const pendingRequests = new Map()
+
+  const reportMaintenance = (config, error) => {
+    if (config?.requireAuth && config.method === 'get' && isMaintenanceError(error)) onMaintenance?.()
+  }
 
   // 같은 요청인지 가릴 때 쓰는 세션. 401 뒤 다시 보내는 요청은 그사이 세션이 바뀌었어도 처음 보낸 세션의 요청이다.
   // 토큰이 없으면 나누지 않는다. 로그아웃한 상태에서는 갱신이 401 로 끝날 때마다 세션 id 가 바뀌어,
@@ -87,6 +94,7 @@ export const createApiClient = ({
         } catch (authError) {
           // 요청을 보내지 않으므로 여기서 중복 요청 기록을 지운다.
           pendingRequests.delete(key)
+          reportMaintenance(config, authError)
           onAuthFailure(authError)
           return Promise.reject(authError)
         }
@@ -119,6 +127,7 @@ export const createApiClient = ({
             epoch: originalRequest._authEpoch,
           })
         } catch (authError) {
+          reportMaintenance(originalRequest, authError)
           onAuthFailure(authError)
           return Promise.reject(authError)
         }
@@ -126,6 +135,8 @@ export const createApiClient = ({
         // 요청 인터셉터가 세션을 다시 확인한 뒤 _retryToken 을 붙인다.
         return api(originalRequest)
       }
+
+      reportMaintenance(originalRequest, err)
 
       // 화면들은 err.message 를 그대로 보여 주므로 서버 문구로 바꿔 넘긴다. 이용이 정지된 회원의 403 이 어느 화면에서든
       // 'Request failed with status code 403' 대신 정지 안내로 보인다. 403 에는 갱신하거나 세션을 지우지 않는다.

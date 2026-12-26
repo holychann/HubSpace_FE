@@ -2,6 +2,8 @@
 // 결과 화면(/result)에서 '다시 조회하기'나 뒤로 가기로 돌아오면 /summary 를 다시 부르지 않고
 // 로딩 화면 없이 바로 입력 화면을 보여 준다. React·API 코드를 가져오지 않아 node --test 로 검사한다.
 
+import { isMaintenanceError } from '../../../apis/maintenance.js'
+
 const createPageLoadToken = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 
@@ -66,11 +68,12 @@ const createSummaryError = (message, eventStatus) => {
   return err
 }
 
-// /summary 실패 원인을 전용 화면 상태('closed' | 'notFound' | 'error')로 분류한다.
+// /summary 실패 원인을 전용 화면 상태('closed' | 'notFound' | 'maintenance' | 'error')로 분류한다.
 export const classifySummaryError = (err) => {
   if (err?.eventStatus === 'closed' || err?.eventStatus === 'notFound' || err?.eventStatus === 'error') {
     return err.eventStatus
   }
+  if (isMaintenanceError(err)) return 'maintenance'
   const status = err?.response?.status
   const errorCode = err?.response?.data?.error?.errorCode ?? err?.response?.data?.errorCode
   const legacyError = err?.response?.data?.error

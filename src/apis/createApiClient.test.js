@@ -60,6 +60,7 @@ const setup = ({ refreshResults = [], onClear } = {}) => {
   const session = { accessToken: makeToken(), epoch: 'epoch-1', cleared: 0 }
   const refreshCalls = []
   const authFailures = []
+  const maintenanceReports = []
   const authRefresher = createAuthRefresher({
     session: {
       getAccessToken: () => session.accessToken,
@@ -92,8 +93,9 @@ const setup = ({ refreshResults = [], onClear } = {}) => {
     getAuthSessionId: () => session.epoch,
     hasAccessToken: () => session.accessToken !== null,
     onAuthFailure: (error) => authFailures.push(error),
+    onMaintenance: () => maintenanceReports.push(true),
   })
-  return { api, session, refreshCalls, authFailures }
+  return { api, session, refreshCalls, authFailures, maintenanceReports }
 }
 
 const assertSessionKept = ({ session, refreshCalls, authFailures }, token) => {
@@ -336,4 +338,38 @@ test('로컬 미리보기에서는 로그인이 필요한 요청을 서버로 �
 
   await assert.rejects(api.delete('/v1/events/1', { requireAuth: true }), /로컬 미리보기 모드/)
   assert.equal(received.length, 0)
+})
+
+const MAINTENANCE_RESPONSE = {
+  status: 503,
+  body: { success: false, error: { errorCode: 'MAINTENANCE', errorMessage: '서비스 점검 중입니다. 잠시 후 다시 시도해주세요.' } },
+}
+
+test('로그인이 필요한 조회가 점검 응답을 받으면 점검을 알리고 세션은 그대로 둔다', async () => {
+  const context = setup()
+  const token = context.session.accessToken
+  handlers = [MAINTENANCE_RESPONSE]
+
+  await assert.rejects(context.api.get('/v1/events', { requireAuth: true }), { message: MAINTENANCE_RESPONSE.body.error.errorMessage })
+  assert.equal(context.maintenanceReports.length, 1)
+  assertSessionKept(context, token)
+})
+
+test('401 뒤 토큰 갱신이 점검으로 끝난 조회도 점검을 알린다', async () => {
+  const context = setup({ refreshResults: [{ status: 503, maintenance: true }] })
+  handlers = [{ status: 401 }]
+
+  await assert.rejects(context.api.get('/v1/events', { requireAuth: true }), AuthUnavailableError)
+  assert.equal(context.maintenanceReports.length, 1)
+  assert.equal(context.session.cleared, 0)
+})
+
+test('저장·생성, 공개 조회, 점검이 아닌 503 에는 점검을 알리지 않는다', async () => {
+  const { api, maintenanceReports } = setup()
+  handlers = [MAINTENANCE_RESPONSE, MAINTENANCE_RESPONSE, { status: 503 }]
+
+  await assert.rejects(api.post('/v1/events/form', {}, { requireAuth: true }), { message: MAINTENANCE_RESPONSE.body.error.errorMessage })
+  await assert.rejects(api.get('/v1/events/1/summary'))
+  await assert.rejects(api.get('/v1/events', { requireAuth: true }))
+  assert.equal(maintenanceReports.length, 0)
 })

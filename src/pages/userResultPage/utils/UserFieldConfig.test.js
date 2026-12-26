@@ -149,7 +149,7 @@ test('이벤트 종료·삭제로 확정된 결과만 조회 불가 상태(getUn
 })
 
 test('종료·삭제가 확정된 기록(unavailable)은 조회 상태와 관계없이 확정된 상태 안내 화면을 보여 준다', () => {
-  const unavailable = { contextKind: 'unavailable', loading: false, hasFetchError: false, userSearchResult: null }
+  const unavailable = { contextKind: 'unavailable', loading: false, fetchError: null, userSearchResult: null }
 
   assert.equal(getResultStatusScreen({ ...unavailable, unavailableStatus: 'closed' }), 'closed')
   assert.equal(getResultStatusScreen({ ...unavailable, unavailableStatus: 'notFound' }), 'notFound')
@@ -159,7 +159,7 @@ test('종료·삭제가 확정된 기록(unavailable)은 조회 상태와 관계
       ...unavailable,
       unavailableStatus: 'closed',
       loading: true,
-      hasFetchError: true,
+      fetchError: 'error',
       userSearchResult: { userResultType: 'detail', userDetailInfo: {} },
     }),
     'closed',
@@ -167,21 +167,22 @@ test('종료·삭제가 확정된 기록(unavailable)은 조회 상태와 관계
 })
 
 test('결과 화면이 보여 줄 상태 안내 화면을 진입 상태와 조회 결과로 정한다', () => {
-  const ready = { contextKind: 'ready', loading: false, hasFetchError: false }
+  const ready = { contextKind: 'ready', loading: false, fetchError: null }
 
   assert.equal(getResultStatusScreen({ contextKind: 'missingEventId', loading: false }), 'notFound')
-  assert.equal(getResultStatusScreen({ ...ready, hasFetchError: true, userSearchResult: null }), 'error')
+  assert.equal(getResultStatusScreen({ ...ready, fetchError: 'error', userSearchResult: null }), 'error')
+  assert.equal(getResultStatusScreen({ ...ready, fetchError: 'maintenance', userSearchResult: null }), 'maintenance')
   assert.equal(getResultStatusScreen({ ...ready, userSearchResult: null }), 'error')
   assert.equal(getResultStatusScreen({ ...ready, userSearchResult: { userResultType: 'eventClosed' } }), 'closed')
   assert.equal(getResultStatusScreen({ ...ready, userSearchResult: { userResultType: 'eventNotFound' } }), 'notFound')
 })
 
 test('조회 중·조회 성공·일반 미조회·입력 화면 이동에서는 상태 안내 화면을 보여 주지 않는다', () => {
-  const ready = { contextKind: 'ready', loading: false, hasFetchError: false }
+  const ready = { contextKind: 'ready', loading: false, fetchError: null }
 
   assert.equal(getResultStatusScreen({ ...ready, loading: true, userSearchResult: null }), null)
   // 다시 시도 직후에는 이전 오류 표시가 남아 있어도 조회 중 화면이 먼저다.
-  assert.equal(getResultStatusScreen({ ...ready, loading: true, hasFetchError: true, userSearchResult: null }), null)
+  assert.equal(getResultStatusScreen({ ...ready, loading: true, fetchError: 'error', userSearchResult: null }), null)
   assert.equal(getResultStatusScreen({ ...ready, userSearchResult: { userResultType: 'detail', userDetailInfo: {} } }), null)
   assert.equal(getResultStatusScreen({ ...ready, userSearchResult: { userResultType: 'notFound' } }), null)
   assert.equal(getResultStatusScreen({ contextKind: 'needsInput', loading: false }), null)
