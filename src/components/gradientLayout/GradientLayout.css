@@ -1,7 +1,7 @@
 /* 모바일 */
 .gradient-layout {
   width: 100vw;
-  min-height: 100vh;
+  min-height: 100svh;
 
   /* svg 배경 적용 */
   background-image: url('../../assets/auth/auth-gradient-background.svg');

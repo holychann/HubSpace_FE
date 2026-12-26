@@ -1,5 +1,6 @@
 .cookiePage {
-  min-height: 100vh;
+  /* 100vh 는 모바일 Safari 에서 도구막대가 접혔을 때의 높이라, 가운데에 둔 내용이 아래로 처진다. */
+  min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
