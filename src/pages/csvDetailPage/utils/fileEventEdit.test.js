@@ -139,6 +139,28 @@ test('새 파일을 첨부하면 조회 컬럼 2개 이상일 때만 저장할 �
   assert.equal(valid.submitHint, null)
 })
 
+test('새 파일을 첨부하면 표시 컬럼이 3개 이하일 때만 저장할 수 있다', () => {
+  const stateWith = (displayValue, dataset = sampleDataset) =>
+    getEditState({
+      event: sampleEvent,
+      editedTitle: '새 이름',
+      dataset,
+      searchValue: toSearchValue(['이름', '학번']),
+      displayValue,
+    })
+
+  const over = stateWith(['a', 'b', 'c', 'd'])
+  assert.equal(over.canSubmit, false)
+  assert.equal(over.submitHint, '조회 결과에 표시할 정보는 3개까지만 선택해주세요.')
+
+  const max = stateWith(['a', 'b', 'c'])
+  assert.equal(max.canSubmit, true)
+  assert.equal(max.submitHint, null)
+
+  // 이름만 바꿀 때는 표시 컬럼을 보내지 않으므로 막지 않는다.
+  assert.equal(stateWith(['a', 'b', 'c', 'd'], null).canSubmit, true)
+})
+
 test('파일을 읽거나 제출·새로고침 중에는 저장을 비활성화한다', () => {
   for (const flag of ['isReading', 'isSubmitting', 'isRefreshing']) {
     const state = getEditState({

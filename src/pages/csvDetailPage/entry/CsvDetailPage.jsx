@@ -104,6 +104,7 @@ function CsvEventEditor({ eventId }) {
     titleInput,
     dataset,
     searchValue,
+    displayValue,
     isReading,
     isSubmitting,
     isRefreshing,

@@ -1,4 +1,5 @@
 import { isTimeoutError } from '../../../apis/requestTimeout.js'
+import { MAX_DISPLAY_COLUMNS } from '../../../utils/csvColumnSelection.js'
 
 export const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
 
@@ -18,6 +19,7 @@ export const getEditState = ({
   titleInput = '',
   dataset = null,
   searchValue = EMPTY_SEARCH_VALUE,
+  displayValue = [],
   isReading = false,
   isSubmitting = false,
   isRefreshing = false,
@@ -37,13 +39,15 @@ export const getEditState = ({
     validSearch.length >= 2 &&
     validSearch.length <= 3 &&
     new Set(validSearch).size === validSearch.length
+  // 상한이 생기기 전에 4개 이상 고른 페이지는 기존 설정이 그대로 채워지므로 저장 전에 줄이게 한다.
+  const isDisplayValid = displayValue.length <= MAX_DISPLAY_COLUMNS
 
   const hasChanges = isTitleChanged || hasConfirmedTitleDraft || isFileChanged
   const canSubmit =
     Boolean(event) &&
     isTitleValid &&
     (isTitleChanged || isFileChanged) &&
-    (!isFileChanged || isSearchValid) &&
+    (!isFileChanged || (isSearchValid && isDisplayValid)) &&
     !isReading &&
     !isSubmitting &&
     !isRefreshing
@@ -53,6 +57,8 @@ export const getEditState = ({
     submitHint = '페이지 이름을 입력해주세요.'
   } else if (isFileChanged && !isSearchValid) {
     submitHint = '조회에 사용할 정보를 2개 이상 선택해주세요.'
+  } else if (isFileChanged && !isDisplayValid) {
+    submitHint = `조회 결과에 표시할 정보는 ${MAX_DISPLAY_COLUMNS}개까지만 선택해주세요.`
   }
 
   return {

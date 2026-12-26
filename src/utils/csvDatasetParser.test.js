@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseCsvDataset } from './csvDatasetParser.js'
-import { keepAvailableColumns } from './csvColumnSelection.js'
+import { keepAvailableColumns, toggleDisplayColumn } from './csvColumnSelection.js'
 
 const encode = (text) => new TextEncoder().encode(text)
 const parse = (text, fileName = 'list.csv') => parseCsvDataset(encode(text), fileName)
@@ -190,4 +190,12 @@ test('표시 컬럼은 검색 컬럼과 겹치지 않게 뺀다', () => {
   )
 
   assert.deepEqual(result.displayColumns, ['합격 여부'])
+})
+
+test('표시 컬럼은 3개까지만 더하고, 고른 컬럼은 언제든 뺄 수 있다', () => {
+  assert.deepEqual(toggleDisplayColumn(['a', 'b'], 'c'), ['a', 'b', 'c'])
+  assert.deepEqual(toggleDisplayColumn(['a', 'b', 'c'], 'd'), ['a', 'b', 'c'])
+  assert.deepEqual(toggleDisplayColumn(['a', 'b', 'c'], 'b'), ['a', 'c'])
+  // 상한이 생기기 전에 4개 이상 고른 페이지의 설정을 불러온 경우
+  assert.deepEqual(toggleDisplayColumn(['a', 'b', 'c', 'd'], 'd'), ['a', 'b', 'c'])
 })

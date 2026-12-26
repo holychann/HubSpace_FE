@@ -121,7 +121,7 @@
 ### 5.3 선택 입력
 
 - 단일 선택: `EventDropdown`. 높이 40px(모바일 48px), 2px `--color-border` 테두리, 모서리 5px, 미선택은 `--color-input`, 선택되면 `#2d3b86` medium.
-- 다중 선택: 토글 버튼 + 체크박스 목록 + 하단 "전체 해제 / 선택 완료" + 선택된 값 칩 (`.csvColumnSelect-display__*`). 칩은 `#e9f3ff` 배경, `#2d3b86` 글자, × 제거 버튼.
+- 다중 선택: 토글 버튼 + 체크박스 목록 + 하단 "전체 해제 / 선택 완료" + 선택된 값 칩 (`.csvColumnSelect-display__*`). 칩은 `#e9f3ff` 배경, `#2d3b86` 글자, × 제거 버튼. 3개까지만 고를 수 있고(`MAX_DISPLAY_COLUMNS`, 제목 옆 "선택, 최대 3개"), 3개를 고르면 나머지 항목은 `--color-disabled`(다크 `--home-dark-placeholder`) 글자로 흐리게 막는다. 상한이 생기기 전에 4개 이상 고른 페이지는 파일을 바꿀 때 기존 선택을 자르지 않고, 3개 이하로 줄일 때까지 저장을 막는다.
 - 위 두 목록은 바깥을 누르거나 `Escape`를 누르면 닫힌다(`useDismissableList`, `src/utils`). `Escape`나 목록 안의 선택·'선택 완료'로 닫으면 포커스를 토글 버튼으로 돌려주고, 바깥을 눌러 닫거나 포커스가 이미 바깥에 있으면 돌려놓지 않는다.
 - 텍스트 입력: `EventInput`. 높이 40px(모바일 48px), 오른쪽에 연필 아이콘.
 - 조회 정보가 같은 행 안내(`CsvColumnSelect`의 `duplicateKeyGroups`, Figma '18 UX-7' `CsvDuplicateHint`): 고른 조회 항목(2~3개)의 값이 서로 같은 행이 명단에 있으면 '조회에 사용할 정보' 드롭다운 12px 아래에 한 줄로 알린다. 저장을 막지 않는 참고 정보라 배경·테두리·배지·목록 없이 16px 정보 아이콘(`create-info.svg`) + 6px 간격의 글자만 둔다. 강조 문장(어느 행인지)은 medium `#2d3b86`(다크 `--home-dark-icon`, 아이콘도 같은 색), 보조 문장(할 일)은 regular `--color-text-additional`(다크 `--home-dark-text-secondary`)이다. 데스크톱은 13px/20px로 두 문장을 8px 간격으로 나란히 두고, 767px 이하는 12px/18px로 줄을 나눈다. 다음 섹션까지의 간격(44px, 모바일 32px)은 그대로다. 문구는 겹치는 행 수와 묶음 수에 따라 달라지며(`getDuplicateKeyNotice`), 같은지는 백엔드 조회 규칙과 같은 정규화 값으로 판단한다(`src/utils/csvDuplicateKeys.js`). 조회 항목 값이 비어 있는 행은 같은지 검사하지 않고 아래 안내로 따로 알린다. `role='status'` 영역은 항상 두고 내용만 바꾼다.

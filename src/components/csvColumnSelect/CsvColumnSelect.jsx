@@ -5,6 +5,7 @@ import { Icon } from '../icon/Icon'
 // 다크 테마에서 선 색을 바꿀 수 있게 SVG 를 직접 그린다.
 import DisplayColumnRemoveIcon from '../../assets/detail/display-column-remove.svg?react'
 import InfoIcon from '../../assets/create/create-info.svg?react'
+import { MAX_DISPLAY_COLUMNS, toggleDisplayColumn } from '../../utils/csvColumnSelection'
 import { getDuplicateKeyNotice } from '../../utils/csvDuplicateKeys'
 import { getUnsearchableRowNotice } from '../../utils/csvUnsearchableRows'
 import { useDismissableList } from '../../utils/useDismissableList'
@@ -76,11 +77,7 @@ export default function CsvColumnSelect({
   }
 
   const handleSelectDisplayColumn = (value) => {
-    onDisplayChange(
-      displayValue.includes(value)
-        ? displayValue.filter((column) => column !== value)
-        : [...displayValue, value],
-    )
+    onDisplayChange(toggleDisplayColumn(displayValue, value))
   }
 
   return (
@@ -120,7 +117,7 @@ export default function CsvColumnSelect({
         <div className='csvColumnSelect__title'>
           <div className='csvColumnSelect__title--title'>조회 결과에 표시할 정보</div>
           <div className='csvColumnSelect__title--notice csvColumnSelect__title--optional'>
-            선택
+            선택, 최대 {MAX_DISPLAY_COLUMNS}개
           </div>
         </div>
 
@@ -168,22 +165,28 @@ export default function CsvColumnSelect({
                 {displayColumnOptions.length === 0 && (
                   <div className='csvColumnSelect-display__empty'>선택 가능한 컬럼이 없습니다.</div>
                 )}
-                {displayColumnOptions.map((col) => (
-                  <label
-                    key={col}
-                    className={`csvColumnSelect-display__item ${
-                      shownDisplay.includes(col) ? 'csvColumnSelect-display__item--selected' : ''
-                    }`}
-                  >
-                    <input
-                      type='checkbox'
-                      className='csvColumnSelect-display__checkbox'
-                      checked={shownDisplay.includes(col)}
-                      onChange={() => handleSelectDisplayColumn(col)}
-                    />
-                    <span>{col}</span>
-                  </label>
-                ))}
+                {displayColumnOptions.map((col) => {
+                  const isSelected = shownDisplay.includes(col)
+                  // 상한까지 고르면 나머지는 막고, 고른 항목은 뺄 수 있게 둔다.
+                  const isBlocked = !isSelected && shownDisplay.length >= MAX_DISPLAY_COLUMNS
+                  return (
+                    <label
+                      key={col}
+                      className={`csvColumnSelect-display__item ${
+                        isSelected ? 'csvColumnSelect-display__item--selected' : ''
+                      } ${isBlocked ? 'csvColumnSelect-display__item--disabled' : ''}`}
+                    >
+                      <input
+                        type='checkbox'
+                        className='csvColumnSelect-display__checkbox'
+                        checked={isSelected}
+                        disabled={isBlocked}
+                        onChange={() => handleSelectDisplayColumn(col)}
+                      />
+                      <span>{col}</span>
+                    </label>
+                  )
+                })}
               </div>
               <div className='csvColumnSelect-display__actions'>
                 <button

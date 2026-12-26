@@ -210,6 +210,18 @@
   background-color: #e9f3ff;
 }
 
+/* 상한까지 골라 더 고를 수 없는 항목 */
+.csvColumnSelect-display__item--disabled,
+.csvColumnSelect-display__item--disabled:hover {
+  background-color: transparent;
+  color: var(--color-disabled);
+  cursor: not-allowed;
+}
+
+.csvColumnSelect-display__item--disabled .csvColumnSelect-display__checkbox {
+  cursor: not-allowed;
+}
+
 .csvColumnSelect-display__item--selected {
   background-color: #e9f3ff;
   color: #2d3b86;
@@ -517,6 +529,12 @@
 
 [data-theme='dark'] .csvColumnSelect-display__item:hover {
   background-color: rgb(173 185 244 / 0.1);
+}
+
+[data-theme='dark'] .csvColumnSelect-display__item--disabled,
+[data-theme='dark'] .csvColumnSelect-display__item--disabled:hover {
+  background-color: transparent;
+  color: var(--home-dark-placeholder);
 }
 
 [data-theme='dark'] .csvColumnSelect-display__item--selected {
