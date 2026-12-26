@@ -215,11 +215,11 @@
 .csvColumnSelect-display__item--disabled:hover {
   background-color: transparent;
   color: var(--color-disabled);
-  cursor: not-allowed;
+  cursor: default;
 }
 
 .csvColumnSelect-display__item--disabled .csvColumnSelect-display__checkbox {
-  cursor: not-allowed;
+  cursor: default;
 }
 
 .csvColumnSelect-display__item--selected {
