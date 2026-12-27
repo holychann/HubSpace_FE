@@ -12,6 +12,21 @@
   }
 }
 
+/* 로그인 확인 실패 띠가 떠 있는 동안에는 세로로 쌓아 본문을 띠 높이만큼 줄인다.
+   본문은 화면마다 높이를 직접 정해 두었고 스크롤은 그 안에서 한다. 정해 둔 높이보다 작아질 수 있게 min-height 를 푼다. */
+.adminLayout:has(> .authNotice) {
+  display: flex;
+  flex-direction: column;
+}
+
+.adminLayout:has(> .authNotice) > .site-header {
+  flex-shrink: 0;
+}
+
+.adminLayout > .authNotice + * {
+  min-height: 0;
+}
+
 /* 대시보드·이벤트 생성 화면 다크 테마. 바탕과 기본 글자색만 바꾸고, 화면별 요소는 각 화면 CSS 가 칠한다. */
 .adminLayout[data-theme='dark'] {
   background-color: var(--home-dark-page);

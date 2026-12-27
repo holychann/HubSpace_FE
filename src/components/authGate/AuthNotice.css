@@ -1,0 +1,105 @@
+/* 로그인 확인 실패 띠 (Figma '23 · 로그인 확인 실패 안내 개선' A안) */
+.authNotice {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 24px;
+  background-color: #e9f3ff;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 20px;
+  box-sizing: border-box;
+}
+
+.authNotice-copy {
+  display: flex;
+  gap: 8px;
+}
+
+.authNotice-title {
+  font-weight: var(--font-medium);
+}
+
+.authNotice-guide {
+  color: var(--color-text-additional);
+}
+
+/* 글자만 보이지만 누르는 영역은 높이 44px 이다. 문구가 '확인 중...'으로 바뀌어도 옆 글자가 움직이지 않게 최소 폭을 둔다. */
+.authNotice-retry {
+  flex-shrink: 0;
+  min-width: 74px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-medium);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.authNotice-retry[aria-disabled='true'] {
+  color: #667196;
+  text-decoration: none;
+  cursor: default;
+}
+
+/* 띠 밖으로 나간 외곽선은 아래 본문에 가려지므로 안쪽으로 당긴다. */
+.authNotice-retry:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .authNotice-retry:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+@media (max-width: 767px) {
+  .authNotice {
+    justify-content: space-between;
+    min-height: 58px;
+    /* 버튼 안쪽 여백 8px 을 빼서 글자 끝을 본문 오른쪽 끝선(24px)에 맞춘다. */
+    padding: 7px 16px 7px 24px;
+  }
+
+  .authNotice-copy {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .authNotice-guide {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .authNotice-retry {
+    text-align: right;
+  }
+}
+
+/* 다크 테마. 화면 틀의 data-theme 을 따른다. 서비스 관리 화면의 색은 ServiceAdminLayout.css 가 정한다. */
+[data-theme='dark'] .authNotice {
+  background-color: var(--home-dark-file-bg);
+  color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .authNotice-guide {
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .authNotice-retry {
+  color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .authNotice-retry[aria-disabled='true'] {
+  color: var(--home-dark-text-muted);
+}

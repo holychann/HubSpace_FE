@@ -44,7 +44,7 @@
 | 값 | 역할 | 주로 쓰는 곳 |
 |---|---|---|
 | `#2d3b86` | 선택·포커스 강조 남색. 체크박스 `accent-color`, `focus-visible` 외곽선, 선택된 값 글자, 스피너 색, 7일 이내로 다가온 자동 종료 예정일(5.8절) | CsvColumnSelect, EventDropdown, EventItem, CsvDetailPage |
-| `#e9f3ff` | 선택된 항목·칩 배경, 드롭다운 항목 hover | CsvColumnSelect, EventDropdown |
+| `#e9f3ff` | 선택된 항목·칩 배경, 드롭다운 항목 hover, 로그인 확인 실패 띠 배경(5.6절) | CsvColumnSelect, EventDropdown, AuthNotice |
 | `#4b5682` | 배지·파일명 같은 보조 글자 | CsvCreatePage 미리보기 |
 | `rgba(183, 193, 231, a)` | 연한 파랑 테두리(배지, 안내 박스 왼쪽 선) | CsvCreatePage |
 | `rgba(45, 59, 134, a)` | `#2d3b86`의 투명 버전(hover 그림자, 포커스 링) | CsvCreatePage |
@@ -152,6 +152,7 @@
 - 확인 모달에서 시작한 작업(이벤트 삭제·종료·복구, 파일 변경): 확인하면 모달을 닫고 화면 전체 작업 오버레이가 진행을 보여준다. 모달의 `isProcessing` 은 생성 확인처럼 모달 안에서 진행을 보여야 하는 곳만 쓴다.
 - 결과 알림: `sonner` 토스트, 상단 가운데, 기본 2초, `richColors` (`src/App.jsx`). 페이지 종료 토스트만 '목록 보기' 버튼(→ `/dashboard/closed`)을 달고 5초 보여준다.
 - 서버 점검: 점검 스위치가 켜지면 API 가 503 과 `MAINTENANCE` 코드를 돌려준다(판별은 `src/apis/maintenance.js`). 조회·결과 화면과 로그인이 필요한 화면(`AuthGate`)이 모두 `EventStatusScreen`의 `maintenance` 상태(`PAUSED`, '다시 시도' 버튼)를 화면 전체에 보여준다. 입력하던 내용이 사라지지 않게, 저장·생성 요청이 점검으로 실패하면 화면은 그대로 두고 서버 문구를 오류 메시지로 보여준다.
+- 로그인 확인 실패 띠(`AuthNotice`, `src/components/authGate`, Figma '23 · 로그인 확인 실패 안내 개선' A안): 로그인이 필요한 화면을 열어 둔 채 토큰 갱신에 실패하면 헤더 바로 아래에 전체 폭 띠를 둔다. 연결이 돌아올 때까지 떠 있을 수 있어 본문 위에 띄우지 않고, 본문을 띠 높이(44px, 767px 이하 58px)만큼 줄인다(`AdminLayout.css`). 그림자·테두리·아이콘·채운 버튼은 쓰지 않는다. 배경은 `#e9f3ff`(다크 `--home-dark-file-bg`), 제목은 14px medium `--color-text`(다크 `--home-dark-text`), 할 일은 regular `--color-text-additional`(다크 `--home-dark-text-secondary`), '다시 시도'는 밑줄 친 medium 글자(다크 `--home-dark-accent`)다. 누르면 결과가 나올 때까지 '확인 중...'으로 바뀌고 밑줄을 뺀다. 갱신이 점검 때문에 실패했으면 같은 띠에 점검 문구를 보여준다. 화면에 들어올 때 실패하면 띠 대신 `AuthGate`의 전체 화면 안내가 뜬다. 바탕은 `--color-background`(다크 `--home-dark-page`) 한 색이고, 16px medium 제목(모바일 15px) 아래 4px 에 14px 할 일, 그 아래 `--color-text` 면(다크 `--home-dark-accent`)의 44px 버튼을 가운데에 둔다. 확인 중 화면과 서비스 관리의 권한 확인 화면(`ServiceAdminGate`)도 같은 CSS를 쓴다.
 - 문구 톤: 성공은 "~되었습니다!", 실패는 "~에 실패했습니다.", 요청은 "~해주세요." 화면 용어는 맥락을 여는 자리(화면 제목·빈 상태·조회자 안내)에 "조회 페이지", 반복 UI(버튼·입력 라벨·메뉴·모달·토스트·작업 오버레이)에 "페이지"를 쓴다(코드·URL·API 식별자는 `event` 유지).
 
 ### 5.7 모달
@@ -295,6 +296,7 @@
 - 본문 내용의 최대 너비는 1208px(`--sa-content-width`)이다. 1440px 시안에서 사이드바를 뺀 폭이고, 양쪽의 `--sa-inset`이 들어 있어 글자와 표가 쓰는 폭은 1144px이다. 화면이 1440px보다 넓으면 사이드바를 뺀 본문 영역의 가운데에 놓고, 1440px 이하면 본문 영역을 그대로 채운다. `/admin`의 모든 화면이 같다.
 - 맨 윗줄의 바탕과 아래 선은 최대 너비를 따르지 않고 본문 영역 전체 폭을 쓴다. 그 안의 제목·뒤로 링크·검색칸·기준 시각·새로고침과 상세의 조치 버튼은 아래 내용의 왼쪽·오른쪽 끝선에 맞춘다.
 - 본문이나 상세(`.serviceAdminDetail`)의 바로 아래에 새 묶음을 두면 `margin-inline: var(--sa-gutter)`로 가운데에 맞춘다. 표는 `.serviceAdmin-table`이 맞춘다. `--sa-inset`은 표의 열 너비 계산에도 쓰므로 가운데로 옮기려고 바꾸지 않는다.
+- 로그인 확인 실패 띠(5.6절)는 공통 헤더가 없으므로 사이드바까지 덮는 화면 맨 위 한 줄로 둔다. 배경은 `--sa-bg-selected`, 글자와 버튼은 `--sa-text-strong`·`--sa-text`이고, 모바일은 글자를 `--sa-inset`에 맞춘다.
 - 사이드바 232px, 맨 윗줄 56px, 탭 줄 52px(탭 28px), 표의 행 44px(동기화 이상 목록은 두 줄이라 76px), 버튼 32px, 검색칸 300×32px, 상세의 정보 영역 368px.
 - 모서리는 메뉴·탭·버튼·입력칸 6px, 안내 상자 8px, 모달 12px.
 - 글자(크기/줄 높이): 상세 제목 24/32(모바일 22/31), 상세의 숫자 24/32(모바일 22/31)와 단위 14, 모달 제목 17/24, 화면·구역 제목 15/22, 이름·메뉴 14/20, 표·버튼 13/18, 표 머리글·힌트 12/16.

@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom'
+import AuthNotice from '../authGate/AuthNotice'
 import Header from '../header/Header'
 import { hasAdminDarkDesign, useHomeTheme } from '../../pages/homePage/utils/homeTheme'
 import './AdminLayout.css'
@@ -23,6 +24,7 @@ export default function AdminLayout() {
         themePreference={preference}
         onThemeChange={hasDarkDesign ? changePreference : undefined}
       />
+      <AuthNotice />
       {/* 이벤트 생성 화면의 안내 영상이 같은 테마의 그림을 고르도록 넘긴다(useOutletContext). */}
       <Outlet context={{ theme: layoutTheme }} />
     </div>

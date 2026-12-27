@@ -7,6 +7,7 @@ import { useServiceAdminResource } from '../../pages/serviceAdminPage/apis/useSe
 import { usePageSyncFinish } from '../../pages/serviceAdminPage/component/usePageSync'
 import { formatCount } from '../../pages/serviceAdminPage/utils/serviceAdminFormat'
 import { getCachedNickname } from '../../utils/nicknameCache'
+import AuthNotice from '../authGate/AuthNotice'
 import ServiceAdminIcon from './ServiceAdminIcon'
 import './ServiceAdminLayout.css'
 
@@ -55,47 +56,47 @@ export default function ServiceAdminLayout() {
   const outletContext = useMemo(() => ({ issueCount, refreshIssueCount }), [issueCount, refreshIssueCount])
 
   return (
-    <div
-      className={`serviceAdmin serviceAdminTheme${isDetail ? ' serviceAdmin--detail' : ''}`}
-      data-theme={theme}
-    >
-      <aside className='serviceAdmin-sidebar'>
-        <Link to={OVERVIEW_PATH} className='serviceAdmin-logo'>
-          <img src={hubspaceLogo} alt='ListToFind' />
-          <span>관리</span>
-        </Link>
-        <nav className='serviceAdmin-menu' aria-label='서비스 관리 메뉴'>
+    <div className='serviceAdmin-frame serviceAdminTheme' data-theme={theme}>
+      <AuthNotice />
+      <div className={`serviceAdmin${isDetail ? ' serviceAdmin--detail' : ''}`}>
+        <aside className='serviceAdmin-sidebar'>
+          <Link to={OVERVIEW_PATH} className='serviceAdmin-logo'>
+            <img src={hubspaceLogo} alt='ListToFind' />
+            <span>관리</span>
+          </Link>
+          <nav className='serviceAdmin-menu' aria-label='서비스 관리 메뉴'>
+            {MENU.map(({ to, label, icon }) => (
+              <NavLink key={to} to={to} end={isExactOnly(to)} className='serviceAdmin-menuItem'>
+                <ServiceAdminIcon name={icon} />
+                {label}
+                {to === PAGES_PATH && issueCount > 0 && <IssueBadge count={issueCount} />}
+              </NavLink>
+            ))}
+          </nav>
+          <Link to='/dashboard' className='serviceAdmin-menuItem'>
+            <ServiceAdminIcon name='arrow-left' />내 대시보드
+          </Link>
+          <div className='serviceAdmin-account'>
+            <span className='serviceAdmin-account__name'>{getCachedNickname()}</span>
+            <span className='serviceAdmin-account__role'>관리자</span>
+          </div>
+        </aside>
+
+        {/* 스크롤 자리가 화면마다 새로 시작하도록 주소가 바뀌면 다시 만든다. */}
+        <main key={pathname} className='serviceAdmin-main'>
+          <Outlet context={outletContext} />
+        </main>
+
+        <nav className='serviceAdmin-bottomMenu' aria-label='서비스 관리 메뉴'>
           {MENU.map(({ to, label, icon }) => (
-            <NavLink key={to} to={to} end={isExactOnly(to)} className='serviceAdmin-menuItem'>
-              <ServiceAdminIcon name={icon} />
+            <NavLink key={to} to={to} end={isExactOnly(to)} className='serviceAdmin-bottomMenu__item'>
+              <ServiceAdminIcon name={icon} size={20} />
               {label}
-              {to === PAGES_PATH && issueCount > 0 && <IssueBadge count={issueCount} />}
+              {to === PAGES_PATH && issueCount > 0 && <IssueBadge count={issueCount} compact />}
             </NavLink>
           ))}
         </nav>
-        <Link to='/dashboard' className='serviceAdmin-menuItem'>
-          <ServiceAdminIcon name='arrow-left' />내 대시보드
-        </Link>
-        <div className='serviceAdmin-account'>
-          <span className='serviceAdmin-account__name'>{getCachedNickname()}</span>
-          <span className='serviceAdmin-account__role'>관리자</span>
-        </div>
-      </aside>
-
-      {/* 스크롤 자리가 화면마다 새로 시작하도록 주소가 바뀌면 다시 만든다. */}
-      <main key={pathname} className='serviceAdmin-main'>
-        <Outlet context={outletContext} />
-      </main>
-
-      <nav className='serviceAdmin-bottomMenu' aria-label='서비스 관리 메뉴'>
-        {MENU.map(({ to, label, icon }) => (
-          <NavLink key={to} to={to} end={isExactOnly(to)} className='serviceAdmin-bottomMenu__item'>
-            <ServiceAdminIcon name={icon} size={20} />
-            {label}
-            {to === PAGES_PATH && issueCount > 0 && <IssueBadge count={issueCount} compact />}
-          </NavLink>
-        ))}
-      </nav>
+      </div>
     </div>
   )
 }

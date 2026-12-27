@@ -64,7 +64,7 @@ export default function ServiceAdminGate({ children }) {
         <div className='authGate' data-theme={gateTheme}>
           <div className='authGate-panel' role='alert'>
             <p className='authGate-text'>권한을 확인하지 못했습니다.</p>
-            <p className='authGate-subtext'>네트워크 연결을 확인한 뒤 다시 시도해주세요.</p>
+            <p className='authGate-subtext'>인터넷 연결을 확인해주세요.</p>
             <button type='button' className='authGate-retry' onClick={retry}>
               다시 시도
             </button>

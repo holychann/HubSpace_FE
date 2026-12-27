@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'reac
 import { Navigate, useLocation } from 'react-router-dom'
 import EventStatusScreen from '../eventStatusScreen/EventStatusScreen'
 import LoadingSpinner from '../loadingSpinner/LoadingSpinner'
-import { authRefresher, handleAuthFailure, maintenanceState, recoverAuthSession } from '../../apis/ApiClient'
-import { MAINTENANCE_MESSAGE } from '../../apis/maintenance'
+import { authRefresher, maintenanceState, recoverAuthSession } from '../../apis/ApiClient'
 import { getAuthEventName, hasValidSession } from '../../utils/authStorage'
 import { AuthUnavailableError } from '../../utils/authRefresh'
 import { isLocalPreviewMode } from '../../mocks/localPreview'
@@ -59,8 +58,8 @@ export default function AuthGate({ children }) {
     }
   }, [phase])
 
-  // 재시도 안내(전체 화면 또는 페이지 안 배너) 중에 페이지 복귀·온라인 전환(이 탭)이나 다른 탭에서 복구에 성공하면
-  // 복구 오류 상태를 정상화한 뒤 화면을 연다. 다른 탭은 토큰만 저장하므로 상태를 직접 풀어야 배너가 남지 않는다.
+  // 재시도 안내(전체 화면 또는 페이지 안의 띠 AuthNotice) 중에 페이지 복귀·온라인 전환(이 탭)이나 다른 탭에서 복구에 성공하면
+  // 복구 오류 상태를 정상화한 뒤 화면을 연다. 다른 탭은 토큰만 저장하므로 상태를 직접 풀어야 띠가 남지 않는다.
   const awaitingRecovery = phase === 'unavailable' || recoveryStatus !== 'idle'
   useEffect(() => {
     if (!awaitingRecovery) return undefined
@@ -96,7 +95,7 @@ export default function AuthGate({ children }) {
       <div className='authGate' data-theme={gateTheme}>
         <div className='authGate-panel' role='alert'>
           <p className='authGate-text'>로그인 상태를 확인하지 못했습니다.</p>
-          <p className='authGate-subtext'>네트워크 연결을 확인한 뒤 다시 시도해주세요.</p>
+          <p className='authGate-subtext'>인터넷 연결을 확인해주세요.</p>
           <button type='button' className='authGate-retry' onClick={() => setPhase('checking')}>
             다시 시도
           </button>
@@ -105,25 +104,5 @@ export default function AuthGate({ children }) {
     )
   }
 
-  return (
-    <>
-      {children}
-      {recoveryStatus !== 'idle' && (
-        <div className='authGate-banner' role='alert'>
-          <span>
-            {recoveryStatus === 'maintenance'
-              ? MAINTENANCE_MESSAGE
-              : '로그인 상태를 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해주세요.'}
-          </span>
-          <button
-            type='button'
-            className='authGate-retry authGate-retry--small'
-            onClick={() => recoverAuthSession().catch(handleAuthFailure)}
-          >
-            다시 시도
-          </button>
-        </div>
-      )}
-    </>
-  )
+  return children
 }

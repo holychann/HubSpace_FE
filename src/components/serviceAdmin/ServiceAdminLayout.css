@@ -69,6 +69,31 @@
   outline-offset: 2px;
 }
 
+/* 화면 전체. 로그인 확인 실패 띠(AuthNotice)가 뜨면 맨 위에 두고 나머지를 그만큼 줄인다. */
+.serviceAdmin-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+}
+
+/* 이 화면의 색으로 바꾼다. 공통 띠의 다크 규칙보다 앞서도록 [data-theme] 을 함께 쓴다. */
+.serviceAdminTheme[data-theme] .authNotice {
+  background-color: var(--sa-bg-selected);
+  color: var(--sa-text-strong);
+}
+
+.serviceAdminTheme[data-theme] .authNotice-guide {
+  color: var(--sa-text);
+}
+
+.serviceAdminTheme[data-theme] .authNotice-retry {
+  color: inherit;
+}
+
+.serviceAdminTheme[data-theme] .authNotice-retry[aria-disabled='true'] {
+  color: var(--sa-text-muted);
+}
+
 .serviceAdmin {
   /* 본문의 모든 내용이 시작하는 왼쪽 자리 */
   --sa-inset: 32px;
@@ -79,7 +104,8 @@
   --sa-gutter: max(0px, (100% - var(--sa-content-width)) / 2);
 
   display: flex;
-  height: 100svh;
+  flex: 1;
+  min-height: 0;
   background-color: var(--sa-bg-page);
 }
 
@@ -638,6 +664,12 @@
 }
 
 @media (max-width: 767px) {
+  /* 글자를 본문의 양 끝선(20px)에 맞춘다. 오른쪽은 버튼 안쪽 여백 8px 을 뺀 값이다. */
+  .serviceAdminTheme[data-theme] .authNotice {
+    padding-right: 12px;
+    padding-left: 20px;
+  }
+
   .serviceAdmin {
     --sa-inset: 20px;
 
