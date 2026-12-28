@@ -87,7 +87,7 @@ export const SHEET_SYNC_COPY = {
     guide: '‘시트 내용 반영’을 다시 눌러주세요.',
   },
   // 상세정보에서 다시 고르는 중의 1-13, 1-14. 그때 화면에 있는 버튼은 '저장'이다.
-  // 시안에 없고 사용자가 아직 확정하지 않았다
+  // 시안에 없다. 확정
   relinking: {
     retryAfter: (remaining) => `${remaining} 뒤부터 다시 저장할 수 있어요.`,
     reenabledTitle: '이제 다시 저장할 수 있어요',
@@ -150,7 +150,7 @@ export const SHEET_READ_ERROR_COPY = {
   officeFile:
     '엑셀 파일은 연결할 수 없어요. Google 스프레드시트로 저장한 뒤 다시 고르거나 ‘파일로 만들기’를 이용해주세요.',
   tooLarge: TOO_LARGE,
-  // 아래 다섯 문구는 시안에 없다. 사용자가 아직 확정하지 않았다
+  // 아래 다섯 문구는 시안에 없다. 확정
   // 구글 오류나 응답 없음
   retry: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 읽어 주세요.',
   // 만들다가 난 구글 오류. 그때 화면에는 '다시 읽기'가 없고 '페이지 생성'을 다시 누르면 된다
@@ -259,7 +259,7 @@ export const SHEET_DETAIL_COPY = {
     cancel: '취소',
     confirm: '변경',
   },
-  // 아래 넷은 시안에 없다. 사용자가 아직 확정하지 않았다
+  // 아래 다섯은 시안에 없다. 확정
   // 시트는 그대로 두고 탭만 바꿀 때
   replaceTabConfirm: {
     title: '탭을 변경할까요?',
