@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { EMPTY_SHEET_SOURCE } from '../../../utils/sheetSource.js'
 import {
   applySavedSheet,
+  applySyncedSheet,
   getColumnNotice,
   getConfirmCopy,
   getSheetEditPlan,
@@ -15,6 +16,7 @@ import {
   openSheetSource,
   readConnectedSheet,
   toColumnSelection,
+  toSheetSubmitError,
 } from './sheetEventEdit.js'
 
 const EVENT = {
@@ -341,6 +343,42 @@ test('저장에_성공하면_연결과_항목과_반영_결과를_함께_옮긴�
     searchColumns: ['이름', '학번 8자리'],
     displayColumns: [],
   })
+})
+
+test('반영_결과를_옮길_때_연결은_항목과_함께_다시_읽을_때까지_둔다', () => {
+  const synced = {
+    count: 131,
+    fileName: OTHER_SHEET.spreadsheetName,
+    sheetTabName: '1차 납부',
+    sheetSyncedAt: '2026-12-28T14:20:12',
+  }
+  assert.deepEqual(applySyncedSheet(EVENT, synced), { ...EVENT, ...synced })
+  // 반영 시각을 확인해 안 결과에는 새 연결이 있다. 새 탭을 옛 항목과 견주면 없는 항목으로 보인다.
+  assert.deepEqual(
+    applySyncedSheet(EVENT, { ...synced, sheetSpreadsheetId: 'sheet-b', sheetTabId: 7 }),
+    { ...EVENT, ...synced },
+  )
+})
+
+test('시트는_저장되고_이름만_실패하면_시트는_바뀌었다고_알린다', () => {
+  const rejected = {
+    isAxiosError: true,
+    response: { status: 500, data: { error: { errorMessage: '서버 내부 오류입니다.' } } },
+  }
+  assert.deepEqual(toSheetSubmitError(rejected, { isSheetSaved: true }), {
+    needsRefresh: false,
+    message: '시트는 변경되었지만 페이지 이름 수정에 실패했습니다. (서버 내부 오류입니다.)',
+  })
+  // 응답을 받지 못했으면 이름이 바뀌었을 수도 있다.
+  assert.deepEqual(toSheetSubmitError({ isAxiosError: true }, { isSheetSaved: true }), {
+    needsRefresh: true,
+    message: '시트는 변경되었지만 페이지 이름 수정에 실패했습니다. 다시 저장해 주세요.',
+  })
+  // 이름만 저장했을 때는 파일 상세정보와 같다.
+  assert.equal(
+    toSheetSubmitError(rejected, { isSheetSaved: false }).message,
+    '서버 내부 오류입니다.',
+  )
 })
 
 test('먼저_보낸_읽기가_늦게_와도_새_반영을_덮지_않는다', () => {

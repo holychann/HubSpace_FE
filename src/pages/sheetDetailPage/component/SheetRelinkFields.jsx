@@ -114,7 +114,7 @@ export default function SheetRelinkFields({
         isOpen={error?.kind === 'permission' && error !== dismissedError}
         onClose={() => setDismissedError(error)}
         onConfirm={onGrantPermission}
-        description={SHEET_PERMISSION_COPY.description}
+        description={SHEET_DETAIL_COPY.permissionDescription}
         permissions={SHEET_PERMISSION_COPY.permissions}
       />
     </>

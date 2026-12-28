@@ -22,11 +22,11 @@ import {
   getRefreshToastMessage,
   getSuccessToastMessage,
   isTitleAlreadySaved,
-  toSubmitError,
 } from '../../csvDetailPage/utils/fileEventEdit'
 import { shouldBlockFormCreateLeave } from '../../formCreatePage/utils/formCreateLeave'
 import {
   applySavedSheet,
+  applySyncedSheet,
   getConfirmCopy,
   getSheetEditPlan,
   getSheetEditState,
@@ -36,6 +36,7 @@ import {
   openSheetSource,
   readConnectedSheet,
   toColumnSelection,
+  toSheetSubmitError,
 } from '../utils/sheetEventEdit'
 import SheetRelinkFields from './SheetRelinkFields'
 import SheetSettings from './SheetSettings'
@@ -56,7 +57,8 @@ const getSavedTitle = (path, eventTitle) => {
 export default function SheetEventEditor({ event, onEventChange }) {
   const navigate = useNavigate()
   const path = `/editsheet/${event.id}`
-  const { isSyncing, canSync, sheet, isIssuesUnknown, buttonId, relink } = useSheetSync(event)
+  const { isSyncing, canSync, sheet, isIssuesUnknown, isConflict, buttonId, relink, dismiss } =
+    useSheetSync(event)
 
   // 이름을 고치는 상태는 파일 상세정보와 같다. editedTitle 이 null 이면 서버의 이름을 따른다.
   const [editedTitle, setEditedTitle] = useState(() => getSavedTitle(path, event.eventTitle))
@@ -68,6 +70,9 @@ export default function SheetEventEditor({ event, onEventChange }) {
   const [pickedColumns, setPickedColumns] = useState(() => toColumnSelection(event))
   // 이번에 다시 고른 것을 저장해 보았는지. 저장의 결과는 저장 버튼 위에서 알린다.
   const [isSaveTried, setIsSaveTried] = useState(false)
+  // 지금 안내가 그 저장의 결과인지. 시각이 바뀐 것만 보았으면 다른 기기의 반영일 수 있어 아니다.
+  // 고른 대로 저장됐는지는 상세를 다시 읽어 견주고, 맞으면 다시 고르기를 닫는다.
+  const isSaveResult = isSaveTried && !isIssuesUnknown
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -128,10 +133,10 @@ export default function SheetEventEditor({ event, onEventChange }) {
   // 반영한 결과를 화면이 가진 값으로 옮긴다. 그릴 때만 합치면 다음 반영을 시작할 때 옛 인원과 시각으로 돌아간다.
   useEffect(() => {
     if (!sheet || sheet.sheetSyncedAt <= event.sheetSyncedAt) return
-    onEventChange((prev) => ({ ...prev, ...sheet }))
+    onEventChange((prev) => applySyncedSheet(prev, sheet))
     if (!isIssuesUnknown) return
 
-    // 답을 받지 못했던 것이 저장이면 바뀐 시트와 탭, 항목은 이 결과에 없다. 고른 대로 바뀌었으면 다시 고르기를 닫는다.
+    // 답을 받지 못했던 것이 저장이면 바뀐 조회 항목은 이 결과에 없다. 고른 대로 바뀌었으면 다시 고르기를 닫는다.
     fetchSheetEventDetail(event.id)
       .then((nextEvent) => {
         onEventChange((prev) => keepNewerEvent(prev, nextEvent))
@@ -223,7 +228,14 @@ export default function SheetEventEditor({ event, onEventChange }) {
     cancelButtonRef.current?.focus({ preventScroll: true })
   }
 
+  // 고르다 만 시트의 실패가 지금 연결된 시트의 안내로 여기와 대시보드에 남지 않게 닫는다. 결과를 모르는 동안의 안내는
+  // 스토어가 닫지 않는다. 다른 반영이 먼저 끝난 것은 지금 연결된 시트의 일이라 남긴다.
+  const dismissSaveResult = () => {
+    if (isSaveResult && !isConflict) dismiss()
+  }
+
   const cancelRelink = () => {
+    dismissSaveResult()
     flushSync(() => setPicked(null))
     relinkButtonRef.current?.focus({ preventScroll: true })
   }
@@ -270,7 +282,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
         setEditedTitle(null)
       }
     } catch (err) {
-      setSubmitError(toSubmitError(err))
+      setSubmitError(toSheetSubmitError(err, { isSheetSaved }))
     } finally {
       fetchSheetEventDetail.expire()
       setIsSubmitting(false)
@@ -291,6 +303,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
   const syncNotice = (
     <SheetSyncNotice
       event={event}
+      isRelinking={picked !== null}
       onRefresh={handleRefresh}
       onGrantPermission={handleGrantPermission}
     />
@@ -355,7 +368,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
         {/* 저장의 결과나 저장할 수 없는 까닭. 안내의 버튼이 사라질 때 포커스를 받을 자리로도 쓴다. */}
         {picked !== null && (
           <div id={buttonId} className='sheetDetail-saveNotice' tabIndex={-1}>
-            {(isSaveTried || !canSync) && syncNotice}
+            {(isSaveResult || !canSync) && syncNotice}
           </div>
         )}
         {submitError && (
@@ -415,7 +428,10 @@ export default function SheetEventEditor({ event, onEventChange }) {
         cancelText='계속 수정'
         confirmText='나가기'
         variant='danger'
-        onConfirm={() => blocker.proceed?.()}
+        onConfirm={() => {
+          dismissSaveResult()
+          blocker.proceed?.()
+        }}
         onClose={() => blocker.reset?.()}
       />
     </>

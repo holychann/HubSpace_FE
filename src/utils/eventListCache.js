@@ -73,16 +73,24 @@ export const updateCachedEventTitle = (eventId, eventTitle) => {
 }
 
 // 시트를 반영한 뒤 카드가 보여 주는 값만 맞춘다. 제목 수정처럼 fetchedAt 은 그대로 둔다.
+// 시트와 탭의 ID 는 상세를 다시 읽어 안 결과에만 있다. 없으면 카드의 시트 링크를 그대로 둔다.
 export const updateCachedSheetSync = (
   eventId,
-  { count, fileName, sheetTabName, sheetSyncedAt },
+  { count, fileName, sheetSpreadsheetId, sheetTabId, sheetTabName, sheetSyncedAt },
 ) => {
   if (!snapshot.events?.some((event) => event.id === eventId)) return
   markChanged()
+  const synced = {
+    count,
+    fileName,
+    sheetTabName,
+    sheetSyncedAt,
+    ...(sheetSpreadsheetId && { sheetSpreadsheetId, sheetTabId }),
+  }
   setSnapshot({
     ...snapshot,
     events: snapshot.events.map((event) =>
-      event.id === eventId ? { ...event, count, fileName, sheetTabName, sheetSyncedAt } : event,
+      event.id === eventId ? { ...event, ...synced } : event,
     ),
   })
 }

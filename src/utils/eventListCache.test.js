@@ -71,6 +71,19 @@ test('시트를 반영하면 목록 캐시에서 그 페이지의 인원, 시트
   assert.equal(cache.fetchedAt, fetchedAt)
 })
 
+test('반영한 결과에 시트와 탭의 ID 가 있을 때만 시트 링크를 바꾼다', async () => {
+  const connected = { ...events[1], sheetSpreadsheetId: 'sheet-a', sheetTabId: 5 }
+  await loadEventList(async () => ({ events: [connected], count: 1 }))
+
+  updateCachedSheetSync('file-2', sheetSync)
+  assert.deepEqual(getEventListCache().events, [{ ...connected, ...sheetSync }])
+
+  // 첫 탭의 ID 는 0 이다.
+  const relinked = { ...sheetSync, sheetSpreadsheetId: 'sheet-b', sheetTabId: 0 }
+  updateCachedSheetSync('file-2', relinked)
+  assert.deepEqual(getEventListCache().events, [{ ...connected, ...relinked }])
+})
+
 test('목록 캐시가 없거나 그 페이지가 없으면 시트를 반영해도 아무것도 바꾸지 않는다', async () => {
   updateCachedSheetSync('file-2', sheetSync)
   assert.equal(getEventListCache().events, null)

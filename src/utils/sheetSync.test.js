@@ -428,6 +428,46 @@ test('2분이_지나면_다시_반영할_수_있다고_알린다', () => {
   })
 })
 
+// 그때 화면에 있는 버튼은 '시트 내용 반영'이 아니라 '저장'이다.
+test('다시_고르는_중에는_다시_저장할_수_있을_때를_알린다', () => {
+  const unchanged = { status: 'unchanged', startedAt: NOW - 1000 }
+  assert.deepEqual(getSyncNotice(unchanged, EVENT, NOW, true), {
+    ...getSyncNotice(unchanged, EVENT, NOW),
+    lines: [
+      { text: '반영이 계속되고 있을 수 있어요.', strong: null },
+      { text: '1분 59초 뒤부터 다시 저장할 수 있어요.', strong: '1분 59초 뒤' },
+    ],
+  })
+
+  const reenabled = { status: 'reenabled' }
+  assert.deepEqual(getSyncNotice(reenabled, EVENT, NOW, true), {
+    ...getSyncNotice(reenabled, EVENT, NOW),
+    title: '이제 다시 저장할 수 있어요',
+    lines: [
+      { text: '2분이 지나도 반영 시각이 12.24 18:05 그대로예요.', strong: null },
+      { text: '‘저장’을 다시 눌러주세요.', strong: null },
+    ],
+  })
+  assert.equal(
+    getSyncAnnouncement(reenabled, EVENT, true),
+    '이제 다시 저장할 수 있어요 2분이 지나도 반영 시각이 12.24 18:05 그대로예요. ‘저장’을 다시 눌러주세요.',
+  )
+
+  // 버튼을 가리키지 않는 안내는 같다.
+  for (const state of [
+    { status: 'syncing' },
+    { status: 'unknown' },
+    { status: 'conflict' },
+    toSyncOutcome(serverError(404, 'SHEET-404')),
+  ]) {
+    assert.deepEqual(
+      getSyncNotice(state, EVENT, NOW, true),
+      getSyncNotice(state, EVENT, NOW),
+      state.status,
+    )
+  }
+})
+
 test('낭독기에는_제목과_본문과_확인할_행을_한_번에_알린다', () => {
   const getAnnouncement = (state) => getSyncAnnouncement(state, EVENT)
   assert.equal(

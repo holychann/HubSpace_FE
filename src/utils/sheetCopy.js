@@ -86,6 +86,13 @@ export const SHEET_SYNC_COPY = {
     description: (time) => `2분이 지나도 반영 시각이 ${time} 그대로예요.`,
     guide: '‘시트 내용 반영’을 다시 눌러주세요.',
   },
+  // 상세정보에서 다시 고르는 중의 1-13, 1-14. 그때 화면에 있는 버튼은 '저장'이다.
+  // 시안에 없고 사용자가 아직 확정하지 않았다
+  relinking: {
+    retryAfter: (remaining) => `${remaining} 뒤부터 다시 저장할 수 있어요.`,
+    reenabledTitle: '이제 다시 저장할 수 있어요',
+    reenabledGuide: '‘저장’을 다시 눌러주세요.',
+  },
   // 시안에 없다. 화면 낭독기만 읽는 닫기 버튼(X)의 이름이고, 다른 창의 닫기와 같다
   dismissLabel: '닫기',
 }
@@ -242,7 +249,7 @@ export const SHEET_DETAIL_COPY = {
     cancel: '취소',
     confirm: '변경',
   },
-  // 아래 둘은 시안에 없다. 사용자가 아직 확정하지 않았다
+  // 아래 넷은 시안에 없다. 사용자가 아직 확정하지 않았다
   // 시트는 그대로 두고 탭만 바꿀 때
   replaceTabConfirm: {
     title: '탭을 변경할까요?',
@@ -257,6 +264,11 @@ export const SHEET_DETAIL_COPY = {
     lead: '페이지 이름 변경과 함께',
     confirm: '저장',
   },
+  // Google 권한 안내 창의 설명. 나머지는 SHEET_PERMISSION_COPY 를 쓴다
+  permissionDescription: 'Google 시트를 다시 고르려면 다음 권한을 모두 허용해주세요.',
+  // 시트는 저장되고 이름만 실패했을 때. 파일 상세정보의 문구(toSubmitError)와 같은 모양이다. 서버의 문구는 없을 수 있다
+  titleFailed: (serverMessage) =>
+    `시트는 변경되었지만 페이지 이름 수정에 실패했습니다. ${serverMessage ? `(${serverMessage})` : '다시 저장해 주세요.'}`,
 }
 
 // 생성 방식 선택지(4-01~4-04)

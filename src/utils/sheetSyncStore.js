@@ -10,14 +10,24 @@ import { clearSyncLock, readSyncLock, writeSyncLock } from './sheetSyncLock.js'
 const IDLE = { status: 'idle' }
 
 // 상세 조회의 답에서 카드가 보여 주는 값만 꺼낸다. 반영 시각이 없으면 바뀌었는지 견줄 수 없어 읽지 못한 것으로 본다.
-const toSheet = ({ count, fileName, sheetTabName, sheetSyncedAt }) =>
-  sheetSyncedAt ? { count, fileName, sheetTabName, sheetSyncedAt } : null
+// 결과를 모르던 것이 다시 고른 시트의 저장이면 연결도 바뀌었으므로 시트와 탭의 ID 도 꺼낸다.
+const toSheet = ({
+  count,
+  fileName,
+  sheetSpreadsheetId,
+  sheetTabId,
+  sheetTabName,
+  sheetSyncedAt,
+}) =>
+  sheetSyncedAt
+    ? { count, fileName, sheetSpreadsheetId, sheetTabId, sheetTabName, sheetSyncedAt }
+    : null
 
 /**
  * @param getSessionId 지금 로그인 세션의 id 를 돌려주는 함수
  * @param syncSheet  페이지 id 를 받아 반영하고 결과를 돌려주는 함수(sheetApi.js)
  * @param relinkSheet 페이지 id 와 고른 시트, 탭, 항목을 받아 저장하고 같은 모양의 결과를 돌려주는 함수(sheetApi.js)
- * @param fetchEvent 페이지 id 를 받아 상세를 읽는 함수. { count, fileName, sheetTabName, sheetSyncedAt } 이 있어야 한다
+ * @param fetchEvent 페이지 id 를 받아 상세를 읽는 함수. toSheet 가 꺼내는 값이 있어야 한다
  * @param storage    누른 시각을 적을 저장소. 쓸 수 없으면 없어도 된다
  * @param now        지금 시각(ms)
  * @param setTimer   (할 일, ms) 를 받아 그 뒤에 부르는 함수

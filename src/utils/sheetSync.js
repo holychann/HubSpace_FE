@@ -141,12 +141,13 @@ const formatRemaining = (ms) => {
   return [minutes > 0 && `${minutes}분`, seconds > 0 && `${seconds}초`].filter(Boolean).join(' ')
 }
 
-const getRetryLine = (startedAt, now) => {
+const getRetryLine = (startedAt, now, isRelinking) => {
   const remaining = formatRemaining(getRemainingLockMs(startedAt, now))
-  return { text: COPY.unchanged.retryAfter(remaining), strong: `${remaining} 뒤` }
+  const { retryAfter } = isRelinking ? COPY.relinking : COPY.unchanged
+  return { text: retryAfter(remaining), strong: `${remaining} 뒤` }
 }
 
-const getNoticeContent = (state, event, now) => {
+const getNoticeContent = (state, event, now, isRelinking) => {
   switch (state.status) {
     case 'syncing':
       return { tone: 'progress', title: COPY.syncing.title, lines: [COPY.syncing.description] }
@@ -188,16 +189,16 @@ const getNoticeContent = (state, event, now) => {
       return {
         tone: 'unknown',
         title: COPY.unchanged.title,
-        lines: [COPY.unchanged.description, getRetryLine(state.startedAt, now)],
+        lines: [COPY.unchanged.description, getRetryLine(state.startedAt, now, isRelinking)],
         link: 'check',
       }
     case 'reenabled':
       return {
         tone: 'unknown',
-        title: COPY.reenabled.title,
+        title: isRelinking ? COPY.relinking.reenabledTitle : COPY.reenabled.title,
         lines: [
           COPY.reenabled.description(formatShortTime(event.sheetSyncedAt)),
-          COPY.reenabled.guide,
+          isRelinking ? COPY.relinking.reenabledGuide : COPY.reenabled.guide,
         ],
       }
     default:
@@ -212,6 +213,7 @@ const toLine = (line) => (typeof line === 'string' ? { text: line, strong: null 
  * @param state sheetSyncStore 의 상태
  * @param event 지금 카드가 보여 주는 페이지. 탭 이름과 반영 시각을 쓴다
  * @param now   지금 시각(ms). 남은 시간을 셀 때만 쓴다
+ * @param isRelinking 상세정보에서 다시 고르는 중인지. 그때는 '시트 내용 반영' 버튼이 없어 '저장'을 가리킨다
  * @returns {{
  *   tone: 'progress' | 'success' | 'error' | 'unknown',
  *   title: string,
@@ -222,8 +224,8 @@ const toLine = (line) => (typeof line === 'string' ? { text: line, strong: null 
  * } | null} strong 은 text 의 맨 앞에서 굵게 보일 부분, issues 는 확인할 행의 안내다.
  *   link 의 checking 은 확인하는 중이라 누를 수 없는 표시다
  */
-export const getSyncNotice = (state, event, now) => {
-  const content = getNoticeContent(state, event, now)
+export const getSyncNotice = (state, event, now, isRelinking = false) => {
+  const content = getNoticeContent(state, event, now, isRelinking)
   if (!content) return null
 
   return {
@@ -240,10 +242,10 @@ export const getSyncNotice = (state, event, now) => {
  * 상태가 바뀔 때 화면 낭독기가 한 번 읽을 글. 초마다 다시 읽지 않도록 남은 시간은 넣지 않는다.
  * 실패는 보이는 안내를 role='alert' 로 바로 읽게 하므로 빈 글이다.
  */
-export const getSyncAnnouncement = (state, event) => {
+export const getSyncAnnouncement = (state, event, isRelinking = false) => {
   if (state.status === 'checking') return COPY.unknown.checking
 
-  const notice = getSyncNotice(state, event)
+  const notice = getSyncNotice(state, event, undefined, isRelinking)
   if (!notice || notice.tone === 'error') return ''
 
   const { title, lines, issues } = notice

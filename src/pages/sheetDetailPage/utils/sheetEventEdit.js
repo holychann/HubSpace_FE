@@ -5,8 +5,10 @@ import { SHEET_DETAIL_COPY, SHEET_SYNC_COPY } from '../../../utils/sheetCopy.js'
 import { EMPTY_SHEET_SOURCE, leaveMissingTab } from '../../../utils/sheetSource.js'
 import {
   getEditState,
+  getServerMessage,
   getWorkOverlayCopy,
   toSearchValue,
+  toSubmitError,
 } from '../../csvDetailPage/utils/fileEventEdit.js'
 
 /** 다시 고르기를 열 때의 SheetSourcePicker 값. 지금 연결된 시트와 탭에서 시작하고 탭 목록은 이제 읽는다. */
@@ -215,6 +217,25 @@ export const applySavedSheet = (event, payload, sheet) => ({
   searchColumns: payload.searchColumns,
   displayColumns: payload.displayColumns ?? [],
 })
+
+/**
+ * 반영 결과(sheetSyncStore 의 sheet)를 옮긴 페이지. 반영 시각을 확인해 안 결과에는 시트와 탭의 ID 도 있지만 옮기지 않는다.
+ * 조회 항목과 함께 다시 읽어 옮겨야 새 탭을 옛 항목과 견주지 않는다.
+ */
+export const applySyncedSheet = (event, { count, fileName, sheetTabName, sheetSyncedAt }) => ({
+  ...event,
+  count,
+  fileName,
+  sheetTabName,
+  sheetSyncedAt,
+})
+
+/** 저장하지 못한 까닭. isSheetSaved 는 이름보다 먼저 보낸 시트가 저장됐는지다. */
+export const toSheetSubmitError = (err, { isSheetSaved }) => {
+  const submitError = toSubmitError(err)
+  if (!isSheetSaved) return submitError
+  return { ...submitError, message: SHEET_DETAIL_COPY.titleFailed(getServerMessage(err)) }
+}
 
 /** 다시 읽는 사이에 반영이 끝났으면 그 전의 내용이 담긴 답은 버린다. */
 export const keepNewerEvent = (event, nextEvent) =>

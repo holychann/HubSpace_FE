@@ -15,9 +15,13 @@ const EVENT = {
   eventTitle: '학생회비 납부 여부 조회',
   count: 248,
   fileName: '2026-2 학생회비 납부 명단',
+  sheetSpreadsheetId: 'sheet-a',
+  sheetTabId: 0,
   sheetTabName: '납부 확인',
   sheetSyncedAt: BEFORE,
 }
+// 반영 결과에는 시트와 탭의 ID 가 없고, 상세 조회의 답에는 있다.
+const LINK = { sheetSpreadsheetId: EVENT.sheetSpreadsheetId, sheetTabId: EVENT.sheetTabId }
 const SHEET = {
   count: 250,
   fileName: '2026-2 학생회비 최종 명단',
@@ -222,7 +226,11 @@ test('시각이_바뀌었으면_성공으로_바꾸고_기록을_지운다', asy
   )
 
   await answerRead('resolve', { ...EVENT, ...SHEET })
-  assert.deepEqual(store.getState(ID), { status: 'success', sheet: SHEET, isIssuesUnknown: true })
+  assert.deepEqual(store.getState(ID), {
+    status: 'success',
+    sheet: { ...SHEET, ...LINK },
+    isIssuesUnknown: true,
+  })
   assert.equal(storage.store.size, 0)
   assert.deepEqual(getEventListCache().events, [{ ...EVENT, ...SHEET }])
 
@@ -537,5 +545,27 @@ test('저장의_응답이_끊기면_같은_2분_잠금을_건다', async () => {
 
   store.check(ID)
   await answerRead('resolve', { ...EVENT, ...SHEET })
-  assert.deepEqual(store.getState(ID), { status: 'success', sheet: SHEET, isIssuesUnknown: true })
+  assert.deepEqual(store.getState(ID), {
+    status: 'success',
+    sheet: { ...SHEET, ...LINK },
+    isIssuesUnknown: true,
+  })
+})
+
+test('저장의_결과를_나중에_확인하면_카드의_링크도_새_시트로_바뀐다', async () => {
+  await loadEventList(async () => ({ events: [EVENT], count: 1 }))
+  const { store, answerRelink, answerRead } = setup()
+  store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+  await answerRelink('reject', noResponse())
+
+  // 저장한 화면을 떠나 대시보드에서 확인한다.
+  const saved = {
+    ...EVENT,
+    ...SHEET,
+    sheetSpreadsheetId: PAYLOAD.spreadsheetId,
+    sheetTabId: PAYLOAD.sheetId,
+  }
+  store.check(ID)
+  await answerRead('resolve', saved)
+  assert.deepEqual(getEventListCache().events, [saved])
 })

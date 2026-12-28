@@ -113,9 +113,12 @@ export const getRefreshToastMessage = ({ isTitleSaved }) =>
     ? '최신 정보를 불러왔습니다. 변경한 이름이 이미 반영되어 있어요.'
     : '최신 정보를 불러왔습니다. 현재 설정을 확인한 뒤 다시 저장해 주세요.'
 
+export const getServerMessage = (err) =>
+  err?.response?.data?.error?.errorMessage || err?.response?.data?.message
+
 // 409 와 응답 없는 실패는 저장 여부를 단정할 수 없으므로 최신 정보를 다시 불러오게 한다.
 export const toSubmitError = (err, { isFileChanged = false, fileAlreadyReplaced = false } = {}) => {
-  const serverMessage = err?.response?.data?.error?.errorMessage || err?.response?.data?.message
+  const serverMessage = getServerMessage(err)
 
   if (fileAlreadyReplaced) {
     return {
