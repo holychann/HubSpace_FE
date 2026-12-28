@@ -50,7 +50,7 @@ const toErrorOutcome = (error) => {
   if (KNOWN_FAILURES.has(code)) return { status: 'failed', ...KNOWN_FAILURES.get(code) }
   if (isResultUnknown(error)) return { status: 'unknown' }
   // 내용 오류(EVENT-400)와 처음 보는 4xx 는 서버의 문구를 쓰고, 문구가 없으면 사유를 적지 않는다.
-  return { status: 'failed', message, link: null }
+  return { status: 'failed', message, link: null, isPageGone: code === 'EVENT-404' }
 }
 
 const formatCount = (count) => count.toLocaleString('ko-KR')
@@ -75,11 +75,11 @@ const getMissingText = ({ missingRowCount, missingColumns, missingRows }) => {
 }
 
 const getDuplicateText = ({ duplicateGroupCount, duplicateGroups }) => {
-  const [{ rowNumbers }] = duplicateGroups
+  const [{ rowNumbers, rowCount }] = duplicateGroups
   const rows =
     duplicateGroupCount > 1
       ? COPY.issues.manyGroups(nameRows(rowNumbers), formatCount(duplicateGroupCount - 1))
-      : summarizeRows(rowNumbers, rowNumbers.length)
+      : summarizeRows(rowNumbers, rowCount)
   return { text: COPY.issues.duplicate(rows), strong: rows }
 }
 
@@ -92,9 +92,23 @@ export const getIssueTexts = (result) => [
   ...(result.duplicateGroupCount > 0 ? [getDuplicateText(result)] : []),
 ]
 
+const isFilled = (list) => Array.isArray(list) && list.length > 0
+
+// 확인할 행이 있다는데 어느 행인지 알 수 없는 답인지
+const isIssueListMissing = ({
+  missingRowCount,
+  missingRows,
+  duplicateGroupCount,
+  duplicateGroups,
+}) =>
+  (missingRowCount > 0 && !isFilled(missingRows)) ||
+  (duplicateGroupCount > 0 && !isFilled(duplicateGroups))
+
 const toResultOutcome = (result) => {
-  // 성공이라는 답인데 내용이 없으면 몇 명을 반영했는지 모른다.
-  if (!Number.isFinite(result?.rowCount)) return { status: 'unknown' }
+  // 성공이라는 답인데 몇 명을 반영했는지, 어느 행을 확인해야 하는지 모른다.
+  if (!Number.isFinite(result?.rowCount) || isIssueListMissing(result)) {
+    return { status: 'unknown' }
+  }
 
   const { rowCount, fileName, sheetTabName, sheetSyncedAt } = result
   const sheet = { count: rowCount, fileName, sheetTabName, sheetSyncedAt }
@@ -103,8 +117,15 @@ const toResultOutcome = (result) => {
 }
 
 /** syncSheet 가 돌려준 반영 결과나 던진 오류를 success, warning, failed, conflict, unknown 으로 가른다. */
-export const toSyncOutcome = (resultOrError) =>
-  resultOrError instanceof Error ? toErrorOutcome(resultOrError) : toResultOutcome(resultOrError)
+export const toSyncOutcome = (resultOrError) => {
+  if (resultOrError instanceof Error) return toErrorOutcome(resultOrError)
+  try {
+    return toResultOutcome(resultOrError)
+  } catch {
+    // 모양이 다른 성공 답이다. 반영은 됐을 수 있어 실패로 알리지 않는다. 던지면 스토어가 반영 중에 갇힌다.
+    return { status: 'unknown' }
+  }
+}
 
 const getFailureReason = ({ reason, message }, { sheetTabName }) => {
   if (reason === 'tabMissing') return COPY.failed.tabMissing(sheetTabName)
@@ -142,7 +163,8 @@ const getNoticeContent = (state, event, now) => {
         title: COPY.failed.title,
         lines: [
           getFailureReason(state, event),
-          COPY.failed.stillServing(formatShortTime(event.sheetSyncedAt)),
+          // 지워진 페이지는 신청자도 조회할 수 없다.
+          !state.isPageGone && COPY.failed.stillServing(formatShortTime(event.sheetSyncedAt)),
         ].filter(Boolean),
         link: state.link,
       }

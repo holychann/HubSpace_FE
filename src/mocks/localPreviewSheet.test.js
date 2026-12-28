@@ -196,7 +196,7 @@ test('확인할 행은 개수와 함께 10개까지만 돌려준다', async () =
   ])
   assert.deepEqual(issues.missingColumns, ['학번'])
   assert.equal(issues.missingRowCount, 2)
-  assert.deepEqual(issues.duplicateGroups, [{ rowNumbers: [8, 31] }])
+  assert.deepEqual(issues.duplicateGroups, [{ rowNumbers: [8, 31], rowCount: 2 }])
   assert.equal(issues.duplicateGroupCount, 1)
 
   const { data: many } = await sync('many-issues')
@@ -415,7 +415,10 @@ test('확인할 행이 있는 시트는 읽은 내용도 반영의 답과 같다
       searchColumns,
     }
     const { searchableCount, missingRows } = findUnsearchableRows(dataset)
-    const duplicateGroups = findDuplicateLookupKeys(dataset)
+    const duplicateGroups = findDuplicateLookupKeys(dataset).map(({ rowNumbers }) => ({
+      rowNumbers: rowNumbers.slice(0, 10),
+      rowCount: rowNumbers.length,
+    }))
 
     const { data } = await sync(name)
     assert.equal(data.rowCount, savedCount, name)

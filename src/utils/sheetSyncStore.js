@@ -59,8 +59,8 @@ export const createSheetSyncStore = ({
   }
 
   // 버튼을 다시 켠다. 새 명단이 저장됐으면(sheet) 대시보드의 카드도 맞춘다.
-  const finish = (eventId, outcome) => {
-    clearSyncLock(storage, eventId)
+  const finish = (eventId, startedAt, outcome) => {
+    clearSyncLock(storage, eventId, startedAt)
     if (outcome.sheet) updateCachedSheetSync(eventId, outcome.sheet)
     setState(eventId, outcome)
   }
@@ -87,7 +87,7 @@ export const createSheetSyncStore = ({
 
     const outcome = await syncSheet(eventId).then(toSyncOutcome, toSyncOutcome)
     if (outcome.status === 'unknown') waitForResult(eventId, 'unknown', lock)
-    else finish(eventId, outcome)
+    else finish(eventId, lock.startedAt, outcome)
   }
 
   const check = async (eventId) => {
@@ -103,12 +103,12 @@ export const createSheetSyncStore = ({
       .catch(() => null)
     if (sheet && sheet.sheetSyncedAt !== syncedAtBefore) {
       // 시각만으로는 확인할 행이 있었는지 알 수 없다.
-      finish(eventId, { status: 'success', sheet, isIssuesUnknown: true })
+      finish(eventId, startedAt, { status: 'success', sheet, isIssuesUnknown: true })
     } else if (isLocked) {
       // 2분이 지나기 전에 읽은 것이다. 답이 늦어 그사이 2분이 지났으면 바로 한 번 더 읽는다.
       waitForResult(eventId, sheet ? 'unchanged' : 'unknown', lock)
     } else if (sheet) {
-      finish(eventId, { status: 'reenabled' })
+      finish(eventId, startedAt, { status: 'reenabled' })
     } else {
       setState(eventId, { status: 'unknown', ...lock })
     }

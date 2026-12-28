@@ -365,6 +365,32 @@ test('성공과_실패_답을_받으면_기록을_지운다', async () => {
   }
 })
 
+test('성공이라는데_확인할_행의_목록이_비어_있어도_반영_중에_갇히지_않는다', async () => {
+  for (const broken of [
+    { missingRowCount: 1, missingRows: [] },
+    { duplicateGroupCount: 1, duplicateGroups: undefined },
+  ]) {
+    const { store, getStatus, answerSync, answerRead } = setup()
+    store.sync(ID, BEFORE)
+    await answerSync('resolve', { ...RESULT, ...broken })
+    assert.equal(getStatus(), 'unknown')
+    // 반영은 됐으므로 시각을 확인하면 성공이다.
+    store.check(ID)
+    await answerRead('resolve', { ...EVENT, ...SHEET })
+    assert.equal(getStatus(), 'success')
+  }
+})
+
+test('확인이_끝나도_다른_탭이_새로_적은_기록은_지우지_않는다', async () => {
+  const { store, storage, clock, answerRead } = await setupUnknown()
+  const newLock = JSON.stringify({ startedAt: clock.now + 1000, syncedAtBefore: AFTER })
+  storage.setItem(KEY, newLock)
+  store.check(ID)
+  await answerRead('resolve', { ...EVENT, ...SHEET })
+  assert.equal(store.getState(ID).status, 'success')
+  assert.equal(storage.getItem(KEY), newLock)
+})
+
 test('안내를_닫으면_평소로_돌아가고_버튼이_꺼져_있을_때는_닫히지_않는다', async () => {
   const { store, getStatus, answerSync } = setup()
   store.sync(ID, BEFORE)

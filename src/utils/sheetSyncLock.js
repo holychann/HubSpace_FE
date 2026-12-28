@@ -29,9 +29,11 @@ export const writeSyncLock = (storage, eventId, { startedAt, syncedAtBefore }) =
   }
 }
 
-export const clearSyncLock = (storage, eventId) => {
+/** startedAt 에 누른 기록만 지운다. 그사이 다른 탭이 새로 누르고 적은 기록은 그 탭의 것이라 둔다. */
+export const clearSyncLock = (storage, eventId, startedAt) => {
   try {
-    storage.removeItem(getKey(eventId))
+    const lock = parseLock(storage.getItem(getKey(eventId)))
+    if (lock?.startedAt === startedAt) storage.removeItem(getKey(eventId))
   } catch {
     // 지우지 못한 기록도 2분이 지나면 쓰지 않는다.
   }

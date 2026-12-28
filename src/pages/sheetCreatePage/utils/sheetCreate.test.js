@@ -241,9 +241,15 @@ test('만들기에서_시트를_고르는_칸에서_풀_오류는_고른_것을_
     const error = { kind, message: '' }
     assert.deepEqual(setSheetCreateError(source, error), { ...source, error })
   }
+})
+
+test('만들기에서_시트_칸에_남기지_않는_오류가_나면_앞서_남긴_문구를_지운다', () => {
   // 남기면 '다시 읽기'가 나와, 누르면 고른 항목이 지워진다. 토스트로만 알린다.
+  // 앞 문구를 두면 이미 고친 시트를 다시 고치게 된다.
+  const source = getPickedSource()
+  const failedBefore = { ...source, error: { kind: 'content', message: '앞서 남긴 문구' } }
   for (const kind of ['retry', 'tooLarge', 'other']) {
-    assert.equal(setSheetCreateError(source, { kind, message: '' }), source)
+    assert.deepEqual(setSheetCreateError(failedBefore, { kind, message: '' }), source, kind)
   }
 })
 

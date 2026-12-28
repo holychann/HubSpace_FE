@@ -29,8 +29,17 @@ test('2분이_지나지_않은_기록만_돌려준다', () => {
   assert.equal(readSyncLock(storage, EVENT_ID, STARTED_AT + SYNC_LOCK_MS), null)
   assert.equal(readSyncLock(storage, '1', STARTED_AT), null)
 
-  clearSyncLock(storage, EVENT_ID)
+  clearSyncLock(storage, EVENT_ID, STARTED_AT)
   assert.equal(readSyncLock(storage, EVENT_ID, STARTED_AT), null)
+})
+
+test('다른_탭이_새로_적은_기록은_지우지_않는다', () => {
+  const storage = createStorage()
+  writeSyncLock(storage, EVENT_ID, { ...LOCK, startedAt: STARTED_AT + 1000 })
+  clearSyncLock(storage, EVENT_ID, STARTED_AT)
+  assert.equal(storage.store.size, 1)
+  clearSyncLock(storage, EVENT_ID, STARTED_AT + 1000)
+  assert.equal(storage.store.size, 0)
 })
 
 test('기기_시계를_뒤로_돌렸으면_잠그지_않는다', () => {
@@ -70,6 +79,6 @@ test('저장소를_쓸_수_없어도_던지지_않는다', () => {
   for (const unusable of [storage, undefined]) {
     assert.equal(readSyncLock(unusable, EVENT_ID, STARTED_AT), null)
     writeSyncLock(unusable, EVENT_ID, LOCK)
-    clearSyncLock(unusable, EVENT_ID)
+    clearSyncLock(unusable, EVENT_ID, STARTED_AT)
   }
 })

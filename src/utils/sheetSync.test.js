@@ -27,7 +27,7 @@ const SHEET = {
   sheetTabName: '납부 확인',
   sheetSyncedAt: '2026-12-28T14:20:12',
 }
-// 서버처럼 행 번호는 10개까지만 담고 개수는 따로 준다.
+// 서버처럼 행 번호와 묶음은 10개까지만 담고 전체 개수는 따로 준다.
 const withMissing = (rowNumbers, columns = ['학번']) => ({
   ...SYNCED,
   missingRowCount: rowNumbers.length,
@@ -37,7 +37,9 @@ const withMissing = (rowNumbers, columns = ['학번']) => ({
 const withDuplicates = (groups) => ({
   ...SYNCED,
   duplicateGroupCount: groups.length,
-  duplicateGroups: groups.slice(0, 10).map((rowNumbers) => ({ rowNumbers })),
+  duplicateGroups: groups
+    .slice(0, 10)
+    .map((rowNumbers) => ({ rowNumbers: rowNumbers.slice(0, 10), rowCount: rowNumbers.length })),
 })
 const MANY_ROWS = [17, 42, ...Array.from({ length: 34 }, (_, i) => 100 + i)]
 const EVENT = { sheetTabName: '납부 확인', sheetSyncedAt: '2026-12-24T18:05:12' }
@@ -186,6 +188,44 @@ test('읽지_못한_2xx_답이면_결과를_모른다', () => {
   }
 })
 
+test('개수는_있는데_목록이_비면_결과를_모르는_것으로_본다', () => {
+  // 반영은 됐다. 실패로 알리지도, 던져서 반영 중에 갇히지도 않아야 한다.
+  for (const list of [[], undefined, null, {}, '17행']) {
+    const results = [
+      { ...withMissing([17]), missingRows: list },
+      { ...withDuplicates([[8, 31]]), duplicateGroups: list },
+      // 한쪽만 멀쩡해도 어느 행인지 다 알리지 못한다.
+      { ...withDuplicates([[8, 31]]), missingRowCount: 1, missingRows: list },
+    ]
+    for (const result of results) {
+      assert.deepEqual(toSyncOutcome(result), { status: 'unknown' }, JSON.stringify(list))
+    }
+  }
+})
+
+test('모양이_다른_답에도_던지지_않는다', () => {
+  for (const result of [
+    { ...withMissing([17]), missingRows: [null] },
+    { ...withMissing([17]), missingColumns: undefined },
+    { ...withMissing([17]), missingColumns: [null] },
+    { ...withDuplicates([[8, 31]]), duplicateGroups: [null] },
+    { ...withDuplicates([[8, 31]]), duplicateGroups: [{}] },
+  ]) {
+    assert.deepEqual(toSyncOutcome(result), { status: 'unknown' }, JSON.stringify(result))
+  }
+})
+
+test('지워진_페이지에는_그대로_조회된다는_문장을_붙이지_않는다', () => {
+  const getLines = (error) => getTexts(getSyncNotice(toSyncOutcome(error), EVENT, NOW).lines)
+  const message = '조회 페이지가 존재하지 않습니다.'
+  assert.deepEqual(getLines(serverError(404, 'EVENT-404', message)), [message])
+  // 다른 거절은 명단이 그대로 있다.
+  assert.deepEqual(getLines(serverError(403, 'EVENT-403', '권한이 없습니다.')), [
+    '권한이 없습니다.',
+    STILL_SERVING,
+  ])
+})
+
 test('아는_오류_코드가_없는_5xx_면_결과를_모른다', () => {
   for (const status of [502, 503]) {
     const error = axiosError({ status, data: '<html>Bad Gateway</html>' })
@@ -244,6 +284,17 @@ test('조회_정보가_같은_행을_적는다', () => {
   for (const [groups, text, strong] of cases) {
     assert.deepEqual(getIssueTexts(withDuplicates(groups)), [{ text, strong }])
   }
+})
+
+test('열한_행_이상_겹치면_전체_행_수를_적는다', () => {
+  const result = withDuplicates([[8, 31, ...Array.from({ length: 13 }, (_, i) => 40 + i)]])
+  assert.equal(result.duplicateGroups[0].rowNumbers.length, 10)
+  assert.deepEqual(getIssueTexts(result), [
+    {
+      text: '8행, 31행 등 15개 행은 조회 정보가 서로 같아요.',
+      strong: '8행, 31행 등 15개 행',
+    },
+  ])
 })
 
 test('빈_행과_겹친_행이_함께_있으면_차례로_적고_없으면_비운다', () => {

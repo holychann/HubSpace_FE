@@ -102,10 +102,10 @@ export const leaveMissingTab = (source) => ({
 // 'retry'와 'tooLarge'는 남기지 않는다. 칸에 '다시 읽기'가 나오는데, 누르면 고른 조회 항목이 지워진다.
 const KEPT_CREATE_ERRORS = ['permission', 'reconnect', 'content', 'notFound', 'office']
 
-/** 만들다가 난 오류 가운데 시트를 고르는 칸에서 풀 수 있는 것만 그 칸에 남긴다. */
+/** 만들다가 난 오류 가운데 시트를 고르는 칸에서 풀 수 있는 것만 그 칸에 남긴다. 앞서 실패하며 남긴 문구는 지운다. */
 export const setSheetCreateError = (source, error) => {
   if (error.kind === 'tabMissing') return { ...leaveMissingTab(source), error }
-  return KEPT_CREATE_ERRORS.includes(error.kind) ? { ...source, error } : source
+  return { ...source, error: KEPT_CREATE_ERRORS.includes(error.kind) ? error : null }
 }
 
 export const getOnlyTab = (tabs) => (tabs.length === 1 ? tabs[0] : null)

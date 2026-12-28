@@ -91,13 +91,15 @@ const MANY_ISSUES = {
   ],
 }
 
-// 서버처럼 빈 행과 겹친 묶음은 개수와 함께 10개까지만 준다.
+// 서버처럼 빈 행과 겹친 묶음, 한 묶음의 행 번호는 전체 개수와 함께 10개까지만 준다.
 const toIssueAnswer = ({ missing, duplicates }) => ({
   missingRowCount: missing.length,
   missingColumns: missing.length > 0 ? ['학번'] : [],
   missingRows: missing.slice(0, 10).map((rowNumber) => ({ rowNumber, columns: ['학번'] })),
   duplicateGroupCount: duplicates.length,
-  duplicateGroups: duplicates.slice(0, 10).map((rowNumbers) => ({ rowNumbers })),
+  duplicateGroups: duplicates
+    .slice(0, 10)
+    .map((rowNumbers) => ({ rowNumbers: rowNumbers.slice(0, 10), rowCount: rowNumbers.length })),
 })
 
 // rows[N-1] 이 시트의 N행이다. count 는 1행을 뺀 행 수다.
