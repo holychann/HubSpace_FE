@@ -38,9 +38,11 @@
 // 그 밖의 페이지     | success 와 같음
 // too-many-rows      | 페이지 없음. 명단 탭을 읽으면 400 EVENT-400, 30,000행 초과(2-11)
 // many-tabs          | 페이지 없음. 탭 7개
-// 아래 둘은 탭과 명단은 success 처럼 읽히고 만들기만 실패한다. 명단을 읽은 뒤에 시트를 고치거나 지운 경우다.
-// create-content-error | 페이지 없음. 만들면 400 EVENT-400, 고른 항목이 1행에 없음
-// create-not-found     | 페이지 없음. 만들면 404 SHEET-404
+// renamed-columns    | 페이지 없음. 1행에 '학번', '납부일', '납부 금액'이 없음(3-04)
+// 아래 셋은 탭과 명단은 success 처럼 읽히고 만들기와 다시 고르기의 저장만 실패한다. 명단을 읽은 뒤에 시트를 고치거나 지운 경우다.
+// create-content-error | 페이지 없음. 400 EVENT-400, 고른 항목이 1행에 없음
+// create-tab-missing   | 페이지 없음. 404 SHEET-404-TAB
+// create-not-found     | 페이지 없음. 404 SHEET-404
 const serverError = (status, errorCode, errorMessage) => ({
   status,
   data: { success: false, error: { errorCode, errorMessage } },
@@ -135,6 +137,14 @@ const getRoster = ({
   }
   return rows
 }
+
+// 페이지에 저장된 항목 이름 중 일부가 바뀐 명단
+const getRenamedRoster = (count) => [
+  ['이름', '학번 8자리', '납부 여부', '입금일'],
+  ...getRoster({ count })
+    .slice(1)
+    .map(([name, studentId, , status, paidDate]) => [name, studentId, status, paidDate]),
+]
 
 // 빈 탭(2-12)과 1행에 표 제목이 있는 탭(2-09)을 함께 둔다. 서버처럼 빈 행은 [] 이고 나머지 행은 폭이 같다.
 const getDefaultTabs = (rosterTab) => [
@@ -301,7 +311,7 @@ const SHEET_CASES = [
   },
 ]
 
-// 페이지 없이 만들기와 다시 고르기에서 고를 수만 있는 시트. createFailure 는 만들기의 답이고, 없으면 만들기가 성공한다.
+// 페이지 없이 만들기와 다시 고르기에서 고를 수만 있는 시트. saveFailure 는 저장의 답이고, 없으면 저장에 성공한다.
 const SHEETS_WITHOUT_PAGE = [
   {
     name: 'too-many-rows',
@@ -323,10 +333,20 @@ const SHEETS_WITHOUT_PAGE = [
     ],
   },
   {
-    name: 'create-content-error',
-    createFailure: serverError(400, 'EVENT-400', '시트의 1행에서 ‘학번’ 항목을 찾을 수 없어요.'),
+    name: 'renamed-columns',
+    spreadsheetName: '2026-2 학생회비 납부 명단 최종본',
+    getTabs: () => [
+      { sheetId: 0, title: '1차 납부', rows: getRenamedRoster(131) },
+      { sheetId: 1, title: '2차 납부', rows: getRenamedRoster(58) },
+      { sheetId: 2, title: '환불 요청', rows: [] },
+    ],
   },
-  { name: 'create-not-found', createFailure: SHEET_NOT_FOUND },
+  {
+    name: 'create-content-error',
+    saveFailure: serverError(400, 'EVENT-400', '시트의 1행에서 ‘학번’ 항목을 찾을 수 없어요.'),
+  },
+  { name: 'create-tab-missing', saveFailure: SHEET_TAB_NOT_FOUND },
+  { name: 'create-not-found', saveFailure: SHEET_NOT_FOUND },
 ]
 
 // 실제 서버의 실패처럼 axios 오류 모양으로 만든다. createApiClient 처럼 success: false 인 본문의 문구만 오류 문구로 옮긴다.
@@ -403,7 +423,7 @@ const readTab = (spreadsheetId, sheetId) => {
   return { spreadsheetName, tabTitle: tab.title, rows: tab.rows }
 }
 
-const save = (sheetCase, change) => {
+const save = (sheetCase, change, issues = sheetCase.issues ?? NO_ISSUES) => {
   changedEvents.set(sheetCase.name, {
     ...changedEvents.get(sheetCase.name),
     ...change,
@@ -418,7 +438,7 @@ const save = (sheetCase, change) => {
       sheetSyncedAt: event.sheetSyncedAt,
       fileName: event.fileName,
       sheetTabName: event.sheetTabName,
-      ...toIssueAnswer(sheetCase.issues ?? NO_ISSUES),
+      ...toIssueAnswer(issues),
     },
   }
 }
@@ -439,17 +459,20 @@ const relink = (sheetCase, { spreadsheetId, sheetId, searchColumns, displayColum
   if (sheetCase.isSaveFailure && !sheetCase.isSavedAnyway) {
     throw createPreviewError(sheetCase.failure)
   }
+  const { saveFailure, issues = NO_ISSUES } = findSheet(spreadsheetId)
+  if (saveFailure) throw createPreviewError(saveFailure)
 
   changedColumns.set(sheetCase.name, { searchColumns, displayColumns })
   // 서버처럼 조회 항목이 하나라도 빈 행은 저장하지 않는다.
   const searchIndexes = searchColumns.map((column) => rows[0].indexOf(column))
-  const result = save(sheetCase, {
+  const change = {
     count: rows.slice(1).filter((row) => searchIndexes.every((index) => row[index])).length,
     fileName: spreadsheetName,
     sheetSpreadsheetId: spreadsheetId,
     sheetTabId: sheetId,
     sheetTabName: tabTitle,
-  })
+  }
+  const result = save(sheetCase, change, issues)
   if (sheetCase.isSavedAnyway) throw createPreviewError(sheetCase.failure)
   return result
 }
@@ -467,7 +490,7 @@ const SHEET_REQUESTS = {
   },
   '/v1/sheets/rows': ({ spreadsheetId, sheetId }) => readTab(spreadsheetId, sheetId),
   '/v1/events/sheet': ({ spreadsheetId }) => {
-    const failure = findSheet(spreadsheetId)?.createFailure
+    const failure = findSheet(spreadsheetId)?.saveFailure
     if (failure) throw createPreviewError(failure)
     return {}
   },

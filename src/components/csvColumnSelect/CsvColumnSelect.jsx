@@ -32,6 +32,7 @@ function ColumnHint({ notice }) {
 // searchValue 는 EventDropdown 형식(3칸, 빈 칸은 '선택')이고 displayValue 는 선택된 컬럼 목록이다.
 // duplicateKeyGroups: 고른 조회 항목의 값이 서로 같은 행 묶음(findDuplicateLookupKeys 의 결과). 있으면 드롭다운 아래에 알린다.
 // unsearchableRows: 고른 조회 항목이 비어 저장되지 않는 행(findUnsearchableRows 의 결과). 신청자로 보이는 행이 있으면 같은 자리에 알린다.
+// notice: 카드 맨 위에 둘 안내. 저장된 항목이 시트에서 없어졌을 때처럼 다시 골라야 하는 까닭을 알릴 때 넘긴다.
 export default function CsvColumnSelect({
   columns,
   searchValue,
@@ -41,6 +42,7 @@ export default function CsvColumnSelect({
   disabled = false,
   duplicateKeyGroups = NO_DUPLICATE_KEY_GROUPS,
   unsearchableRows = null,
+  notice = null,
 }) {
   // 연 시점의 columns 를 기억해, 새 파일을 읽어 columns 가 바뀌면 목록이 닫히게 한다.
   const [openedColumns, setOpenedColumns] = useState(null)
@@ -82,6 +84,7 @@ export default function CsvColumnSelect({
 
   return (
     <div className='csvColumnSelect'>
+      {notice}
       <div className='csvColumnSelect__header'>
         <div className='csvColumnSelect__title'>
           <div className='csvColumnSelect__title--title'>조회에 사용할 정보</div>

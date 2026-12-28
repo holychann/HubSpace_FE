@@ -32,8 +32,8 @@ const LINKS = {
   checking: { text: SHEET_SYNC_COPY.unknown.checking, icon: <Spinner /> },
 }
 
-// 안내 하나. children 은 오른쪽(모바일은 아래)에 두는 링크와 닫기다.
-function NoticeBlock({ tone, title, lines, children }) {
+// 안내 하나. 상세정보의 다시 고르기도 같은 모양으로 쓴다. children 은 오른쪽(모바일은 아래)에 두는 링크와 닫기다.
+export function NoticeBlock({ tone, title, lines, children }) {
   const ToneIcon = TONE_ICONS[tone]
 
   return (
@@ -72,15 +72,24 @@ function NoticeButton({ syncButtonId, ...props }) {
   return <button type='button' ref={buttonRef} {...props} />
 }
 
-/** 시트 내용 반영의 결과와 이어 할 일. 카드 안에서 SheetSyncRow 바로 아래에 둔다. */
-export default function SheetSyncNotice({ event }) {
+/**
+ * 시트 내용 반영의 결과와 이어 할 일. 카드 안에서 SheetSyncRow 바로 아래에 둔다.
+ * 아래 둘은 상세정보처럼 목록이 아닌 것을 보여 주는 화면만 넘긴다.
+ * @param {() => Promise<boolean>} onRefresh '최신 정보 불러오기'가 부를 함수. 새 값이 화면에 보이면 true 를 돌려준다
+ * @param {() => void} onGrantPermission 'Google 권한 허용하기'를 눌렀을 때. 입력값을 두고 구글로 가는 일까지 한다
+ */
+export default function SheetSyncNotice({ event, onRefresh, onGrantPermission }) {
   const { notice, announcement, announcementId, buttonId, check, dismiss, refresh } =
     useSheetSync(event)
   const { pathname } = useLocation()
 
   // 허용하고 돌아오면 이 화면에 다시 온다. 반영은 저절로 다시 하지 않는다.
-  const grantPermission = () => requestGoogleConsent({}, pathname)
-  const linkActions = { googlePermission: grantPermission, refresh, check }
+  const grantPermission = onGrantPermission ?? (() => requestGoogleConsent({}, pathname))
+  const linkActions = {
+    googlePermission: grantPermission,
+    refresh: () => refresh(onRefresh),
+    check,
+  }
 
   return (
     <>

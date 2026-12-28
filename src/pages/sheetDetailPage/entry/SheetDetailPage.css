@@ -1,0 +1,448 @@
+/* 틀, '현재 설정', 버튼과 다크 테마는 CsvDetailPage.css, 시트 칸의 상자는 SheetSourcePicker.css,
+   시트 줄과 반영 안내는 sheetSync.css 가 정한다. 여기서는 시안의 간격과 상세정보에서만 다른 모양을 덮는다. */
+.sheetDetail {
+  --sheet-detail-gap: 44px;
+}
+
+.sheetDetail .csvDetail-summary,
+.sheetDetail .sheetSource,
+.sheetDetail .csvColumnSelect,
+.sheetDetail .csvPreview {
+  margin: 0 0 var(--sheet-detail-gap);
+}
+
+.sheetDetail .sheetSource {
+  padding-top: 40px;
+}
+
+/* 앞 칸의 아래 여백이 간격을 맡는다. */
+.sheetDetail .csvDetail-actions {
+  margin-top: 0;
+}
+
+.sheetDetail .csvDetail-alert {
+  margin: 0 0 20px;
+}
+
+/* 폰에서 안내 문장이 낱말 가운데에서 끊기지 않게 한다. */
+.sheetDetail .csvPreview__emptyDescription,
+.sheetDetail .csvDetail-actions__hint {
+  word-break: keep-all;
+}
+
+/* ================= 연결된 시트 ================= */
+/* 카드와 달리 탭 이름이 시트 이름 아래에 있고, 긴 이름은 자르지 않고 줄을 바꿔 모두 보인다. */
+.sheetDetail .sheetSyncRow {
+  --sheet-icon-size: 32px;
+  --sheet-icon-gap: 14px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-content: center;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 76px;
+  padding: 12px 16px 12px 20px;
+  border-top: none;
+}
+
+/* 상자의 맨 위라 테두리 밖으로 올리면 잘린다. */
+.sheetDetail .sheetSyncRow__progress {
+  top: 0;
+}
+
+/* 화살표가 이름의 마지막 글자에 이어지게 줄글로 둔다. 누르는 자리는 위아래로 넓혀 44px 이다. */
+.sheetDetail .sheetSyncRow__link {
+  display: block;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 0;
+  margin: -11px 0;
+  padding: 11px 0 11px calc(var(--sheet-icon-size) + var(--sheet-icon-gap));
+  box-sizing: border-box;
+  color: var(--color-text);
+  font-size: 15px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 넓힌 자리에 테두리를 그리면 아이콘과 탭 이름을 가로질러 이름에만 두른다. */
+.sheetDetail .sheetSyncRow__link:focus-visible {
+  outline: none;
+}
+
+.sheetDetail .sheetSyncRow__link:focus-visible .sheetSyncRow__name {
+  outline: 2px solid #2d3b86;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.sheetDetail .sheetSyncRow__sheetIcon {
+  position: absolute;
+  top: calc(50% - var(--sheet-icon-size) / 2);
+  left: 20px;
+  width: var(--sheet-icon-size);
+  height: var(--sheet-icon-size);
+}
+
+.sheetDetail .sheetSyncRow__name,
+.sheetDetail .sheetSyncRow__tab {
+  overflow: visible;
+  max-width: none;
+  white-space: normal;
+}
+
+.sheetDetail .sheetSyncRow__openIcon {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: -1px;
+}
+
+.sheetDetail .sheetSyncRow__wideOnly {
+  display: none;
+}
+
+.sheetDetail .sheetSyncRow__info {
+  display: contents;
+}
+
+.sheetDetail .sheetSyncRow__narrowOnly {
+  display: block;
+  grid-row: 2;
+  padding-left: calc(var(--sheet-icon-size) + var(--sheet-icon-gap));
+  color: #4b5682;
+  font-size: 12.5px;
+  line-height: 18px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.sheetDetail .sheetSyncRow__time,
+.sheetDetail .sheetSyncRow__button {
+  grid-row: 1 / span 2;
+}
+
+/* 다시 고르는 동안의 시트 이름도 자르지 않는다. */
+.sheetDetail .sheetSource__sheetName {
+  display: block;
+  overflow: visible;
+}
+
+.sheetDetail .sheetSource__sheetName,
+.sheetDetail .sheetSource__selectedName {
+  word-break: keep-all;
+}
+
+/* ================= 안내 ================= */
+.sheetDetail .sheetSource__box .sheetSyncNotice {
+  gap: 14px;
+  padding: 16px 8px 18px 20px;
+  background-color: #fafbfe;
+}
+
+.sheetDetail .sheetSource__box .sheetSyncNotice__icon {
+  width: 32px;
+}
+
+/* 안내 아래의 줄도 안내와 같은 점선으로 잇는다. */
+.sheetDetail .sheetSyncNotice ~ .sheetSource__tabs,
+.sheetDetail .sheetSyncNotice ~ .sheetDetail-relink {
+  border-top: 1px dashed #dde3f2;
+}
+
+/* 저장된 항목이 시트에 없을 때 */
+.sheetDetail .csvColumnSelect > .sheetSyncNotice {
+  margin-bottom: 28px;
+  border: 1px solid #e3e8f4;
+  border-radius: 12px;
+  background-color: #fafbfe;
+}
+
+/* 저장의 결과. 시안에 없는 자리라 시트 칸의 상자와 같은 모양으로 둔다. */
+.sheetDetail-saveNotice {
+  outline: none;
+}
+
+.sheetDetail-saveNotice:has(.sheetSyncNotice) {
+  overflow: hidden;
+  margin-bottom: 20px;
+  border: 1px solid #cfd7ea;
+  border-radius: 12px;
+  background-color: var(--color-white);
+}
+
+.sheetDetail-saveNotice .sheetSyncNotice {
+  padding-left: 20px;
+}
+
+.sheetDetail-saveNotice .sheetSyncNotice__live + .sheetSyncNotice {
+  border-top: none;
+}
+
+/* ================= 다시 고르기 ================= */
+.sheetDetail-relink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 8px 12px 20px;
+  border-top: 1px solid #e3e8f4;
+  box-sizing: border-box;
+  background-color: #fafbfe;
+}
+
+.sheetDetail-relink__guide {
+  min-width: 0;
+  color: var(--color-text-additional);
+  font-size: 13.5px;
+  line-height: 20px;
+  word-break: keep-all;
+}
+
+.sheetDetail-relink__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  border-radius: 9px;
+  color: #2d3b86;
+  font-size: 13.5px;
+  font-weight: var(--font-medium);
+  line-height: 22px;
+}
+
+.sheetDetail-relink__button svg {
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+/* 글자 줄(22px)의 자리는 그대로 두고 누르는 자리만 44px 로 넓힌다. */
+.sheetDetail-cancelRelink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -11px -12px -11px auto;
+  padding: 11px 12px;
+  border-radius: 8px;
+  color: #4b5682;
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.sheetDetail-cancelRelink svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.sheetDetail-relink__button:disabled,
+.sheetDetail-cancelRelink:disabled {
+  opacity: 0.45;
+}
+
+.sheetDetail-relink__button:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: 2px;
+}
+
+/* 위아래로 넓힌 자리에 테두리를 그리면 옆 칸을 덮어 안쪽에 그린다. */
+.sheetDetail-cancelRelink:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: -7px;
+}
+
+@media (hover: hover) {
+  .sheetDetail-relink__button:hover:not(:disabled) {
+    background-color: #f5f7fd;
+  }
+
+  .sheetDetail-cancelRelink:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (max-width: 767px) {
+  .sheetDetail {
+    --sheet-detail-gap: 24px;
+  }
+
+  .sheetDetail .sheetSource {
+    padding-top: 20px;
+  }
+
+  .sheetDetail .sheetSyncRow {
+    --sheet-icon-size: 24px;
+    --sheet-icon-gap: 10px;
+
+    display: flex;
+    align-items: stretch;
+    padding: 16px 14px;
+  }
+
+  .sheetDetail .sheetSyncRow__link {
+    align-self: flex-start;
+    font-size: 14px;
+  }
+
+  .sheetDetail .sheetSyncRow__sheetIcon {
+    top: 15px;
+    left: 14px;
+  }
+
+  .sheetDetail .sheetSyncRow__openIcon {
+    margin-left: 4px;
+    vertical-align: -2px;
+  }
+
+  .sheetDetail .sheetSyncRow__info {
+    display: flex;
+    margin-top: 6px;
+    color: #4b5682;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .sheetDetail .sheetSyncRow__narrowOnly {
+    padding-left: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .sheetDetail .sheetSource__box .sheetSyncNotice {
+    gap: 0;
+    padding: 16px 14px 18px;
+  }
+
+  .sheetDetail .sheetSource__box .sheetSyncNotice:has(.sheetSyncNotice__link) {
+    padding-bottom: 8px;
+  }
+
+  /* 아이콘 칸 24px 과 간격 10px */
+  .sheetDetail .sheetSyncNotice__icon {
+    width: 34px;
+    padding-left: 2.5px;
+    box-sizing: border-box;
+  }
+
+  .sheetDetail .sheetSyncNotice__text {
+    flex-basis: calc(100% - 34px);
+  }
+
+  .sheetDetail .sheetSyncNotice__link {
+    margin-left: 34px;
+  }
+
+  /* 글자만 있는 '바꾸기'와 달리 칠한 버튼은 상자 끝에서 띄운다. */
+  .sheetDetail .sheetSource__sheet:has(.sheetSource__pick) {
+    padding-right: 12px;
+  }
+
+  .sheetDetail .csvColumnSelect > .sheetSyncNotice {
+    margin-bottom: 20px;
+    padding: 14px 14px 16px;
+  }
+
+  .sheetDetail .sheetSyncNotice ~ .sheetSource__selectedTab {
+    border-top: 1px dashed #dde3f2;
+  }
+
+  .sheetDetail-saveNotice:has(.sheetSyncNotice) {
+    margin-bottom: 16px;
+  }
+
+  .sheetDetail-saveNotice .sheetSyncNotice {
+    padding: 16px 14px 18px;
+  }
+
+  .sheetDetail-saveNotice .sheetSyncNotice:has(.sheetSyncNotice__link) {
+    padding-bottom: 8px;
+  }
+
+  /* '먼저 시트를 골라주세요'가 '다시 고르기 취소'와 한 줄에 들어가지 않아 제목 아래 줄로 내린다. */
+  .sheetDetail .sheetSource__heading:has(.sheetSource__step:not(.sheetSource__step--tab))::after {
+    content: '';
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .sheetDetail .sheetSource__step {
+    order: 2;
+  }
+
+  .sheetDetail-relink {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 14px 14px 6px;
+  }
+
+  .sheetDetail-relink__button {
+    height: 44px;
+    margin: 0 -8px;
+    padding: 0 8px;
+  }
+
+  .sheetDetail-relink__button:focus-visible {
+    outline-offset: -7px;
+  }
+
+  .sheetDetail .csvDetail-alert {
+    margin-bottom: 16px;
+  }
+}
+
+/* 다크 테마. 시안이 없어 카드와 만들기 화면의 다크 규칙(DESIGN_GUIDE.md)에 맞춘다. */
+[data-theme='dark'] .sheetDetail .sheetSyncRow__link {
+  color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .sheetDetail .sheetSyncRow__narrowOnly,
+[data-theme='dark'] .sheetDetail .sheetSyncRow__time,
+[data-theme='dark'] .sheetDetail .sheetSyncRow__info,
+[data-theme='dark'] .sheetDetail-relink__guide,
+[data-theme='dark'] .sheetDetail-cancelRelink {
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .sheetDetail .sheetSource__box .sheetSyncNotice,
+[data-theme='dark'] .sheetDetail .csvColumnSelect > .sheetSyncNotice,
+[data-theme='dark'] .sheetDetail-relink {
+  border-color: var(--home-dark-border-soft);
+  background-color: var(--home-dark-control);
+}
+
+[data-theme='dark'] .sheetDetail .sheetSyncNotice ~ .sheetSource__tabs,
+[data-theme='dark'] .sheetDetail .sheetSyncNotice ~ .sheetSource__selectedTab,
+[data-theme='dark'] .sheetDetail .sheetSyncNotice ~ .sheetDetail-relink {
+  border-top-color: var(--home-dark-border-soft);
+}
+
+[data-theme='dark'] .sheetDetail-saveNotice:has(.sheetSyncNotice) {
+  border-color: var(--home-dark-border);
+  background-color: var(--home-dark-surface);
+}
+
+/* 안쪽 획은 안내의 바탕색이다. sheetSync.css 의 것은 카드의 시트 줄 바탕에 맞췄다. */
+[data-theme='dark'] .sheetDetail-saveNotice .sheetSyncNotice__icon path[stroke='white'] {
+  stroke: var(--home-dark-surface);
+}
+
+[data-theme='dark'] .sheetDetail-relink__button {
+  color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .sheetDetail .sheetSyncRow__link:focus-visible .sheetSyncRow__name,
+[data-theme='dark'] .sheetDetail-relink__button:focus-visible,
+[data-theme='dark'] .sheetDetail-cancelRelink:focus-visible {
+  outline-color: var(--home-dark-accent);
+}
+
+@media (hover: hover) {
+  [data-theme='dark'] .sheetDetail-relink__button:hover:not(:disabled) {
+    background-color: var(--home-dark-raised);
+  }
+}

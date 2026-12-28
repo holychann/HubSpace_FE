@@ -55,7 +55,8 @@ const createStorage = () => {
 // 끝내는 함수를 calls 에 남기는 요청
 const createRequest = () => {
   const calls = []
-  const request = (id) => new Promise((resolve, reject) => calls.push({ id, resolve, reject }))
+  const request = (id, body) =>
+    new Promise((resolve, reject) => calls.push({ id, body, resolve, reject }))
   return { calls, request }
 }
 const flush = () => new Promise((resolve) => setTimeout(resolve))
@@ -65,10 +66,12 @@ const setup = ({ storage = createStorage() } = {}) => {
   const session = { id: 'session-a' }
   const timers = []
   const sync = createRequest()
+  const relink = createRequest()
   const read = createRequest()
   const store = createSheetSyncStore({
     getSessionId: () => session.id,
     syncSheet: sync.request,
+    relinkSheet: relink.request,
     fetchEvent: read.request,
     storage,
     now: () => clock.now,
@@ -95,9 +98,11 @@ const setup = ({ storage = createStorage() } = {}) => {
     session,
     advance,
     syncCalls: sync.calls,
+    relinkCalls: relink.calls,
     readCalls: read.calls,
     getStatus: () => store.getState(ID).status,
     answerSync: (method, value) => answer(sync, method, value),
+    answerRelink: (method, value) => answer(relink, method, value),
     answerRead: (method, value) => answer(read, method, value),
   }
 }
@@ -470,4 +475,67 @@ test('세션이_바뀐_뒤에_응답이_끊겨도_앞_세션의_타이머를_걸
   await advance(SYNC_LOCK_MS)
   assert.equal(readCalls.length, 0)
   assert.equal(store.getState(ID).status, 'idle')
+})
+
+const PAYLOAD = {
+  spreadsheetId: 'sheet-b',
+  sheetId: 7,
+  searchColumns: ['이름', '학번'],
+  displayColumns: null,
+}
+
+test('다시_고른_시트를_저장해도_반영과_같은_상태를_거친다', async () => {
+  const { store, storage, relinkCalls, syncCalls, answerRelink, getStatus } = setup()
+  await loadEventList(async () => ({ events: [EVENT], count: 1 }))
+
+  const saving = store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+  assert.equal(getStatus(), 'syncing')
+  assert.ok(storage.store.has(KEY))
+  assert.equal(syncCalls.length, 0)
+  assert.deepEqual([relinkCalls[0].id, relinkCalls[0].body], [ID, PAYLOAD])
+
+  // 저장하는 동안에는 반영도, 저장도 다시 시작하지 않는다.
+  store.sync(ID, BEFORE)
+  assert.equal(await store.relink(ID, BEFORE, PAYLOAD, '최종 확인'), null)
+  assert.deepEqual([syncCalls.length, relinkCalls.length], [0, 1])
+
+  await answerRelink('resolve', RESULT)
+  // 화면이 저장이 끝났는지 알 수 있게 결과를 돌려준다.
+  assert.deepEqual(await saving, { status: 'success', sheet: SHEET })
+  assert.deepEqual(store.getState(ID), { status: 'success', sheet: SHEET })
+  assert.equal(storage.store.has(KEY), false)
+  assert.equal(getEventListCache().events[0].fileName, SHEET.fileName)
+})
+
+test('저장에_실패하면_고른_탭의_이름으로_알리고_다시_저장할_수_있다', async () => {
+  const { store, relinkCalls, answerRelink, getStatus } = setup()
+  store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+  await answerRelink('reject', serverError(404, 'SHEET-404-TAB'))
+  assert.equal(getStatus(), 'failed')
+  // 카드가 보여 주는 탭은 저장하기 전의 탭이다.
+  assert.equal(
+    getSyncNotice(store.getState(ID), EVENT).lines[0].text,
+    '시트에서 ‘최종 확인’ 탭을 찾을 수 없어요.',
+  )
+
+  store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+  assert.equal(relinkCalls.length, 2)
+  await answerRelink('reject', serverError(409, 'EVENT-409'))
+  assert.equal(getStatus(), 'conflict')
+})
+
+test('저장의_응답이_끊기면_같은_2분_잠금을_건다', async () => {
+  const { store, relinkCalls, syncCalls, answerRelink, answerRead, getStatus } = setup()
+  const saving = store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+  await answerRelink('reject', noResponse())
+  assert.equal((await saving).status, 'unknown')
+  assert.equal(getStatus(), 'unknown')
+
+  store.sync(ID, BEFORE)
+  assert.equal(await store.relink(ID, BEFORE, PAYLOAD, '최종 확인'), null)
+  assert.deepEqual([syncCalls.length, relinkCalls.length], [0, 1])
+
+  store.check(ID)
+  await answerRead('resolve', { ...EVENT, ...SHEET })
+  assert.deepEqual(store.getState(ID), { status: 'success', sheet: SHEET, isIssuesUnknown: true })
 })

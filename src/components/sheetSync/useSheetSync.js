@@ -1,8 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { syncSheet } from '../../apis/sheetApi'
+import { relinkSheet, syncSheet } from '../../apis/sheetApi'
 import { fetchSheetEventDetail } from '../../pages/csvDetailPage/apis/fetchAdminEventDetail'
 import { refreshEventList } from '../../pages/dashBoardPage/apis/fetchEvents'
 import { getAuthSessionId } from '../../utils/authStorage'
+import { invalidateEventListCache } from '../../utils/eventListCache'
 import { canStartSync, getSyncAnnouncement, getSyncNotice } from '../../utils/sheetSync'
 import { createSheetSyncStore } from '../../utils/sheetSyncStore'
 
@@ -16,9 +17,15 @@ const getLocalStorage = () => {
 }
 
 // 목록을 다시 읽거나 다른 화면에 다녀와도 진행 상태와 안내가 이어지게 앱에 하나만 둔다.
-const { sync, check, dismiss, getState, subscribe } = createSheetSyncStore({
+const { sync, relink, check, dismiss, getState, subscribe } = createSheetSyncStore({
   getSessionId: getAuthSessionId,
   syncSheet: (eventId) => syncSheet(eventId).finally(fetchSheetEventDetail.expire),
+  relinkSheet: (eventId, payload) =>
+    relinkSheet(eventId, payload).finally(() => {
+      fetchSheetEventDetail.expire()
+      // 반영 결과에는 시트와 탭의 ID 가 없어 목록의 시트 링크를 맞출 수 없다. 대시보드를 열 때 다시 읽게 한다.
+      invalidateEventListCache()
+    }),
   fetchEvent: fetchSheetEventDetail,
   storage: getLocalStorage(),
 })
@@ -31,15 +38,16 @@ const subscribeNothing = () => () => {}
 // 같은 초 안에서는 같은 값이어야 useSyncExternalStore 가 바뀌지 않은 것으로 본다. 누른 때보다 앞서지 않게 올림한다.
 const getNow = () => Math.ceil(Date.now() / 1000) * 1000
 
-// 다른 반영이 먼저 끝났을 때. 새 명단이 카드에 보이면 안내를 닫고, 읽지 못했으면 다시 누를 수 있게 둔다.
-const refresh = async (eventId) => {
-  if (await refreshEventList()) dismiss(eventId)
+// 다른 반영이 먼저 끝났을 때. 새 명단이 화면에 보이면 안내를 닫고, 읽지 못했으면 다시 누를 수 있게 둔다.
+const refresh = async (eventId, reload) => {
+  if (await reload()) dismiss(eventId)
 }
 
 /**
  * 페이지 하나의 시트 내용 반영. 시트 줄과 안내가 같은 페이지로 각자 불러도 상태는 하나다.
  * @param event 시트로 만든 페이지(sheetSpreadsheetId 가 있음). 누를 때 화면이 보여 주던 반영 시각을 함께 넘긴다
- * @returns notice 는 getSyncNotice 의 안내(없으면 null), announcement 는 화면 낭독기가 한 번 읽을 글,
+ * @returns sheet 는 마지막으로 반영한 인원, 시트 이름, 탭 이름, 시각이다. 반영한 적이 없으면 undefined.
+ *   isIssuesUnknown 은 답을 받지 못하고 시각이 바뀐 것만 보았는지다. notice 는 getSyncNotice 의 안내(없으면 null), announcement 는 화면 낭독기가 한 번 읽을 글,
  *   announcementId 는 그 글을 담은 요소의 id, buttonId 는 '시트 내용 반영' 버튼의 id 다. 나머지는 상태와 누르는 함수다
  */
 export const useSheetSync = (event) => {
@@ -60,13 +68,18 @@ export const useSheetSync = (event) => {
   return {
     isSyncing: state.status === 'syncing',
     canSync: canStartSync(state),
+    sheet: state.sheet,
+    isIssuesUnknown: state.isIssuesUnknown === true,
     notice: getSyncNotice(state, event, now),
     announcement: getSyncAnnouncement(state, event),
     announcementId: `sheetSync-announcement-${id}`,
     buttonId: `sheetSync-button-${id}`,
     sync: () => sync(id, sheetSyncedAt),
+    // 다시 고른 시트를 저장한다. 결과(toSyncOutcome)를 돌려준다
+    relink: (payload, tabName) => relink(id, sheetSyncedAt, payload, tabName),
     check: () => check(id),
     dismiss: () => dismiss(id),
-    refresh: () => refresh(id),
+    // reload 는 최신 정보를 다시 읽는 함수. 새 값이 화면에 보이면 true 를 돌려준다
+    refresh: (reload = refreshEventList) => refresh(id, reload),
   }
 }

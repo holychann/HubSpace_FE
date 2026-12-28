@@ -127,8 +127,9 @@ export const toSyncOutcome = (resultOrError) => {
   }
 }
 
-const getFailureReason = ({ reason, message }, { sheetTabName }) => {
-  if (reason === 'tabMissing') return COPY.failed.tabMissing(sheetTabName)
+// tabName 은 다시 고른 탭을 저장하다 실패했을 때만 있다.
+const getFailureReason = ({ reason, message, tabName }, { sheetTabName }) => {
+  if (reason === 'tabMissing') return COPY.failed.tabMissing(tabName ?? sheetTabName)
   return reason ? COPY.failed[reason] : message
 }
 

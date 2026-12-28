@@ -2,6 +2,7 @@ import Skeleton from '../../../components/skeleton/Skeleton'
 
 // 이벤트 정보를 불러오는 동안 보이는 '현재 설정' 카드. 항목 이름은 그대로 보여 주고 값 자리만 스켈레톤으로 둔다.
 // 항목과 순서, 클래스는 FILE(CsvDetailPage)·FORM(FormDetailPage) 의 실제 카드와 같아, 정보가 들어와도 카드 크기가 거의 바뀌지 않는다.
+// SHEET(SheetDetailPage)는 시트 이름을 아래 칸에서 보여 주어 FILE 에서 '현재 파일' 행만 없다.
 // type 은 값 옆에 글자보다 높은 버튼이 있는 행(연필, 폼 링크)이다. 모바일에서 그 행의 높이를 실제와 맞추는 데 쓴다.
 const ROWS = {
   FILE: [
@@ -26,6 +27,7 @@ const ROWS = {
     { label: '연결된 폼', width: 280, type: 'form' },
   ],
 }
+ROWS.SHEET = ROWS.FILE.filter(({ label }) => label !== '현재 파일')
 
 export default function CurrentSettingsSkeleton({ eventType = 'FILE' }) {
   return (

@@ -1,0 +1,221 @@
+// 시트로 만든 페이지의 상세정보 화면의 판단. 이름을 고치는 규칙은 파일 상세정보(fileEventEdit.js)와 같다.
+// 브라우저 전역에 기대지 않아 node --test 로 검증한다.
+import { keepAvailableColumns } from '../../../utils/csvColumnSelection.js'
+import { SHEET_DETAIL_COPY, SHEET_SYNC_COPY } from '../../../utils/sheetCopy.js'
+import { EMPTY_SHEET_SOURCE, leaveMissingTab } from '../../../utils/sheetSource.js'
+import {
+  getEditState,
+  getWorkOverlayCopy,
+  toSearchValue,
+} from '../../csvDetailPage/utils/fileEventEdit.js'
+
+/** 다시 고르기를 열 때의 SheetSourcePicker 값. 지금 연결된 시트와 탭에서 시작하고 탭 목록은 이제 읽는다. */
+export const openSheetSource = (event) => ({
+  ...EMPTY_SHEET_SOURCE,
+  spreadsheetId: event.sheetSpreadsheetId,
+  spreadsheetName: event.fileName,
+  tab: { sheetId: event.sheetTabId, title: event.sheetTabName },
+  status: 'tabs',
+})
+
+/**
+ * 다시 고르기를 연 뒤 연결된 시트의 탭 목록과 저장된 탭의 명단을 차례로 읽는다.
+ * 그사이 다른 시트나 탭을 골랐거나 그만두었으면 늦게 온 답은 버린다.
+ * @param {typeof readSheetTabs} readTabs sheetRequests.js 의 함수. 던지지 않고 까닭을 error 에 담는다
+ * @param {typeof readSheetRows} readRows
+ * @param {() => object | null} getPicked 지금 고르던 것
+ * @param {(update: (prev) => object | null) => void} setPicked useState 의 set 함수처럼 앞 값을 받는 함수를 넘긴다
+ */
+export const readConnectedSheet = async ({ event, readTabs, readRows, getPicked, setPicked }) => {
+  const { sheetSpreadsheetId, sheetTabId } = event
+  const isWaiting = (picked, status) =>
+    picked?.spreadsheetId === sheetSpreadsheetId &&
+    picked.status === status &&
+    picked.tab?.sheetId === sheetTabId
+  const settle = (status, getNext) =>
+    setPicked((prev) => (isWaiting(prev, status) ? getNext(prev) : prev))
+
+  const { tabs, error } = await readTabs(sheetSpreadsheetId)
+  if (!isWaiting(getPicked(), 'tabs')) return
+  const tab = tabs.find(({ sheetId }) => sheetId === sheetTabId) ?? null
+  settle('tabs', (prev) => ({ ...prev, tabs, tab, error, status: tab ? 'rows' : 'idle' }))
+  if (!tab) return
+
+  const { dataset, error: rowsError } = await readRows(sheetSpreadsheetId, tab)
+  settle('rows', (prev) => ({
+    ...(rowsError?.kind === 'tabMissing' ? leaveMissingTab(prev) : prev),
+    status: 'idle',
+    dataset,
+    error: rowsError,
+  }))
+}
+
+/** 다시 고르기를 열 때의 고른 항목. dataset 은 이 항목들을 고른 명단이고, 저장된 항목은 아직 명단과 견주지 않았다. */
+export const toColumnSelection = ({ searchColumns, displayColumns }) => ({
+  dataset: null,
+  searchValue: toSearchValue(searchColumns),
+  displayValue: displayColumns,
+})
+
+const toColumns = ({ searchValue, displayValue }) => ({
+  searchColumns: searchValue.filter((value) => value !== '선택'),
+  displayColumns: displayValue,
+})
+
+/** 읽은 명단이 바뀌었으면 1행에 같은 이름으로 있는 항목만 남긴다. */
+export const keepSelection = (selection, dataset) => {
+  if (!dataset || selection.dataset === dataset) return selection
+  const { searchColumns, displayColumns } = keepAvailableColumns(
+    toColumns(selection),
+    dataset.headers,
+  )
+  return { dataset, searchValue: toSearchValue(searchColumns), displayValue: displayColumns }
+}
+
+const isSheetChanged = (event, picked) => picked.spreadsheetId !== event.sheetSpreadsheetId
+const isSourceChanged = (event, picked) =>
+  isSheetChanged(event, picked) || (picked.tab !== null && picked.tab.sheetId !== event.sheetTabId)
+
+const isSameList = (a, b) => a.length === b.length && a.every((value, index) => value === b[index])
+
+/**
+ * 고른 것이 지금 연결과 무엇이 다른지
+ * @param {object} event 상세 조회의 페이지
+ * @param {typeof EMPTY_SHEET_SOURCE | null} picked SheetSourcePicker 의 값. 다시 고르는 중이 아니면 null
+ * @param {{ searchColumns: string[], displayColumns: string[] }} selection 고른 항목
+ * @returns {{ isChanged: boolean, requiresConfirm: boolean, payload: object | null }}
+ *   requiresConfirm 은 시트나 탭이 바뀌어 명단 전체가 교체되는지, payload 는 저장 요청의 본문이다. 명단을 읽기 전에는 null 이다
+ */
+export const getSheetEditPlan = ({ event, picked, selection }) => {
+  const requiresConfirm = picked !== null && isSourceChanged(event, picked)
+  const isRead = Boolean(picked?.dataset)
+  const { searchColumns, displayColumns } = selection
+  const isChanged =
+    requiresConfirm ||
+    (isRead &&
+      !(
+        isSameList(searchColumns, event.searchColumns) &&
+        isSameList(displayColumns, event.displayColumns)
+      ))
+
+  return {
+    isChanged,
+    requiresConfirm,
+    payload:
+      isChanged && isRead
+        ? {
+            spreadsheetId: picked.spreadsheetId,
+            sheetId: picked.tab.sheetId,
+            searchColumns,
+            displayColumns: displayColumns.length ? displayColumns : null,
+          }
+        : null,
+  }
+}
+
+/**
+ * 이름과 시트를 함께 본 저장 가능 여부와 버튼 옆 안내
+ * @param {{ dataset, searchValue: string[], displayValue: string[] }} selection keepSelection 을 거친 고른 항목
+ * @param {boolean} canSync 시트 내용 반영을 시작할 수 있는지. 저장도 같은 잠금을 쓴다
+ * @param {boolean} isSyncing 반영하는 중인지
+ */
+export const getSheetEditState = ({
+  event,
+  picked,
+  selection,
+  canSync,
+  isSyncing,
+  ...titleAndProgress
+}) => {
+  const plan = getSheetEditPlan({ event, picked, selection: toColumns(selection) })
+  const edit = getEditState({
+    ...titleAndProgress,
+    event,
+    dataset: plan.isChanged ? picked : null,
+    searchValue: selection.searchValue,
+    displayValue: selection.displayValue,
+    isReading: picked !== null && (picked.isPicking || picked.status !== 'idle'),
+  })
+  const isBlocked = isSyncing || (plan.isChanged && (plan.payload === null || !canSync))
+
+  let { submitHint } = edit
+  if (edit.isTitleValid) {
+    const savesOnlyTitle = edit.isTitleChanged && !plan.isChanged
+    // 고를 항목이 없는 동안에는 항목이 모자란다고 알리지 않는다.
+    if (!picked?.dataset) submitHint = null
+    else if (!submitHint && !plan.requiresConfirm && !savesOnlyTitle) {
+      submitHint = SHEET_DETAIL_COPY.saveGuide
+    }
+  }
+
+  return { ...edit, ...plan, canSubmit: edit.canSubmit && !isBlocked, submitHint }
+}
+
+/** 지금 연결된 시트에서 저장된 탭을 고를 수 없는 까닭. 시트를 고르는 칸 안에 보인다. */
+export const getSourceNotice = (event, picked) => {
+  if (isSheetChanged(event, picked)) return null
+  if (picked.error?.kind === 'notFound') return SHEET_DETAIL_COPY.notFound
+
+  const { tabs, tab } = picked
+  const isTabMissing =
+    tab === null && tabs.length > 0 && !tabs.some(({ sheetId }) => sheetId === event.sheetTabId)
+  if (!isTabMissing) return null
+  const { title, description } = SHEET_DETAIL_COPY.tabMissing
+  return { title: title(event.sheetTabName), description }
+}
+
+/** 지금 연결된 탭의 1행에 저장된 항목이 없을 때의 안내. 없는 항목은 keepSelection 이 고른 것에서 뺀다. */
+export const getColumnNotice = (event, picked) => {
+  if (!picked.dataset || isSourceChanged(event, picked)) return null
+
+  const missing = [...event.searchColumns, ...event.displayColumns].filter(
+    (column) => !picked.dataset.headers.includes(column),
+  )
+  if (missing.length === 0) return null
+  const { title, description } = SHEET_DETAIL_COPY.columnMissing
+  return { title: title(missing.join('’, ‘')), description }
+}
+
+// 문구에서 ‘’ 안에 든 이름을 앞에서부터 찾아 나눈다. 이름은 굵게 보인다.
+const splitNames = (message, names) => {
+  const parts = []
+  let rest = message
+  for (const name of names) {
+    const start = rest.indexOf(`‘${name}’`) + 1
+    parts.push({ text: rest.slice(0, start) }, { text: name, isName: true })
+    rest = rest.slice(start + name.length)
+  }
+  return [...parts, { text: rest }]
+}
+
+/** 시트나 탭을 바꿔 저장하기 전의 확인 창 문구. message 는 이어 붙일 조각이다. */
+export const getConfirmCopy = ({ event, picked, isTitleChanged }) => {
+  const isOtherSheet = isSheetChanged(event, picked)
+  const copy = isOtherSheet ? SHEET_DETAIL_COPY.replaceConfirm : SHEET_DETAIL_COPY.replaceTabConfirm
+  const names = [...(isOtherSheet ? [picked.spreadsheetName] : []), picked.tab.title]
+  const message = splitNames(copy.message(...names), names)
+  if (!isTitleChanged) return { ...copy, message }
+
+  const { title, lead, confirm } = SHEET_DETAIL_COPY.replaceWithTitleConfirm
+  return { title, message: [{ text: `${lead} ` }, ...message], cancel: copy.cancel, confirm }
+}
+
+/** 저장하는 동안 화면을 막고 보일 문구 */
+export const getSheetWorkCopy = ({ isSheetSaved, isTitleChanged, eventTitle, targetTitle }) =>
+  isSheetSaved && !isTitleChanged
+    ? { message: SHEET_SYNC_COPY.syncing.title, detail: eventTitle }
+    : getWorkOverlayCopy({ isFileChanged: isSheetSaved, isTitleChanged, eventTitle, targetTitle })
+
+/** 저장에 성공한 뒤의 페이지. payload 는 보낸 본문, sheet 는 반영 결과(sheetSyncStore 의 sheet)다. */
+export const applySavedSheet = (event, payload, sheet) => ({
+  ...event,
+  ...sheet,
+  sheetSpreadsheetId: payload.spreadsheetId,
+  sheetTabId: payload.sheetId,
+  searchColumns: payload.searchColumns,
+  displayColumns: payload.displayColumns ?? [],
+})
+
+/** 다시 읽는 사이에 반영이 끝났으면 그 전의 내용이 담긴 답은 버린다. */
+export const keepNewerEvent = (event, nextEvent) =>
+  nextEvent.sheetSyncedAt < event.sheetSyncedAt ? event : nextEvent

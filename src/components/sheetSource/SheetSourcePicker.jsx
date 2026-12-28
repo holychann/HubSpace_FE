@@ -17,6 +17,8 @@ import {
   toSheetPickError,
 } from '../../utils/sheetSource'
 
+// notice 가 까닭을 알리는 오류. 같은 말을 두 번 하지 않게 아래에 따로 적지 않는다.
+const NOTICED_ERRORS = ['notFound', 'tabMissing']
 // 다시 읽어 볼 수 있는 오류. 나머지는 다른 시트를 고르거나 권한을 허용해야 풀린다.
 const RELOADABLE_ERRORS = ['content', 'tooLarge', 'retry', 'tabMissing']
 const PERMISSION_ERRORS = ['permission', 'reconnect']
@@ -29,6 +31,9 @@ const Spinner = () => <span className='sheetSource__spinner' aria-hidden='true' 
  * @param {typeof EMPTY_SHEET_SOURCE} value 고른 시트, 탭, 명단과 읽는 상태
  * @param {(update: (prev) => object) => void} onChange useState 의 set 함수처럼 앞 값을 받는 함수를 넘긴다.
  *   늦게 온 답이 그사이 바뀐 값을 덮지 않게 한다
+ * @param {() => void} onReloadTabs 탭 목록을 읽지 못해 '다시 읽기'를 눌렀을 때. 지금 연결된 탭까지 다시 고를 화면만 넘긴다
+ * @param {React.ReactNode} headingAction 제목 줄의 오른쪽 끝에 둘 것
+ * @param {React.ReactNode} notice 시트 이름 아래에 둘 안내. 연결된 시트나 탭을 쓸 수 없어 다시 골라야 하는 까닭이다
  * @param {boolean} isLeaveConfirmOpen 화면을 떠날지 묻는 창이 떠 있는지. 구글 파일 선택 창이 그 창을 가리므로 닫는다
  * @param {() => void} onGrantPermission 'Google 권한 허용하기'를 눌렀을 때. 입력값을 두고 구글로 가는 일은 화면이 한다
  */
@@ -36,6 +41,9 @@ export default function SheetSourcePicker({
   value,
   onChange,
   onGrantPermission,
+  onReloadTabs,
+  headingAction = null,
+  notice = null,
   isLeaveConfirmOpen = false,
   disabled = false,
 }) {
@@ -138,6 +146,7 @@ export default function SheetSourcePicker({
 
   const handleReload = () => {
     if (tab) readRows(spreadsheetId, tab)
+    else if (onReloadTabs) onReloadTabs()
     else readTabs({ spreadsheetId, spreadsheetName })
   }
 
@@ -185,8 +194,13 @@ export default function SheetSourcePicker({
   else if (isReadingRows) statusText = SHEET_SOURCE_COPY.loadingRows
   else if (dataset) statusText = SHEET_SOURCE_COPY.rowCount(dataset.rowCount)
 
+  const isNoticed = notice !== null && NOTICED_ERRORS.includes(error?.kind)
+  const shownError = isNoticed ? null : error
+  // 고른 시트가 없거나, 연결된 시트를 열 수 없어 이름만 남았다.
+  const needsSheet = !spreadsheetId || (isNoticed && error.kind === 'notFound')
+
   let step = null
-  if (!spreadsheetId) step = SHEET_SOURCE_COPY.pickSheetFirst
+  if (needsSheet) step = SHEET_SOURCE_COPY.pickSheetFirst
   else if (hasTabRow && !tab) step = SHEET_SOURCE_COPY.pickTab
 
   return (
@@ -200,13 +214,16 @@ export default function SheetSourcePicker({
           {SHEET_SOURCE_COPY.title}
         </div>
         {step && (
-          <div className={`sheetSource__step ${spreadsheetId ? 'sheetSource__step--tab' : ''}`}>
+          <div className={`sheetSource__step ${needsSheet ? '' : 'sheetSource__step--tab'}`}>
             {step}
           </div>
         )}
+        {headingAction}
       </div>
 
-      <div className={`sheetSource__box ${error && !dataset ? 'sheetSource__box--error' : ''}`}>
+      <div
+        className={`sheetSource__box ${shownError && !dataset ? 'sheetSource__box--error' : ''}`}
+      >
         <div className={`sheetSource__sheet ${spreadsheetId ? '' : 'sheetSource__sheet--empty'}`}>
           <img className='sheetSource__sheetIcon' src={googleSheetIcon} alt='' />
           <div className='sheetSource__sheetText'>
@@ -222,23 +239,25 @@ export default function SheetSourcePicker({
           <button
             type='button'
             ref={pickButtonRef}
-            className={spreadsheetId ? 'sheetSource__change' : 'sheetSource__pick'}
+            className={needsSheet ? 'sheetSource__pick' : 'sheetSource__change'}
             onClick={handlePick}
             disabled={isBlocked}
-            aria-label={spreadsheetId ? SHEET_SOURCE_COPY.changeSheet : undefined}
+            aria-label={needsSheet ? undefined : SHEET_SOURCE_COPY.changeSheet}
           >
-            {spreadsheetId ? (
+            {needsSheet ? (
+              SHEET_SOURCE_COPY.pickSheet
+            ) : (
               <>
                 <span className='sheetSource__wideOnly'>{SHEET_SOURCE_COPY.changeSheet}</span>
                 <span className='sheetSource__narrowOnly'>
                   {SHEET_SOURCE_COPY.changeSheetMobile}
                 </span>
               </>
-            ) : (
-              SHEET_SOURCE_COPY.pickSheet
             )}
           </button>
         </div>
+
+        {notice}
 
         {status === 'tabs' && (
           <div className='sheetSource__loadingTabs'>
@@ -321,13 +340,13 @@ export default function SheetSourcePicker({
         )}
       </div>
 
-      {error && (
+      {shownError && (
         <div className='sheetSource__error'>
           <div className='sheetSource__errorText' role='alert'>
             <AlertIcon className='sheetSource__errorIcon' aria-hidden='true' />
-            <span>{error.message}</span>
+            <span>{shownError.message}</span>
           </div>
-          {RELOADABLE_ERRORS.includes(error.kind) && (
+          {RELOADABLE_ERRORS.includes(shownError.kind) && (
             <button
               type='button'
               className='sheetSource__errorLink'
@@ -338,7 +357,7 @@ export default function SheetSourcePicker({
               <ReloadIcon className='sheetSource__reloadIcon' aria-hidden='true' />
             </button>
           )}
-          {PERMISSION_ERRORS.includes(error.kind) && (
+          {PERMISSION_ERRORS.includes(shownError.kind) && (
             <button
               type='button'
               className='sheetSource__errorLink'

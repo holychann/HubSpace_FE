@@ -10,6 +10,7 @@ import CsvDetailPage from '../pages/csvDetailPage/entry/CsvDetailPage'
 import FormCreatePage from '../pages/formCreatePage/entry/FormCreatePage'
 import FormDetailPage from '../pages/formDetailPage/entry/FormDetailPage'
 import SheetCreatePage from '../pages/sheetCreatePage/entry/SheetCreatePage'
+import SheetDetailPage from '../pages/sheetDetailPage/entry/SheetDetailPage'
 import UserDetailPage from '../pages/userDetailPage/entry/UserDetailPage'
 import UserResultPage from '../pages/userResultPage/entry/UserResultPage'
 import PolicyPage from '../pages/policyPage/entry/PolicyPage'
@@ -81,6 +82,7 @@ export const AppRouter = createBrowserRouter([
               { path: 'newsheet', element: <SheetCreatePage /> },
               { path: 'editcsv/:id', element: <CsvDetailPage /> },
               { path: 'editform/:id', element: <FormDetailPage /> },
+              { path: 'editsheet/:id', element: <SheetDetailPage /> },
             ],
           },
         ],

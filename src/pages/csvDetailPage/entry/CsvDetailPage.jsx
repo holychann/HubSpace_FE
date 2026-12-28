@@ -1,6 +1,6 @@
 import './CsvDetailPage.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import EventButton from '../../../components/eventButton/EventButton'
 import CsvFileUpload from '../../../components/csvFileUpload/CsvFileUpload'
@@ -397,6 +397,9 @@ function CsvEventEditor({ eventId }) {
   const handleConfirmClose = () => setIsConfirmOpen(false)
 
   const goDashboard = () => navigate('/dashboard')
+
+  // 시트로 만든 페이지는 시트를 다시 고르고 반영하는 화면이 따로 있다. 그 화면은 시트로 만들지 않은 페이지만 이리로 넘긴다.
+  if (event?.sheetSpreadsheetId) return <Navigate to={`/editsheet/${event.id}`} replace />
 
   const renderStatus = ({ title, message }) => (
     <div className='csvDetail-status' role='alert'>

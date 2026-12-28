@@ -242,6 +242,21 @@ export const SHEET_DETAIL_COPY = {
     cancel: '취소',
     confirm: '변경',
   },
+  // 아래 둘은 시안에 없다. 사용자가 아직 확정하지 않았다
+  // 시트는 그대로 두고 탭만 바꿀 때
+  replaceTabConfirm: {
+    title: '탭을 변경할까요?',
+    message: (tabName) =>
+      `‘${tabName}’ 탭으로 기존 명단 전체가 교체됩니다. 페이지 ID와 조회 링크는 유지됩니다.`,
+    cancel: '취소',
+    confirm: '변경',
+  },
+  // 페이지 이름도 함께 바꿀 때. 본문은 위 두 문구 앞에 lead 를 붙인다
+  replaceWithTitleConfirm: {
+    title: '변경 사항을 저장할까요?',
+    lead: '페이지 이름 변경과 함께',
+    confirm: '저장',
+  },
 }
 
 // 생성 방식 선택지(4-01~4-04)

@@ -292,9 +292,10 @@ test('선택 창에 쓸 토큰과 시트로 만들기의 성공을 돌려준다'
   })
 })
 
-test('명단은 읽히고 만들기만 실패하는 시트를 고를 수 있다', async () => {
+test('명단은 읽히고 만들기와 다시 고르기의 저장만 실패하는 시트를 고를 수 있다', async () => {
   const cases = [
     ['create-content-error', 400, 'EVENT-400', '시트의 1행에서 ‘학번’ 항목을 찾을 수 없어요.'],
+    ['create-tab-missing', 404, 'SHEET-404-TAB', '시트에서 탭을 찾을 수 없습니다.'],
     [
       'create-not-found',
       404,
@@ -310,7 +311,30 @@ test('명단은 읽히고 만들기만 실패하는 시트를 고를 수 있다'
     )
     assert.equal(response.status, status, name)
     assert.deepEqual(response.data, { success: false, error: { errorCode, errorMessage } })
+
+    const relinked = await catchError(
+      relink('success', {
+        spreadsheetId,
+        sheetId: 0,
+        searchColumns: ['이름', '학번'],
+        displayColumns: [],
+      }),
+    )
+    assert.deepEqual(relinked.response, response, name)
   }
+})
+
+test('저장한 항목의 이름이 바뀐 시트를 고를 수 있다', async () => {
+  const { spreadsheetName, tabs } = (await readTabs('renamed-columns')).data
+  assert.equal(spreadsheetName, '2026-2 학생회비 납부 명단 최종본')
+  assert.deepEqual(
+    tabs.map(({ title }) => title),
+    ['1차 납부', '2차 납부', '환불 요청'],
+  )
+
+  const { rows } = (await readRows('renamed-columns', 0)).data
+  assert.deepEqual(rows[0], ['이름', '학번 8자리', '납부 여부', '입금일'])
+  assert.equal(rows.length, 132)
 })
 
 test('시트의 탭 목록과 고른 탭의 명단, 빈 탭, 표 제목이 있는 탭을 읽는다', async () => {
@@ -395,6 +419,25 @@ test('시트를 다시 고르면 새 시트와 항목이 목록과 상세에 반
   assert.equal(listed.fileName, data.fileName)
 })
 
+test('다시 골라 저장한 답의 확인할 행은 페이지가 아니라 고른 시트를 따른다', async () => {
+  const save = async (name, sheetName) =>
+    (
+      await relink(name, {
+        spreadsheetId: `preview-spreadsheet-${sheetName}`,
+        sheetId: 0,
+        searchColumns: ['이름', '학번'],
+        displayColumns: ['납부 여부'],
+      })
+    ).data
+
+  const many = await save('issues', 'many-issues')
+  assert.equal(many.rowCount, 214)
+  assert.equal(many.missingRowCount, 36)
+  const none = await save('issues', 'success')
+  assert.equal(none.missingRowCount, 0)
+  assert.equal(none.duplicateGroupCount, 0)
+})
+
 test('다시 고르기는 고른 시트를 읽지 못하거나 페이지의 저장이 실패하면 오류를 준다', async () => {
   const selection = {
     spreadsheetId: 'preview-spreadsheet-success',
@@ -441,7 +484,14 @@ test('확인할 행이 있는 시트는 읽은 내용도 반영의 답과 같다
 })
 
 test('읽은 행은 서버처럼 빈 행이 아니면 폭이 모두 같다', async () => {
-  for (const name of ['success', 'issues', 'many-issues', 'column-missing', 'content-error']) {
+  for (const name of [
+    'success',
+    'issues',
+    'many-issues',
+    'column-missing',
+    'content-error',
+    'renamed-columns',
+  ]) {
     for (const { sheetId, title } of (await readTabs(name)).data.tabs) {
       const { rows } = (await readRows(name, sheetId)).data
       const widths = new Set(rows.map((row) => row.length).filter((width) => width > 0))

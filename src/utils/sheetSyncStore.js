@@ -1,4 +1,5 @@
-// 페이지마다 시트 내용 반영이 어디까지 됐는지. 최대 65초가 걸려 그사이 화면을 나갔다 돌아올 수 있으므로 화면 밖에 둔다.
+// 페이지마다 시트 내용 반영이 어디까지 됐는지. 상세정보에서 시트를 다시 골라 저장하는 것도 서버가 시트를 읽어 반영하므로 함께 다룬다.
+// 최대 65초가 걸려 그사이 화면을 나갔다 돌아올 수 있으므로 화면 밖에 둔다.
 // 안내는 메모리에만 두고, 누른 시각만 브라우저에 적는다(sheetSyncLock.js).
 // 브라우저 전역에 기대지 않아 node --test 로 검사한다.
 import { updateCachedSheetSync } from './eventListCache.js'
@@ -15,6 +16,7 @@ const toSheet = ({ count, fileName, sheetTabName, sheetSyncedAt }) =>
 /**
  * @param getSessionId 지금 로그인 세션의 id 를 돌려주는 함수
  * @param syncSheet  페이지 id 를 받아 반영하고 결과를 돌려주는 함수(sheetApi.js)
+ * @param relinkSheet 페이지 id 와 고른 시트, 탭, 항목을 받아 저장하고 같은 모양의 결과를 돌려주는 함수(sheetApi.js)
  * @param fetchEvent 페이지 id 를 받아 상세를 읽는 함수. { count, fileName, sheetTabName, sheetSyncedAt } 이 있어야 한다
  * @param storage    누른 시각을 적을 저장소. 쓸 수 없으면 없어도 된다
  * @param now        지금 시각(ms)
@@ -23,6 +25,7 @@ const toSheet = ({ count, fileName, sheetTabName, sheetSyncedAt }) =>
 export const createSheetSyncStore = ({
   getSessionId,
   syncSheet,
+  relinkSheet,
   fetchEvent,
   storage,
   now = Date.now,
@@ -79,14 +82,15 @@ export const createSheetSyncStore = ({
     scheduleCheck(eventId, lock.startedAt)
   }
 
-  const sync = async (eventId, syncedAtBefore) => {
-    if (!canStartSync(getState(eventId))) return
+  // send 를 불러 반영하고 결과를 돌려준다. 시작하지 않았거나 그사이 세션이 바뀌었으면 null 이다.
+  const run = async (eventId, syncedAtBefore, send) => {
+    if (!canStartSync(getState(eventId))) return null
 
     // 다른 탭에서 누른 반영이 아직 끝나지 않았거나 결과를 모른다.
     const otherLock = readSyncLock(storage, eventId, now())
     if (otherLock) {
       waitForResult(eventId, 'unknown', otherLock)
-      return
+      return null
     }
 
     const lock = { startedAt: now(), syncedAtBefore }
@@ -95,14 +99,25 @@ export const createSheetSyncStore = ({
     setState(eventId, { status: 'syncing', ...lock })
 
     const startedSession = getSession()
-    const outcome = await syncSheet(eventId).then(toSyncOutcome, toSyncOutcome)
+    const outcome = await send()
     // 끝난 반영이면 그사이 세션이 바뀌었어도 잠가 둘 까닭이 없다.
     if (outcome.status !== 'unknown') clearSyncLock(storage, eventId, lock.startedAt)
-    if (getSession() !== startedSession) return
+    if (getSession() !== startedSession) return null
 
     if (outcome.status === 'unknown') waitForResult(eventId, 'unknown', lock)
     else finish(eventId, outcome)
+    return outcome
   }
+
+  const sync = (eventId, syncedAtBefore) =>
+    run(eventId, syncedAtBefore, () => syncSheet(eventId).then(toSyncOutcome, toSyncOutcome))
+
+  const relink = (eventId, syncedAtBefore, payload, tabName) =>
+    run(eventId, syncedAtBefore, async () => {
+      const outcome = await relinkSheet(eventId, payload).then(toSyncOutcome, toSyncOutcome)
+      // 카드가 보여 주는 탭이 아니라 저장하려던 탭이 없는 것이다.
+      return outcome.reason === 'tabMissing' ? { ...outcome, tabName } : outcome
+    })
 
   const check = async (eventId) => {
     const { status, startedAt, syncedAtBefore } = getState(eventId)
@@ -136,6 +151,11 @@ export const createSheetSyncStore = ({
   return {
     /** 반영한다. syncedAtBefore 는 누를 때 화면이 보여 주던 반영 시각이다. 버튼이 꺼져 있을 상태면 아무 일도 하지 않는다 */
     sync,
+    /**
+     * 다시 고른 시트를 저장한다. payload 는 저장 요청의 본문, tabName 은 고른 탭의 이름이다.
+     * 상태와 잠금은 sync 와 같고, 화면이 이어서 할 일을 정하게 결과(toSyncOutcome)를 돌려준다. 시작하지 않았으면 null 이다
+     */
+    relink,
     /** 결과를 모를 때 반영 시각을 읽어 끝났는지 확인한다 */
     check,
     /** 안내를 닫는다. 버튼이 꺼진 동안의 안내는 닫히지 않는다 */
