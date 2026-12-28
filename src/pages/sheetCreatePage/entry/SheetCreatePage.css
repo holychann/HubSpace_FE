@@ -1,0 +1,74 @@
+/* 틀, 제목, 이름 칸, 버튼의 모양과 다크 테마는 CsvCreatePage.css 가 정한다. 여기서는 시안의 간격만 덮는다. */
+.sheetCreate {
+  --sheet-create-gap: 28px;
+}
+
+.sheetCreate .csvCreate-container {
+  padding-top: 40px;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
+.sheetCreate .csvCreate-header {
+  padding: 4px 0 calc(4px + var(--sheet-create-gap));
+}
+
+.sheetCreate .csvCreate-title {
+  line-height: 32px;
+}
+
+.sheetCreate .csvCreate-notice,
+.sheetCreate .csvCreate-name,
+.sheetCreate .sheetSource,
+.sheetCreate .csvColumnSelect,
+.sheetCreate .csvPreview {
+  margin: 0 0 var(--sheet-create-gap);
+}
+
+/* 안내 문장이 길어 폰에서 줄이 바뀐다. 낱말 가운데에서 끊지 않는다. */
+.sheetCreate .createNotice__item {
+  word-break: keep-all;
+}
+
+.sheetCreate .csvCreate-name,
+.sheetCreate .csvColumnSelect {
+  padding-top: 36px;
+}
+
+/* 'Google 시트' 칸의 제목과 줄 높이를 맞춘다. */
+.sheetCreate .eventInput-title,
+.sheetCreate .csvColumnSelect__title--title {
+  line-height: 26px;
+}
+
+.sheetCreate .csvCreate-action {
+  padding-top: 8px;
+}
+
+@media (max-width: 767px) {
+  .sheetCreate {
+    --sheet-create-gap: 24px;
+  }
+
+  .sheetCreate .csvCreate-container {
+    padding-top: 32px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .sheetCreate .csvCreate-header {
+    padding: 0 0 var(--sheet-create-gap);
+  }
+
+  .sheetCreate .csvCreate-title {
+    line-height: 30px;
+  }
+
+  .sheetCreate .csvCreate-name,
+  .sheetCreate .csvColumnSelect {
+    padding-top: 20px;
+  }
+
+  .sheetCreate .eventInput-title,
+  .sheetCreate .csvColumnSelect__title--title {
+    line-height: 22px;
+  }
+}

@@ -1,0 +1,686 @@
+/* 구글 시트와 탭을 고르는 칸. 데스크톱은 탭을 버튼 줄로, 모바일(767px 이하)은 세로 목록이나 고른 탭 한 줄로 보여 준다. */
+.sheetSource {
+  /* reset.css 가 section 을 flex 로 둔다. */
+  display: block;
+  position: relative;
+  padding: 36px 40px 40px;
+  border-radius: 10px;
+  background-color: var(--color-white);
+}
+
+.sheetSource__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sheetSource button {
+  flex: none;
+}
+
+.sheetSource button:disabled {
+  cursor: not-allowed;
+}
+
+/* ================= 제목 ================= */
+.sheetSource__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+}
+
+.sheetSource__title {
+  font-size: 18px;
+  font-weight: var(--font-medium);
+  line-height: 26px;
+  color: var(--color-text);
+}
+
+.sheetSource__step {
+  padding: 0 10px;
+  border-radius: 99px;
+  background-color: rgb(45 59 134 / 0.08);
+  color: #2d3b86;
+  font-size: 11px;
+  font-weight: var(--font-medium);
+  line-height: 20px;
+}
+
+/* ================= 고른 시트 ================= */
+.sheetSource__box {
+  overflow: hidden;
+  border: 1px solid #cfd7ea;
+  border-radius: 12px;
+}
+
+.sheetSource__box--error {
+  border-color: rgb(231 0 0 / 0.45);
+}
+
+.sheetSource__sheet {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 12px 16px 12px 20px;
+}
+
+.sheetSource__sheetIcon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.sheetSource__sheetText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 시트 이름은 길면 두 줄까지 보인다. */
+.sheetSource__sheetName {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: var(--font-medium);
+  line-height: 22px;
+}
+
+.sheetSource__emptyText {
+  word-break: keep-all;
+  color: #667196;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.sheetSource__sheetStatus {
+  color: #4b5682;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.sheetSource .sheetSource__pick {
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 10px;
+  background-color: var(--color-text);
+  color: var(--color-white);
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  line-height: 22px;
+}
+
+.sheetSource .sheetSource__change {
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid #c9d1e8;
+  border-radius: 10px;
+  background-color: var(--color-white);
+  color: var(--color-text);
+  font-size: 13.5px;
+  font-weight: var(--font-medium);
+  line-height: 20px;
+}
+
+.sheetSource__pick:disabled,
+.sheetSource__change:disabled,
+.sheetSource__textButton:disabled,
+.sheetSource__errorLink:disabled {
+  opacity: 0.45;
+}
+
+.sheetSource__narrowOnly,
+.sheetSource__selectedTab,
+.sheetSource__listTitle,
+.sheetSource__more {
+  display: none;
+}
+
+/* ================= 읽는 중 ================= */
+.sheetSource__spinner {
+  --ring-size: 15px;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  border: 2px solid #d6e4ff;
+  border-top-color: var(--color-main);
+  border-radius: 50%;
+  transform: rotate(45deg);
+  animation: sheetSource-spin 0.9s linear infinite;
+}
+
+@keyframes sheetSource-spin {
+  to {
+    transform: rotate(405deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetSource__spinner {
+    animation: none;
+  }
+}
+
+.sheetSource__reading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sheetSource__loadingTabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  border-top: 1px solid #e3e8f4;
+  background-color: #fafbfe;
+  color: #4b5682;
+  font-size: 13px;
+  line-height: 22px;
+}
+
+/* ================= 탭 고르기 ================= */
+.sheetSource__tabs {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 20px;
+  border-top: 1px solid #e3e8f4;
+  background-color: #fafbfe;
+}
+
+.sheetSource__tabLabel {
+  flex: none;
+  width: 38px;
+  padding-left: 6px;
+  color: #4b5682;
+  font-size: 13px;
+  line-height: 38px;
+}
+
+.sheetSource__tabList {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheetSource .sheetSource__tab {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid #d5dcee;
+  border-radius: 9px;
+  background-color: var(--color-white);
+  color: var(--color-text-additional);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.sheetSource .sheetSource__tab--selected {
+  border: 1.5px solid var(--color-text);
+  color: var(--color-text);
+  font-weight: var(--font-medium);
+}
+
+.sheetSource__tab:disabled {
+  opacity: 0.6;
+}
+
+.sheetSource__tabMark {
+  display: flex;
+  flex: none;
+}
+
+.sheetSource__tabMark:empty {
+  display: none;
+}
+
+.sheetSource__tabName {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheetSource__tabStatus {
+  flex: none;
+  padding: 8px 0;
+  color: #4b5682;
+  font-size: 13px;
+  line-height: 22px;
+}
+
+@media (hover: hover) {
+  .sheetSource .sheetSource__pick:hover:not(:disabled) {
+    box-shadow: 0 3px 8px rgb(5 0 100 / 0.16);
+  }
+
+  .sheetSource .sheetSource__change:hover:not(:disabled) {
+    background-color: #f5f7fd;
+  }
+
+  .sheetSource .sheetSource__tab:hover:not(:disabled) {
+    border-color: var(--color-text);
+  }
+
+  .sheetSource__textButton:hover:not(:disabled),
+  .sheetSource__errorLink:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* ================= 오류 ================= */
+.sheetSource__error {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.sheetSource__errorText {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  color: var(--color-exit);
+  font-size: 13px;
+  line-height: 19.5px;
+}
+
+.sheetSource__errorIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+}
+
+.sheetSource__errorLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: #2d3b86;
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  line-height: 22px;
+}
+
+.sheetSource__reloadIcon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-left: 4px;
+}
+
+.sheetSource__linkChevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transform: rotate(-90deg);
+}
+
+@media (max-width: 767px) {
+  .sheetSource {
+    padding: 20px;
+    border-radius: 12px;
+  }
+
+  .sheetSource__heading {
+    column-gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .sheetSource__title {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  /* 모바일은 같은 말이 탭 목록의 제목에 있다. */
+  .sheetSource__step--tab,
+  .sheetSource__wideOnly,
+  .sheetSource__tabLabel,
+  .sheetSource__tabStatus {
+    display: none;
+  }
+
+  .sheetSource__narrowOnly {
+    display: inline;
+  }
+
+  .sheetSource__sheet {
+    gap: 10px;
+    min-height: 68px;
+    padding: 12px 4px 12px 14px;
+  }
+
+  .sheetSource__sheet--empty {
+    padding-right: 12px;
+  }
+
+  .sheetSource__sheetIcon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .sheetSource__sheetName {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .sheetSource__sheetStatus {
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  .sheetSource__sheetStatus .sheetSource__reading {
+    gap: 6px;
+  }
+
+  .sheetSource__sheetStatus .sheetSource__spinner {
+    --ring-size: 14px;
+  }
+
+  .sheetSource .sheetSource__pick {
+    height: 44px;
+    padding: 0 14px;
+    font-size: 13.5px;
+  }
+
+  .sheetSource .sheetSource__change,
+  .sheetSource__textButton {
+    height: 44px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: #2d3b86;
+    font-size: 13.5px;
+    font-weight: var(--font-medium);
+    line-height: 20px;
+  }
+
+  .sheetSource__loadingTabs {
+    gap: 14px;
+    min-height: 64px;
+    padding: 10px 14px 10px 18px;
+    line-height: 19px;
+  }
+
+  .sheetSource__loadingTabs .sheetSource__spinner {
+    --ring-size: 16px;
+  }
+
+  /* 탭 목록. 고른 뒤에는 접히고 '탭 바꾸기'를 누르면 다시 열린다. */
+  .sheetSource__tabs {
+    display: none;
+    padding: 0;
+    background: none;
+  }
+
+  .sheetSource__tabs--open {
+    display: block;
+  }
+
+  .sheetSource__listTitle {
+    display: block;
+    padding: 14px 14px 8px;
+    color: var(--color-text);
+    font-size: 14px;
+    font-weight: var(--font-medium);
+    line-height: 22px;
+  }
+
+  .sheetSource__tabList {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .sheetSource .sheetSource__tab,
+  .sheetSource .sheetSource__tab--selected {
+    display: flex;
+    gap: 10px;
+    height: auto;
+    min-height: 48px;
+    padding: 12px 14px;
+    border: none;
+    border-radius: 0;
+    background: none;
+    text-align: left;
+  }
+
+  .sheetSource .sheetSource__tab + button {
+    border-top: 1px solid #eef1f8;
+  }
+
+  .sheetSource .sheetSource__tab--folded {
+    display: none;
+  }
+
+  .sheetSource .sheetSource__tab:focus-visible,
+  .sheetSource .sheetSource__more:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .sheetSource__tabName {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .sheetSource__tabMark,
+  .sheetSource__tabMark:empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    margin: 0 2px;
+    border: 1.5px solid #b3bdd9;
+    border-radius: 50%;
+  }
+
+  .sheetSource__tab--selected .sheetSource__tabMark,
+  .sheetSource__tabMark--selected {
+    border: none;
+    background-color: var(--color-text);
+    color: var(--color-white);
+  }
+
+  .sheetSource__tabMark svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .sheetSource .sheetSource__more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 12px 14px 12px 48px;
+    color: #2d3b86;
+    font-size: 14px;
+    font-weight: var(--font-medium);
+    line-height: 22px;
+  }
+
+  .sheetSource__more svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .sheetSource__selectedTab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 10px 4px 10px 14px;
+    border-top: 1px solid #e3e8f4;
+    background-color: #fafbfe;
+  }
+
+  .sheetSource__selectedName {
+    overflow-wrap: anywhere;
+    color: var(--color-text);
+    font-size: 14px;
+    font-weight: var(--font-medium);
+    line-height: 20px;
+  }
+
+  .sheetSource__error {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* 안쪽 여백만큼 당겨 글자를 왼쪽 끝에 맞춘다. */
+  .sheetSource__errorLink {
+    height: 44px;
+    margin-left: -8px;
+  }
+}
+
+/* 다크 테마(이벤트 생성 화면). 색은 palette.css 의 --home-dark-* 다. */
+[data-theme='dark'] .sheetSource {
+  background-color: var(--home-dark-surface);
+}
+
+[data-theme='dark'] .sheetSource__title,
+[data-theme='dark'] .sheetSource__sheetName,
+[data-theme='dark'] .sheetSource__listTitle,
+[data-theme='dark'] .sheetSource__selectedName {
+  color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .sheetSource__step {
+  background-color: rgb(173 185 244 / 0.1);
+  color: var(--home-dark-icon);
+}
+
+[data-theme='dark'] .sheetSource__box {
+  border-color: var(--home-dark-border);
+}
+
+[data-theme='dark'] .sheetSource__box--error {
+  border-color: rgb(255 143 143 / 0.5);
+}
+
+[data-theme='dark'] .sheetSource__emptyText,
+[data-theme='dark'] .sheetSource__sheetStatus,
+[data-theme='dark'] .sheetSource__loadingTabs,
+[data-theme='dark'] .sheetSource__tabLabel,
+[data-theme='dark'] .sheetSource__tabStatus {
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .sheetSource .sheetSource__pick {
+  background-color: var(--home-dark-accent);
+  color: var(--home-dark-on-accent);
+}
+
+[data-theme='dark'] .sheetSource .sheetSource__change {
+  border-color: var(--home-dark-border);
+  background-color: var(--home-dark-control);
+  color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .sheetSource__spinner {
+  border-color: rgb(173 185 244 / 0.22);
+  border-top-color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .sheetSource__loadingTabs,
+[data-theme='dark'] .sheetSource__tabs,
+[data-theme='dark'] .sheetSource__selectedTab {
+  border-top-color: var(--home-dark-border-soft);
+  background-color: var(--home-dark-control);
+}
+
+[data-theme='dark'] .sheetSource .sheetSource__tab {
+  border-color: var(--home-dark-border);
+  background-color: var(--home-dark-surface);
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .sheetSource .sheetSource__tab--selected {
+  border-color: var(--home-dark-accent);
+  color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .sheetSource__errorText {
+  color: var(--home-dark-danger);
+}
+
+/* 경고 아이콘은 빨간색으로 그려진 SVG 라 색을 덮어쓴다. */
+[data-theme='dark'] .sheetSource__errorIcon [stroke] {
+  stroke: var(--home-dark-danger);
+}
+
+[data-theme='dark'] .sheetSource__errorIcon [fill]:not([fill='none']) {
+  fill: var(--home-dark-danger);
+}
+
+[data-theme='dark'] .sheetSource__errorLink {
+  color: var(--home-dark-accent);
+}
+
+@media (hover: hover) {
+  [data-theme='dark'] .sheetSource .sheetSource__pick:hover:not(:disabled) {
+    box-shadow: 0 3px 10px rgb(173 185 244 / 0.24);
+  }
+
+  [data-theme='dark'] .sheetSource .sheetSource__change:hover:not(:disabled) {
+    background-color: var(--home-dark-raised);
+  }
+
+  [data-theme='dark'] .sheetSource .sheetSource__tab:hover:not(:disabled) {
+    border-color: var(--home-dark-accent);
+  }
+}
+
+@media (max-width: 767px) {
+  [data-theme='dark'] .sheetSource .sheetSource__change,
+  [data-theme='dark'] .sheetSource__textButton,
+  [data-theme='dark'] .sheetSource .sheetSource__more {
+    background: none;
+    color: var(--home-dark-accent);
+  }
+
+  [data-theme='dark'] .sheetSource__tabs,
+  [data-theme='dark'] .sheetSource .sheetSource__tab {
+    background: none;
+  }
+
+  [data-theme='dark'] .sheetSource .sheetSource__tab + button {
+    border-top-color: var(--home-dark-border-soft);
+  }
+
+  [data-theme='dark'] .sheetSource__tabMark {
+    border-color: var(--home-dark-border-strong);
+  }
+
+  [data-theme='dark'] .sheetSource__tab--selected .sheetSource__tabMark,
+  [data-theme='dark'] .sheetSource__tabMark--selected {
+    background-color: var(--home-dark-accent);
+    color: var(--home-dark-on-accent);
+  }
+}

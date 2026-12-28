@@ -125,6 +125,14 @@ export const SHEET_READ_ERROR_COPY = {
   officeFile:
     '엑셀 파일은 연결할 수 없어요. Google 스프레드시트로 저장한 뒤 다시 고르거나 ‘파일로 만들기’를 이용해주세요.',
   tooLarge: '시트가 너무 커서 읽을 수 없어요. (10MB 초과)',
+  // 아래 네 문구는 시안에 없다. 사용자가 아직 확정하지 않았다
+  // 구글 오류나 응답 없음
+  retry: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 읽어 주세요.',
+  tabMissing: (tabName) => `시트에서 ‘${tabName}’ 탭을 찾을 수 없습니다. 탭을 다시 골라 주세요.`,
+  // 구글 파일 선택 창을 불러오지 못했을 때
+  picker: 'Google 파일 선택 창을 열지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  // 권한 안내 창(GooglePermissionModal)의 제목과 같은 말. 서버의 GOOGLE-403 문구는 폼 만들기의 말이라 쓰지 않는다
+  permission: 'Google 권한이 필요합니다.',
 }
 
 // 시트 미리보기 영역
@@ -155,6 +163,8 @@ export const SHEET_PREVIEW_COPY = {
 // 만들기 화면(2-01~2-30)
 export const SHEET_CREATE_COPY = {
   pageTitle: '새 조회 페이지 생성 - SHEET',
+  // 권한을 허용하고 돌아왔을 때. 폼 만들기 문구의 첫 문장이다
+  permissionConfirmed: 'Google 권한 설정을 확인했습니다.',
   // 위쪽 안내 '확인해주세요'의 항목(2-29, 2-30). CreateNotice 의 items 로 넘긴다
   noticeItems: [
     {

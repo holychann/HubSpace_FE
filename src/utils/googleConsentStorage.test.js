@@ -5,6 +5,7 @@ import {
   consumeGoogleConsentDraft,
   consumeGoogleConsentReturnPath,
   hasPendingGoogleConsent,
+  readGoogleConsentDraft,
   saveGoogleConsentRequest,
 } from './googleConsentStorage.js'
 
@@ -32,6 +33,35 @@ test('경로를 주지 않으면 폼 만들기로 돌아오고 입력값도 그�
   saveGoogleConsentRequest(draft)
   assert.equal(consumeGoogleConsentReturnPath(), '/newform')
   assert.deepEqual(consumeGoogleConsentDraft(), draft)
+})
+
+test('시트에서_저장한_입력값은_폼_만들기에서_꺼내지_못한다', () => {
+  saveGoogleConsentRequest({ eventTitle: 'MT' }, '/newsheet')
+  assert.equal(consumeGoogleConsentDraft(), null)
+  assert.deepEqual(consumeGoogleConsentDraft('/newsheet'), { eventTitle: 'MT' })
+  // 한 번 꺼내면 지운다.
+  assert.equal(consumeGoogleConsentDraft('/newsheet'), null)
+})
+
+test('입력값을_읽기만_하면_지우지_않는다', () => {
+  saveGoogleConsentRequest({ eventTitle: 'MT' }, '/newsheet')
+  assert.deepEqual(readGoogleConsentDraft('/newsheet'), { eventTitle: 'MT' })
+  assert.deepEqual(consumeGoogleConsentDraft('/newsheet'), { eventTitle: 'MT' })
+  assert.equal(readGoogleConsentDraft('/newsheet'), null)
+})
+
+test('폼에서_저장한_입력값은_시트_만들기에서_꺼내지_못한다', () => {
+  const draft = { eventTitle: 'MT', selectedFields: ['이름', '학번', ''] }
+  saveGoogleConsentRequest(draft)
+  assert.equal(consumeGoogleConsentDraft('/newsheet'), null)
+  assert.deepEqual(consumeGoogleConsentDraft(), draft)
+})
+
+test('경로를_주지_않으면_지금처럼_폼의_입력값을_꺼낸다', () => {
+  saveGoogleConsentRequest({ eventTitle: '폼' })
+  saveGoogleConsentRequest({ eventTitle: '시트' }, '/newsheet')
+  assert.deepEqual(consumeGoogleConsentDraft(), { eventTitle: '폼' })
+  assert.deepEqual(consumeGoogleConsentDraft('/newsheet'), { eventTitle: '시트' })
 })
 
 test('허용한 경로만 돌려준다', () => {
