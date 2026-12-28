@@ -234,3 +234,22 @@ export const getSyncNotice = (state, event, now) => {
     canDismiss: canStartSync(state),
   }
 }
+
+/**
+ * 상태가 바뀔 때 화면 낭독기가 한 번 읽을 글. 초마다 다시 읽지 않도록 남은 시간은 넣지 않는다.
+ * 실패는 보이는 안내를 role='alert' 로 바로 읽게 하므로 빈 글이다.
+ */
+export const getSyncAnnouncement = (state, event) => {
+  if (state.status === 'checking') return COPY.unknown.checking
+
+  const notice = getSyncNotice(state, event)
+  if (!notice || notice.tone === 'error') return ''
+
+  const { title, lines, issues } = notice
+  // unchanged 의 둘째 줄이 남은 시간이다.
+  const steadyLines = state.status === 'unchanged' ? lines.slice(0, 1) : lines
+  return [title, ...steadyLines, issues?.title, ...(issues?.lines ?? [])]
+    .filter(Boolean)
+    .map((line) => line.text ?? line)
+    .join(' ')
+}

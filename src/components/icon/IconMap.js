@@ -13,6 +13,7 @@ import buttonExternal from '../../assets/button/button-external.svg?react'
 import dashboardCsv from '../../assets/dashboard/dashboard-csv.svg?react'
 import dashboardDate from '../../assets/dashboard/dashboard-date.svg?react'
 import dashboardForm from '../../assets/dashboard/dashboard-form.svg?react'
+import dashboardSheet from '../../assets/dashboard/dashboard-sheet.svg?react'
 import dashboardImageForm from '../../assets/dashboard/dashboard-image-form.svg?react'
 import dashboardImageCsv from '../../assets/dashboard/dashboard-image-csv.svg?react'
 import dashboardView from '../../assets/dashboard/dashboard-view.svg?react'
@@ -40,6 +41,7 @@ export const IconMap = {
   'dashboard-csv': dashboardCsv,
   'dashboard-date': dashboardDate,
   'dashboard-form': dashboardForm,
+  'dashboard-sheet': dashboardSheet,
   'dashboard-image-form': dashboardImageForm,
   'dashboard-image-csv': dashboardImageCsv,
   'dashboard-view': dashboardView,

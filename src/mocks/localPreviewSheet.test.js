@@ -107,6 +107,8 @@ test('주소에 sheetPreview=all 이 있을 때만 나머지 경우의 시트 �
       'preview-sheet-success',
       'preview-sheet-issues',
       'preview-sheet-many-issues',
+      'preview-sheet-large-group',
+      'preview-sheet-long-names',
       'preview-sheet-column-missing',
       'preview-sheet-tab-missing',
       'preview-sheet-not-found',
@@ -209,6 +211,13 @@ test('확인할 행은 개수와 함께 10개까지만 돌려준다', async () =
   assert.equal(many.duplicateGroupCount, 6)
   assert.equal(many.duplicateGroups.length, 6)
   assert.deepEqual(many.duplicateGroups[0].rowNumbers, [8, 31])
+
+  // 한 묶음에 겹친 행이 많으면 행 번호는 10개까지, 전체 개수는 rowCount 로 준다.
+  const { data: large } = await sync('large-group')
+  assert.equal(large.missingRowCount, 0)
+  assert.equal(large.duplicateGroupCount, 1)
+  assert.equal(large.duplicateGroups[0].rowNumbers.length, 10)
+  assert.equal(large.duplicateGroups[0].rowCount, 15)
 })
 
 test('반영 실패는 페이지 ID 로 고르고 서버와 같은 상태 코드와 오류 코드를 준다', async () => {

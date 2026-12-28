@@ -4,11 +4,13 @@ import { apiGetPrivate } from '../../../utils/ApiUtil'
 import { subscribeAuthRecovery } from '../../../utils/authStorage'
 import {
   getEventListCache,
+  invalidateEventListCache,
   isEventListCacheFresh,
   loadEventList,
   removeCachedEvent,
   subscribeEventListCache,
 } from '../../../utils/eventListCache'
+import { createSingleFlight } from '../../../utils/singleFlight'
 
 const fetchEventList = async () => {
   const res = await apiGetPrivate('/v1/events')
@@ -17,6 +19,25 @@ const fetchEventList = async () => {
   const totalCount = typeof payload?.count === 'number' ? payload.count : eventList.length
   return { events: eventList, count: totalCount }
 }
+
+const notifyRefreshFailure = () =>
+  toast.error('조회 페이지 목록을 갱신하지 못했습니다.', { duration: 2000 })
+
+const singleFlight = createSingleFlight()
+
+// 캐시가 새것이어도 목록을 다시 읽는다. 새 목록이 화면에 보이면 true, 읽지 못했으면 알리고 false 를 돌려준다.
+export const refreshEventList = () =>
+  singleFlight('events', async () => {
+    invalidateEventListCache()
+    try {
+      await loadEventList(fetchEventList)
+    } catch {
+      notifyRefreshFailure()
+      return false
+    }
+    // 읽는 사이에 다른 카드의 반영이 끝나 캐시가 바뀌었으면 읽은 목록은 버려졌다.
+    return isEventListCacheFresh()
+  })
 
 export const useFetchEvents = () => {
   const cache = useSyncExternalStore(subscribeEventListCache, getEventListCache)
@@ -37,7 +58,7 @@ export const useFetchEvents = () => {
 
       // 캐시가 있으면 기존 목록을 유지하고, 다음 진입 때 다시 조회한다.
       if (hasCache) {
-        toast.error('조회 페이지 목록을 갱신하지 못했습니다.', { duration: 2000 })
+        notifyRefreshFailure()
         return
       }
       setFailure({ session, message: err?.message ?? '조회 페이지 목록을 불러오지 못했습니다' })

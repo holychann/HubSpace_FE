@@ -13,6 +13,7 @@ const toSheet = ({ count, fileName, sheetTabName, sheetSyncedAt }) =>
   sheetSyncedAt ? { count, fileName, sheetTabName, sheetSyncedAt } : null
 
 /**
+ * @param getSessionId 지금 로그인 세션의 id 를 돌려주는 함수
  * @param syncSheet  페이지 id 를 받아 반영하고 결과를 돌려주는 함수(sheetApi.js)
  * @param fetchEvent 페이지 id 를 받아 상세를 읽는 함수. { count, fileName, sheetTabName, sheetSyncedAt } 이 있어야 한다
  * @param storage    누른 시각을 적을 저장소. 쓸 수 없으면 없어도 된다
@@ -20,35 +21,44 @@ const toSheet = ({ count, fileName, sheetTabName, sheetSyncedAt }) =>
  * @param setTimer   (할 일, ms) 를 받아 그 뒤에 부르는 함수
  */
 export const createSheetSyncStore = ({
+  getSessionId,
   syncSheet,
   fetchEvent,
   storage,
   now = Date.now,
   setTimer = setTimeout,
 }) => {
-  const states = new Map()
-  // 페이지 id → 마지막으로 건 타이머. 앞서 건 타이머는 끝나도 아무 일도 하지 않는다.
-  const timers = new Map()
   const listeners = new Set()
+  // states 는 페이지 id → 상태, timers 는 페이지 id → 마지막으로 건 타이머다. 앞서 건 타이머는 끝나도 아무 일도 하지 않는다.
+  let session = null
+
+  // 로그아웃하거나 계정이 바뀌면 새로 시작한다. 앞 세션의 안내가 보이지 않고, 앞 세션에서 건 타이머와 기다리던 답은
+  // 이 값이 달라진 것을 보고 그만둔다. 세션 id 는 로그인할 때마다 새로 만들어 앞 세션으로 돌아가는 일은 없다.
+  const getSession = () => {
+    const id = getSessionId()
+    if (!session || session.id !== id) session = { id, states: new Map(), timers: new Map() }
+    return session
+  }
 
   const setState = (eventId, state) => {
-    states.set(eventId, state)
+    getSession().states.set(eventId, state)
     listeners.forEach((listener) => listener())
   }
 
   // 잠금이 풀리는 때에 반영 시각을 한 번 더 읽는다.
   const scheduleCheck = (eventId, startedAt) => {
     const timer = {}
-    timers.set(eventId, timer)
+    getSession().timers.set(eventId, timer)
     setTimer(
       () => {
-        if (timers.get(eventId) === timer) check(eventId)
+        if (getSession().timers.get(eventId) === timer) check(eventId)
       },
       getRemainingLockMs(startedAt, now()),
     )
   }
 
   const getState = (eventId) => {
+    const { states } = getSession()
     if (!states.has(eventId)) {
       // 새로 연 화면이다. 결과를 모르는 채 누른 지 2분이 지나지 않았으면 이어서 잠근다.
       const lock = readSyncLock(storage, eventId, now())
@@ -59,8 +69,7 @@ export const createSheetSyncStore = ({
   }
 
   // 버튼을 다시 켠다. 새 명단이 저장됐으면(sheet) 대시보드의 카드도 맞춘다.
-  const finish = (eventId, startedAt, outcome) => {
-    clearSyncLock(storage, eventId, startedAt)
+  const finish = (eventId, outcome) => {
     if (outcome.sheet) updateCachedSheetSync(eventId, outcome.sheet)
     setState(eventId, outcome)
   }
@@ -85,9 +94,14 @@ export const createSheetSyncStore = ({
     writeSyncLock(storage, eventId, lock)
     setState(eventId, { status: 'syncing', ...lock })
 
+    const startedSession = getSession()
     const outcome = await syncSheet(eventId).then(toSyncOutcome, toSyncOutcome)
+    // 끝난 반영이면 그사이 세션이 바뀌었어도 잠가 둘 까닭이 없다.
+    if (outcome.status !== 'unknown') clearSyncLock(storage, eventId, lock.startedAt)
+    if (getSession() !== startedSession) return
+
     if (outcome.status === 'unknown') waitForResult(eventId, 'unknown', lock)
-    else finish(eventId, lock.startedAt, outcome)
+    else finish(eventId, outcome)
   }
 
   const check = async (eventId) => {
@@ -98,17 +112,22 @@ export const createSheetSyncStore = ({
     const isLocked = getRemainingLockMs(startedAt, now()) > 0
     setState(eventId, { status: 'checking', ...lock })
 
+    const startedSession = getSession()
     const sheet = await fetchEvent(eventId)
       .then(toSheet)
       .catch(() => null)
+    if (getSession() !== startedSession) return
+
     if (sheet && sheet.sheetSyncedAt !== syncedAtBefore) {
+      clearSyncLock(storage, eventId, startedAt)
       // 시각만으로는 확인할 행이 있었는지 알 수 없다.
-      finish(eventId, startedAt, { status: 'success', sheet, isIssuesUnknown: true })
+      finish(eventId, { status: 'success', sheet, isIssuesUnknown: true })
     } else if (isLocked) {
       // 2분이 지나기 전에 읽은 것이다. 답이 늦어 그사이 2분이 지났으면 바로 한 번 더 읽는다.
       waitForResult(eventId, sheet ? 'unchanged' : 'unknown', lock)
     } else if (sheet) {
-      finish(eventId, startedAt, { status: 'reenabled' })
+      clearSyncLock(storage, eventId, startedAt)
+      finish(eventId, { status: 'reenabled' })
     } else {
       setState(eventId, { status: 'unknown', ...lock })
     }

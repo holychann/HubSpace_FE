@@ -23,6 +23,10 @@ export const toAdminEventDetail = (res) => {
     fileName,
     formUrl,
     activeUntil,
+    sheetSpreadsheetId,
+    sheetTabId,
+    sheetTabName,
+    sheetSyncedAt,
   } = res.data
   if (!Array.isArray(searchColumns)) throw new Error(LOAD_ERROR_MESSAGE)
 
@@ -44,6 +48,12 @@ export const toAdminEventDetail = (res) => {
     formUrl: formUrl ?? null,
     // 자동 종료 예정 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss'). 예전에 만든 페이지는 null
     activeUntil: activeUntil ?? null,
+    // 연결된 구글 시트. sheetSpreadsheetId 가 null 이면 시트로 만든 페이지가 아니다
+    sheetSpreadsheetId: sheetSpreadsheetId ?? null,
+    sheetTabId: sheetTabId ?? null,
+    sheetTabName: sheetTabName ?? null,
+    // 마지막으로 시트 내용을 반영한 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss')
+    sheetSyncedAt: sheetSyncedAt ?? null,
   }
 }
 

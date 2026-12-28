@@ -49,7 +49,26 @@ test('FILE 상세 응답에서 화면이 쓰는 값만 꺼낸다', () => {
     fileName: '2026 1학기 장학금 선발 결과.xlsx',
     formUrl: null,
     activeUntil: '2027-01-13T01:30:00',
+    sheetSpreadsheetId: null,
+    sheetTabId: null,
+    sheetTabName: null,
+    sheetSyncedAt: null,
   })
+})
+
+test('시트로 만든 페이지는 네 필드를 그대로 돌려주고, 없으면 sheetSpreadsheetId 가 null 이다', () => {
+  // 첫 탭의 sheetId 는 0 이다.
+  const sheet = {
+    sheetSpreadsheetId: 'spreadsheet-1',
+    sheetTabId: 0,
+    sheetTabName: '납부 확인',
+    sheetSyncedAt: '2026-12-24T18:05:12',
+  }
+  const detail = toAdminEventDetail(respond({ ...fileData, ...sheet }))
+  for (const [field, value] of Object.entries(sheet)) assert.equal(detail[field], value)
+
+  assert.equal(toAdminEventDetail(respond(fileData)).sheetSpreadsheetId, null)
+  assert.equal(toAdminEventDetail(respond(formData)).sheetSpreadsheetId, null)
 })
 
 test('FORM 상세 응답은 폼 주소를 담고 표시 항목이 없으면 빈 배열로 둔다', () => {

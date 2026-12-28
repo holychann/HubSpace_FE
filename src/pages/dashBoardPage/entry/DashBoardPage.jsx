@@ -8,6 +8,7 @@ import EventItemSkeleton from '../component/EventItemSkeleton'
 import Skeleton from '../../../components/skeleton/Skeleton'
 import { Icon } from '../../../components/icon/Icon'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useGoogleConsentReturn } from '../../../utils/googleConsent'
 import { SHEET_CREATE_METHOD_COPY } from '../../../utils/sheetCopy'
 import { SHEET_CREATE_ENABLED } from '../../../utils/sheetFeature'
 
@@ -56,6 +57,9 @@ export default function DashBoardPage() {
       navigate(location.pathname, { replace: true, state: null })
     }
   }, [location, navigate])
+
+  // 시트 카드의 'Google 권한 허용하기'로 나갔다가 돌아온 길이다.
+  useGoogleConsentReturn('/dashboard')
 
   return (
     <div className='dashBoard'>

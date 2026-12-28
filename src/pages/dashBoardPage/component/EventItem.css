@@ -179,6 +179,14 @@
   cursor: default;
 }
 
+/* 구글 시트로 만든 카드의 맨 아래 칸. 카드의 안쪽 여백만큼 넓혀 좌우와 아래 끝에 붙인다. */
+.eventItem-sheet {
+  min-width: 0;
+  margin: 2px -30px -26px;
+  border-radius: 0 0 13px 13px;
+  background-color: #fafbfe;
+}
+
 .eventItem-item__more {
   display: inline-flex;
   align-items: center;
@@ -532,6 +540,10 @@
     margin-block: -12px;
   }
 
+  .eventItem-sheet {
+    margin: 6px -20px -20px;
+  }
+
   .eventItem-createdTip {
     top: calc(100% + 10px);
     gap: 12px;
@@ -596,6 +608,18 @@
 
 [data-theme='dark'] .eventItem-title__format--file :is(path, text) {
   fill: var(--home-dark-file);
+}
+
+[data-theme='dark'] .eventItem-title__format--sheet rect:first-of-type {
+  fill: var(--home-dark-positive-bg);
+}
+
+[data-theme='dark'] .eventItem-title__format--sheet :is(path, text) {
+  fill: var(--home-dark-positive);
+}
+
+[data-theme='dark'] .eventItem-sheet {
+  background-color: var(--home-dark-control);
 }
 
 /* 링크 상자. 면은 카드에 살짝 물든 정도로 두고 글자 색으로 구분한다(라이트와 같은 방식) */

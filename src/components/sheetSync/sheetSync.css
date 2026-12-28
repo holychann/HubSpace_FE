@@ -1,0 +1,532 @@
+/* 구글 시트 줄과 '시트 내용 반영'의 안내 (Figma '구글 시트 연결 A안', 보고-3차, 4차).
+   대시보드 카드의 맨 아래에 붙는다. 카드 밖으로 넓히는 여백과 바탕은 EventItem.css 의 .eventItem-sheet 가 맡는다. */
+.sheetSyncRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 14px 0 30px;
+  border-top: 1px solid #e3e8f4;
+  box-sizing: border-box;
+}
+
+/* 반영하는 동안 줄 위에 얹는 선. 줄 높이가 바뀌지 않게 테두리 자리에 겹친다. */
+.sheetSyncRow__progress {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  background-color: #dbe7ff;
+}
+
+.sheetSyncRow__progress::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  background-color: var(--color-main);
+  animation: sheetSync-progress 1.6s ease-in-out infinite;
+}
+
+@keyframes sheetSync-progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(295%);
+  }
+}
+
+.sheetSyncRow__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: var(--font-medium);
+  line-height: 22px;
+  color: var(--color-text-additional);
+}
+
+.sheetSyncRow__link:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.sheetSyncRow__sheetIcon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.sheetSyncRow__name,
+.sheetSyncRow__tab {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheetSyncRow__name {
+  max-width: 320px;
+}
+
+.sheetSyncRow__tab {
+  max-width: 180px;
+}
+
+.sheetSyncRow__slash {
+  flex: none;
+  color: #b1b8d6;
+}
+
+.sheetSyncRow__narrowOnly {
+  display: none;
+}
+
+.sheetSyncRow__openIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: #667196;
+}
+
+.sheetSyncRow__info {
+  flex: none;
+  margin-left: auto;
+}
+
+.sheetSyncRow__time {
+  font-size: 13px;
+  line-height: 22px;
+  color: #4b5682;
+  white-space: nowrap;
+}
+
+.sheetSyncRow__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid #c9d1e8;
+  border-radius: 9px;
+  background-color: var(--color-white);
+  font-size: 13.5px;
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+  white-space: nowrap;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.sheetSyncRow__button[aria-disabled='true'] {
+  border-color: #e3e8f4;
+  background-color: #f3f5fa;
+  color: #626b88;
+  cursor: default;
+}
+
+.sheetSyncRow__buttonIcon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.sheetSyncRow__button[aria-disabled='true'] .sheetSyncRow__buttonIcon {
+  color: #98a0b8;
+}
+
+.sheetSyncNotice {
+  --sheet-sync-tone: #4b5682;
+
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 16px 14px 18px 30px;
+  border-top: 1px dashed #dde3f2;
+}
+
+.sheetSyncNotice--success {
+  --sheet-sync-tone: #1b8a4b;
+}
+
+.sheetSyncNotice--issues {
+  --sheet-sync-tone: #b86e00;
+}
+
+.sheetSyncNotice--error {
+  --sheet-sync-tone: #d92d20;
+}
+
+.sheetSyncNotice__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--sheet-sync-tone);
+}
+
+.sheetSyncNotice__icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.sheetSyncNotice__text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--color-text-additional);
+  /* 긴 탭 이름이나 항목 이름은 낱말 안에서라도 끊어 카드 밖으로 나가지 않게 한다. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.sheetSyncNotice__title,
+.sheetSyncNotice__strong {
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+}
+
+.sheetSyncNotice__title:not(:last-child),
+.sheetSyncNotice--issues .sheetSyncNotice__line:not(:last-child) {
+  margin-bottom: 2px;
+}
+
+.sheetSyncNotice__line {
+  display: block;
+}
+
+.sheetSyncNotice__link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: var(--font-medium);
+  color: #2d3b86;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sheetSyncNotice__link svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.sheetSyncNotice__link .sheetSyncNotice__chevron {
+  width: 16px;
+  height: 16px;
+  margin: 0 -4px 0 -3px;
+  transform: rotate(-90deg);
+}
+
+.sheetSyncNotice__link[aria-disabled='true'] {
+  color: #626b88;
+  cursor: default;
+}
+
+.sheetSyncNotice__close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  /* 제목 한 줄(22px)만 있는 안내가 버튼 때문에 높아지지 않게 한다. */
+  margin: -5px 0 -5px -8px;
+  border-radius: 8px;
+  color: #667196;
+  cursor: pointer;
+}
+
+.sheetSyncNotice__spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2.2px solid #d6e4ff;
+  border-top-color: var(--color-main);
+  border-radius: 50%;
+  box-sizing: border-box;
+  animation: sheetSync-spin 0.9s linear infinite;
+}
+
+.sheetSyncNotice__link .sheetSyncNotice__spinner {
+  width: 15px;
+  height: 15px;
+  border-width: 1.8px;
+}
+
+@keyframes sheetSync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sheetSyncNotice__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .sheetSyncRow__link:hover .sheetSyncRow__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .sheetSyncRow__button:hover:not([aria-disabled='true']),
+  .sheetSyncNotice__link:hover:not([aria-disabled='true']),
+  .sheetSyncNotice__close:hover {
+    background-color: #f5f7fd;
+  }
+}
+
+@media (max-width: 767px) {
+  .sheetSyncRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 16px 20px 20px;
+  }
+
+  .sheetSyncRow__wideOnly {
+    display: none;
+  }
+
+  .sheetSyncRow__narrowOnly {
+    display: block;
+  }
+
+  /* 글자 줄(22px)의 자리는 그대로 두고 누르는 자리만 위아래로 44px 까지 넓힌다.
+     포커스 테두리는 아래 줄을 가리지 않게 안쪽에 그리고, 글자와 닿지 않게 좌우에 여백을 둔다. */
+  .sheetSyncRow__link {
+    align-self: flex-start;
+    gap: 8px;
+    max-width: calc(100% + 16px);
+    margin: -11px -8px;
+    padding: 0 8px;
+    box-sizing: border-box;
+  }
+
+  .sheetSyncRow__link:focus-visible {
+    outline-offset: -7px;
+  }
+
+  .sheetSyncRow__sheetIcon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .sheetSyncRow__name,
+  .sheetSyncRow__tab {
+    max-width: none;
+  }
+
+  .sheetSyncRow__openIcon {
+    width: 15px;
+    height: 15px;
+    margin-left: -4px;
+  }
+
+  .sheetSyncRow__info {
+    display: flex;
+    gap: 13px;
+    min-width: 0;
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--color-text-additional);
+  }
+
+  .sheetSyncRow__time {
+    flex: none;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .sheetSyncRow__button {
+    height: 44px;
+    margin-top: 12px;
+  }
+
+  .sheetSyncNotice {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 16px 20px 18px;
+  }
+
+  .sheetSyncNotice:has(.sheetSyncNotice__link) {
+    padding-bottom: 8px;
+  }
+
+  .sheetSyncNotice__icon {
+    justify-content: flex-start;
+    width: 26px;
+  }
+
+  /* 링크가 글 아래 줄로 내려가고 글과 왼쪽을 맞춘다. */
+  .sheetSyncNotice__text {
+    flex-basis: calc(100% - 26px);
+  }
+
+  .sheetSyncNotice:has(.sheetSyncNotice__close) .sheetSyncNotice__title {
+    padding-right: 34px;
+  }
+
+  /* 결과를 모를 때의 두 문장은 한 문단으로 잇는다. */
+  .sheetSyncNotice--unknown .sheetSyncNotice__line {
+    display: inline;
+  }
+
+  .sheetSyncNotice__link {
+    height: 44px;
+    margin: 4px 0 0 26px;
+    padding-left: 0;
+  }
+
+  .sheetSyncNotice__close {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetSyncRow__progress::before {
+    left: 26%;
+    animation: none;
+  }
+
+  .sheetSyncNotice__spinner {
+    animation: none;
+  }
+}
+
+/* 다크 테마. 시안이 없어 카드와 만들기 화면의 다크 규칙(DESIGN_GUIDE.md)에 맞춘다. */
+[data-theme='dark'] .sheetSyncRow {
+  border-top-color: var(--home-dark-border-soft);
+}
+
+[data-theme='dark'] .sheetSyncRow__progress {
+  background-color: var(--home-dark-table-line);
+}
+
+[data-theme='dark'] .sheetSyncRow__progress::before {
+  background-color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .sheetSyncRow__link,
+[data-theme='dark'] .sheetSyncNotice__text {
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .sheetSyncRow__link:focus-visible {
+  outline-color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .sheetSyncRow__slash {
+  color: var(--home-dark-border-strong);
+}
+
+[data-theme='dark'] .sheetSyncRow__openIcon,
+[data-theme='dark'] .sheetSyncRow__time,
+[data-theme='dark'] .sheetSyncNotice__close {
+  color: var(--home-dark-text-muted);
+}
+
+[data-theme='dark'] .sheetSyncRow__button {
+  border-color: var(--home-dark-border);
+  background-color: var(--home-dark-surface);
+  color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .sheetSyncRow__button[aria-disabled='true'] {
+  border-color: var(--home-dark-border-soft);
+  background-color: transparent;
+  color: var(--home-dark-text-muted);
+}
+
+[data-theme='dark'] .sheetSyncRow__button[aria-disabled='true'] .sheetSyncRow__buttonIcon {
+  color: var(--home-dark-border-open);
+}
+
+[data-theme='dark'] .sheetSyncNotice {
+  --sheet-sync-tone: var(--home-dark-text-secondary);
+
+  border-top-color: var(--home-dark-border-soft);
+}
+
+[data-theme='dark'] .sheetSyncNotice--success {
+  --sheet-sync-tone: var(--home-dark-positive);
+}
+
+/* 다크의 주의 색은 팔레트에 없다. */
+[data-theme='dark'] .sheetSyncNotice--issues {
+  --sheet-sync-tone: #e5b567;
+}
+
+[data-theme='dark'] .sheetSyncNotice--error {
+  --sheet-sync-tone: var(--home-dark-danger);
+}
+
+/* 다크의 칠은 밝아서 안쪽 획을 카드 바탕색으로 둔다. */
+[data-theme='dark'] .sheetSyncNotice__icon path[stroke='white'] {
+  stroke: var(--home-dark-control);
+}
+
+[data-theme='dark'] .sheetSyncNotice__title,
+[data-theme='dark'] .sheetSyncNotice__strong {
+  color: var(--home-dark-text);
+}
+
+[data-theme='dark'] .sheetSyncNotice__link {
+  color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .sheetSyncNotice__link[aria-disabled='true'] {
+  color: var(--home-dark-text-muted);
+}
+
+[data-theme='dark'] .sheetSyncNotice__spinner {
+  border-color: rgb(173 185 244 / 0.22);
+  border-top-color: var(--home-dark-accent);
+}
+
+@media (max-width: 767px) {
+  [data-theme='dark'] .sheetSyncRow__info,
+  [data-theme='dark'] .sheetSyncRow__time {
+    color: var(--home-dark-text-secondary);
+  }
+}
+
+@media (hover: hover) {
+  [data-theme='dark'] .sheetSyncRow__button:hover:not([aria-disabled='true']),
+  [data-theme='dark'] .sheetSyncNotice__link:hover:not([aria-disabled='true']),
+  [data-theme='dark'] .sheetSyncNotice__close:hover {
+    background-color: var(--home-dark-raised);
+  }
+}

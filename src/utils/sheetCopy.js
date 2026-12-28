@@ -15,6 +15,8 @@ export const SHEET_ROW_COPY = {
   sync: '시트 내용 반영',
   // 1-18
   syncing: '반영 중',
+  // 시안에 없다. 화면 낭독기만 읽는 시트 링크의 이름이고, 카드의 조회용 링크와 같은 틀이다
+  openLabel: (name) => `'${name}' 시트 새 탭에서 열기`,
 }
 
 // 반영 결과 안내(1-01~1-26). title 아래에 나머지 문장을 놓는다.
@@ -84,6 +86,8 @@ export const SHEET_SYNC_COPY = {
     description: (time) => `2분이 지나도 반영 시각이 ${time} 그대로예요.`,
     guide: '‘시트 내용 반영’을 다시 눌러주세요.',
   },
+  // 시안에 없다. 화면 낭독기만 읽는 닫기 버튼(X)의 이름이고, 다른 창의 닫기와 같다
+  dismissLabel: '닫기',
 }
 
 // Google 권한을 다시 허용하러 가는 링크(1-07, 2-14)

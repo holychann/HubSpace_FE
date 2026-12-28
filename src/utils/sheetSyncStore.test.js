@@ -62,10 +62,12 @@ const flush = () => new Promise((resolve) => setTimeout(resolve))
 
 const setup = ({ storage = createStorage() } = {}) => {
   const clock = { now: STARTED_AT }
+  const session = { id: 'session-a' }
   const timers = []
   const sync = createRequest()
   const read = createRequest()
   const store = createSheetSyncStore({
+    getSessionId: () => session.id,
     syncSheet: sync.request,
     fetchEvent: read.request,
     storage,
@@ -90,6 +92,7 @@ const setup = ({ storage = createStorage() } = {}) => {
     store,
     storage,
     clock,
+    session,
     advance,
     syncCalls: sync.calls,
     readCalls: read.calls,
@@ -413,4 +416,58 @@ test('저장소를_쓸_수_없어도_화면이_열려_있는_동안은_잠근다
   assert.equal(getStatus(), 'unknown')
   store.sync(ID, BEFORE)
   assert.equal(syncCalls.length, 1)
+})
+
+test('로그아웃하거나_계정이_바뀌면_2분이_지나도_읽지_않는다', async () => {
+  const { store, session, readCalls, getStatus, answerRead, advance } = await setupUnknown()
+  store.check(ID)
+  await answerRead('resolve', EVENT)
+  assert.equal(getStatus(), 'unchanged')
+
+  session.id = 'session-b'
+  await advance(SYNC_LOCK_MS)
+  assert.equal(readCalls.length, 1)
+  assert.equal(getStatus(), 'idle')
+})
+
+test('앞_세션의_안내는_새_세션에_보이지_않는다', async () => {
+  const { store, session, getStatus, answerSync } = setup()
+  store.sync(ID, BEFORE)
+  await answerSync('reject', serverError(404, 'SHEET-404'))
+  assert.equal(getStatus(), 'failed')
+
+  session.id = 'session-b'
+  assert.equal(getStatus(), 'idle')
+  assert.equal(store.getState(ID), store.getState(ID))
+})
+
+test('답을_기다리는_사이에_세션이_바뀌면_결과를_버린다', async () => {
+  await loadEventList(async () => ({ events: [EVENT], count: 1 }))
+  const before = getEventListCache()
+
+  const syncing = setup()
+  syncing.store.sync(ID, BEFORE)
+  syncing.session.id = 'session-b'
+  await syncing.answerSync('resolve', RESULT)
+  assert.equal(syncing.getStatus(), 'idle')
+  // 끝난 반영이라 다시 로그인한 사람을 잠가 두지 않는다.
+  assert.equal(syncing.storage.store.size, 0)
+
+  const checking = await setupUnknown()
+  checking.store.check(ID)
+  checking.session.id = 'session-b'
+  await checking.answerRead('resolve', { ...EVENT, ...SHEET })
+  // 결과를 모르는 채 다시 로그인한 것이라, 새 화면을 연 것처럼 남은 기록으로 잠근다.
+  assert.equal(checking.getStatus(), 'unknown')
+  assert.equal(getEventListCache(), before)
+})
+
+test('세션이_바뀐_뒤에_응답이_끊겨도_앞_세션의_타이머를_걸지_않는다', async () => {
+  const { store, session, readCalls, answerSync, advance } = setup()
+  store.sync(ID, BEFORE)
+  session.id = 'session-b'
+  await answerSync('reject', noResponse())
+  await advance(SYNC_LOCK_MS)
+  assert.equal(readCalls.length, 0)
+  assert.equal(store.getState(ID).status, 'idle')
 })

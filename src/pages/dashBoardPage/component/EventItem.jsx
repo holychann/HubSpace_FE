@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiPostPrivate } from '../../../utils/ApiUtil'
 import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
+import SheetSyncNotice from '../../../components/sheetSync/SheetSyncNotice'
+import SheetSyncRow from '../../../components/sheetSync/SheetSyncRow'
 import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
 import EventQrModal from './EventQrModal'
@@ -15,6 +17,19 @@ const CREATED_EXIT_MS = 240
 
 // 종료 알림은 '목록 보기'를 누를 시간이 있도록 기본(2초)보다 오래 보여준다.
 const CLOSED_TOAST_MS = 5000
+
+// 유형마다 다른 배지와 상세정보 화면
+const EVENT_TYPES = {
+  form: { icon: 'dashboard-form', detailPath: '/editform' },
+  file: { icon: 'dashboard-csv', detailPath: '/editcsv' },
+  sheet: { icon: 'dashboard-sheet', detailPath: '/editsheet' },
+}
+
+// 시트로 만든 페이지도 eventType 은 FILE 이다.
+const getEventTypeName = ({ eventType, sheetSpreadsheetId }) => {
+  if (sheetSpreadsheetId) return 'sheet'
+  return eventType === 'FORM' ? 'form' : 'file'
+}
 
 // 링크 상자의 왼쪽. 데스크톱은 라벨 아래 주소를, 모바일(767px 이하)은 주소 없이 라벨 한 줄을 보여준다.
 // 여는 링크는 하나만 두고 안의 내용만 CSS 로 바꿔, 키보드 포커스와 화면 낭독기에 같은 링크가 두 번 나오지 않게 한다.
@@ -67,6 +82,8 @@ export default function EventItem({
   const actionMenuRef = useRef(null)
   const moreButtonRef = useRef(null)
   const navigate = useNavigate()
+  const typeName = getEventTypeName(event)
+  const isSheet = typeName === 'sheet'
   const fileNameLabel = toFileNameLabel(event.fileName)
   const isJustCreated = event.eventType === 'FORM' && Array.isArray(createdSearchColumns)
   const searchUrl = makeSearchUrl(event.id)
@@ -111,7 +128,7 @@ export default function EventItem({
 
   const handleOpenDetail = () => {
     setIsActionMenuOpen(false)
-    navigate(event.eventType === 'FORM' ? `/editform/${event.id}` : `/editcsv/${event.id}`)
+    navigate(`${EVENT_TYPES[typeName].detailPath}/${event.id}`)
   }
 
   const handleCopyUrl = (url) => {
@@ -178,14 +195,15 @@ export default function EventItem({
         <div className='eventItem-header__header'>
           <div className='eventItem-title'>
             <Icon
-              name={event.eventType === 'FORM' ? 'dashboard-form' : 'dashboard-csv'}
+              name={EVENT_TYPES[typeName].icon}
               height={21}
               // 다크 테마에서 배지 색을 유형별로 덮어쓰려고 유형을 클래스로도 남긴다.
-              className={`eventItem-title__format eventItem-title__format--${event.eventType === 'FORM' ? 'form' : 'file'}`}
+              className={`eventItem-title__format eventItem-title__format--${typeName}`}
             />
             <div className='eventItem-title__title'>{event.eventTitle}</div>
           </div>
-          {event.eventType === 'FILE' && (
+          {/* 시트 이름은 맨 아래 시트 줄에 적는다. */}
+          {event.eventType === 'FILE' && !isSheet && (
             <div className='eventItem-file' title={fileNameLabel ?? UNKNOWN_FILE_NAME}>
               {fileNameLabel ?? UNKNOWN_FILE_NAME}
             </div>
@@ -304,6 +322,13 @@ export default function EventItem({
           </div>
         )}
       </div>
+
+      {isSheet && (
+        <div className='eventItem-sheet'>
+          <SheetSyncRow event={event} />
+          <SheetSyncNotice event={event} />
+        </div>
+      )}
 
       <ConfirmModal
         isOpen={isCloseConfirmOpen}

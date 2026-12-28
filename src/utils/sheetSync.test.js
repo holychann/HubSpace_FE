@@ -5,6 +5,7 @@ import {
   SYNC_LOCK_MS,
   canStartSync,
   getIssueTexts,
+  getSyncAnnouncement,
   getSyncNotice,
   toSyncOutcome,
 } from './sheetSync.js'
@@ -425,6 +426,39 @@ test('2분이_지나면_다시_반영할_수_있다고_알린다', () => {
     link: null,
     canDismiss: true,
   })
+})
+
+test('낭독기에는_제목과_본문과_확인할_행을_한_번에_알린다', () => {
+  const getAnnouncement = (state) => getSyncAnnouncement(state, EVENT)
+  assert.equal(
+    getAnnouncement(
+      toSyncOutcome({ ...withDuplicates([[8, 31]]), ...pickMissing(withMissing([17])) }),
+    ),
+    '250명 반영했어요 확인할 행이 있어요 17행은 학번이 비어 있어 조회할 수 없어요. 8행, 31행은 조회 정보가 서로 같아요.',
+  )
+  assert.equal(
+    getAnnouncement({ status: 'syncing', startedAt: NOW }),
+    '시트 내용을 반영하고 있어요 끝날 때까지 신청자에게는 지금 명단이 조회돼요.',
+  )
+  // 확인을 누른 것도 알린다. 읽지 못해 앞 안내로 돌아가면 그 안내를 다시 알린다.
+  assert.equal(getAnnouncement({ status: 'checking', startedAt: NOW }), '확인하는 중')
+})
+
+test('낭독기에_알리는_글에는_초마다_바뀌는_남은_시간을_넣지_않는다', () => {
+  assert.equal(
+    getSyncAnnouncement({ status: 'unchanged', startedAt: NOW }, EVENT),
+    '아직 반영 시각이 바뀌지 않았어요 반영이 계속되고 있을 수 있어요.',
+  )
+})
+
+test('실패는_보이는_안내를_바로_읽으므로_따로_알리지_않는다', () => {
+  for (const state of [
+    { status: 'idle' },
+    { status: 'conflict' },
+    toSyncOutcome(serverError(404, 'SHEET-404')),
+  ]) {
+    assert.equal(getSyncAnnouncement(state, EVENT), '', state.status)
+  }
 })
 
 test('결과를_모르는_동안과_반영_중에는_버튼을_끈다', () => {

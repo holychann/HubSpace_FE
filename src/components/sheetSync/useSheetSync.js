@@ -1,0 +1,71 @@
+import { useEffect, useSyncExternalStore } from 'react'
+import { syncSheet } from '../../apis/sheetApi'
+import { fetchAdminEventDetail } from '../../pages/csvDetailPage/apis/fetchAdminEventDetail'
+import { refreshEventList } from '../../pages/dashBoardPage/apis/fetchEvents'
+import { getAuthSessionId } from '../../utils/authStorage'
+import { canStartSync, getSyncAnnouncement, getSyncNotice } from '../../utils/sheetSync'
+import { createSheetSyncStore } from '../../utils/sheetSyncStore'
+
+// 저장소를 막아 둔 브라우저에서는 읽는 것만으로 오류가 난다.
+const getLocalStorage = () => {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+}
+
+// 목록을 다시 읽거나 다른 화면에 다녀와도 진행 상태와 안내가 이어지게 앱에 하나만 둔다.
+const { sync, check, dismiss, getState, subscribe } = createSheetSyncStore({
+  getSessionId: getAuthSessionId,
+  syncSheet,
+  fetchEvent: fetchAdminEventDetail,
+  storage: getLocalStorage(),
+})
+
+const subscribeSecond = (onSecond) => {
+  const timer = setInterval(onSecond, 1000)
+  return () => clearInterval(timer)
+}
+const subscribeNothing = () => () => {}
+// 같은 초 안에서는 같은 값이어야 useSyncExternalStore 가 바뀌지 않은 것으로 본다. 누른 때보다 앞서지 않게 올림한다.
+const getNow = () => Math.ceil(Date.now() / 1000) * 1000
+
+// 다른 반영이 먼저 끝났을 때. 새 명단이 카드에 보이면 안내를 닫고, 읽지 못했으면 다시 누를 수 있게 둔다.
+const refresh = async (eventId) => {
+  if (await refreshEventList()) dismiss(eventId)
+}
+
+/**
+ * 페이지 하나의 시트 내용 반영. 시트 줄과 안내가 같은 페이지로 각자 불러도 상태는 하나다.
+ * @param event 시트로 만든 페이지(sheetSpreadsheetId 가 있음). 누를 때 화면이 보여 주던 반영 시각을 함께 넘긴다
+ * @returns notice 는 getSyncNotice 의 안내(없으면 null), announcement 는 화면 낭독기가 한 번 읽을 글,
+ *   announcementId 는 그 글을 담은 요소의 id 다. 나머지는 상태와 누르는 함수다
+ */
+export const useSheetSync = (event) => {
+  const { id, sheetSyncedAt } = event
+  const state = useSyncExternalStore(subscribe, () => getState(id))
+  // 남은 시간을 적는 동안만 매초 다시 그린다.
+  const now = useSyncExternalStore(
+    state.status === 'unchanged' ? subscribeSecond : subscribeNothing,
+    getNow,
+  )
+
+  // 결과를 모르는 채 화면을 새로 열었으면 반영 시각을 한 번 읽는다. 상태를 보고 부르면 읽지 못할 때마다 되풀이하고,
+  // 방금 응답이 끊겨 확인을 권하는 안내도 건너뛴다. 그 밖의 상태에서는 아무 일도 하지 않는다.
+  useEffect(() => {
+    check(id)
+  }, [id])
+
+  return {
+    isSyncing: state.status === 'syncing',
+    canSync: canStartSync(state),
+    notice: getSyncNotice(state, event, now),
+    announcement: getSyncAnnouncement(state, event),
+    announcementId: `sheetSync-announcement-${id}`,
+    sync: () => sync(id, sheetSyncedAt),
+    check: () => check(id),
+    dismiss: () => dismiss(id),
+    refresh: () => refresh(id),
+  }
+}

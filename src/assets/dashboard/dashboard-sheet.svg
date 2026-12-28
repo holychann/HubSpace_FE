@@ -1,0 +1,15 @@
+<svg width="33" height="21" viewBox="0 0 33 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0.3" y="0.3" width="32.4" height="20.4" rx="10.2" fill="#EAF6EE"/>
+  <rect x="0.3" y="0.3" width="32.4" height="20.4" rx="10.2" stroke="#8FCAA2" stroke-width="0.6"/>
+  <text
+    x="16.5"
+    y="13"
+    text-anchor="middle"
+    fill="#137333"
+    font-family="Pretendard Variable, Pretendard, sans-serif"
+    font-size="9"
+    font-weight="500"
+  >
+    시트
+  </text>
+</svg>

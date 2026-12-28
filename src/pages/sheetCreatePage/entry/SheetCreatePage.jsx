@@ -1,8 +1,8 @@
 // 화면의 틀과 다크 테마는 파일로 만들기(CsvCreatePage)의 것을 그대로 쓰고, 다른 간격만 SheetCreatePage.css 에서 덮는다.
 import '../../csvCreatePage/entry/CsvCreatePage.css'
 import './SheetCreatePage.css'
-import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import { toast } from 'sonner'
 import { createSheetEvent } from '../../../apis/sheetApi'
 import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
@@ -16,16 +16,12 @@ import SheetSourcePicker from '../../../components/sheetSource/SheetSourcePicker
 import { findDuplicateLookupKeys } from '../../../utils/csvDuplicateKeys'
 import { findUnsearchableRows } from '../../../utils/csvUnsearchableRows'
 import { invalidateEventListCache } from '../../../utils/eventListCache'
-import {
-  consumeGoogleConsentDraft,
-  readGoogleConsentDraft,
-  saveGoogleConsentRequest,
-} from '../../../utils/googleConsentStorage'
+import { requestGoogleConsent, useGoogleConsentReturn } from '../../../utils/googleConsent'
+import { readGoogleConsentDraft } from '../../../utils/googleConsentStorage'
 import {
   SHEET_CREATE_COPY,
   SHEET_PERMISSION_COPY,
   SHEET_PREVIEW_COPY,
-  SHEET_READ_ERROR_COPY,
 } from '../../../utils/sheetCopy'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { submitFileEvent } from '../../csvCreatePage/utils/fileEventCreate'
@@ -64,7 +60,6 @@ export default function SheetCreatePage() {
   const [loadingStatus, setLoadingStatus] = useState('idle')
 
   const navigate = useNavigate()
-  const location = useLocation()
   // 테마는 AdminLayout 이 Outlet 으로 넘긴다. 그 밖에서 그리면 라이트로 둔다.
   const theme = useOutletContext()?.theme === 'dark' ? 'dark' : 'light'
 
@@ -108,27 +103,17 @@ export default function SheetCreatePage() {
   )
 
   // 이름을 적었거나 시트를 고른 뒤에는 실수로 화면을 떠나지 않게 한다. 생성 성공이 확정된 뒤에만 푼다.
-  // Google 권한 화면에서 돌아와 주소의 쿼리만 지우는 이동(아래 effect)은 shouldBlockFormCreateLeave 가 통과시킨다.
+  // Google 권한 화면에서 돌아와 주소의 쿼리만 지우는 이동(useGoogleConsentReturn)은 shouldBlockFormCreateLeave 가 통과시킨다.
   const hasDraft =
     (trimmedTitle !== '' || source.spreadsheetId !== null) && loadingStatus !== 'created'
   const { blocker, allowLeaveRef } = useLeaveGuard(hasDraft, shouldBlockFormCreateLeave)
 
-  useEffect(() => {
-    // 되살린 이름이 다음에 이 화면을 열 때 또 들어가지 않게 지운다.
-    consumeGoogleConsentDraft(SHEET_CREATE_PATH)
-
-    const consentStatus = new URLSearchParams(location.search).get('googleConsent')
-    if (consentStatus === 'success') toast.success(SHEET_CREATE_COPY.permissionConfirmed)
-    else if (consentStatus === 'denied') toast.error(SHEET_READ_ERROR_COPY.permission)
-    else return
-    navigate(SHEET_CREATE_PATH, { replace: true })
-  }, [location.search, navigate])
+  useGoogleConsentReturn(SHEET_CREATE_PATH)
 
   const handleGrantPermission = () => {
-    saveGoogleConsentRequest({ eventTitle }, SHEET_CREATE_PATH)
-    // 이름은 방금 저장했고 돌아오면 되살리므로, Google 권한 화면으로 떠날 때 브라우저 확인창을 띄우지 않는다.
+    // 이름은 적어 두었다가 돌아오면 되살리므로, Google 권한 화면으로 떠날 때 브라우저 확인창을 띄우지 않는다.
     allowLeaveRef.current = true
-    window.location.href = `${import.meta.env.VITE_SERVER_DOMAIN}/oauth2/authorization/google?reauthorize=true`
+    requestGoogleConsent({ eventTitle }, SHEET_CREATE_PATH)
   }
 
   // 입력값을 검사한 뒤 바로 생성 요청을 보낸다. 실패하면 입력값을 유지해 바로 다시 시도할 수 있게 한다.

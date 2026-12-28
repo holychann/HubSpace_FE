@@ -7,6 +7,8 @@
 // success            | 250명 반영                                             | 1-01
 // issues             | 250명 반영, 빈 행 2개와 겹친 묶음 1개                  | 1-03
 // many-issues        | 214명 반영, 빈 행 36개와 겹친 묶음 6개                 | 1-16
+// large-group        | 250명 반영, 겹친 묶음 1개에 15행                       | 없음
+// long-names         | many-issues 와 같음. 시트 이름과 탭 이름이 김          | 1-15, 1-25
 // column-missing     | 400 EVENT-400, 저장한 항목 이름이 1행에 없음           | 1-04
 // tab-missing        | 404 SHEET-404-TAB                                      | 1-05
 // not-found          | 404 SHEET-404                                          | 1-06
@@ -27,6 +29,8 @@
 // success            | 탭 3개: 명단, 빈 탭(2-12), 1행이 표 제목인 탭(2-09)
 // issues             | 탭 1개. 명단에 확인할 행이 있음(2-07)
 // many-issues        | success 와 같은 탭. 명단에 확인할 행이 많음
+// large-group        | success 와 같은 탭. 명단에 이름과 학번이 같은 행이 15개
+// long-names         | many-issues 와 같고 시트와 탭의 이름이 김
 // column-missing     | success 와 같은 탭. 1행에 '납부 여부'가 없음
 // tab-missing        | success 와 같은 탭. 저장된 탭(sheetId 0)이 없음
 // content-error      | success 와 같은 탭. 3번째 열의 이름이 비어 있음(2-10)
@@ -50,6 +54,7 @@ const SHEET_NOT_FOUND = serverError(
 const SHEET_TAB_NOT_FOUND = serverError(404, 'SHEET-404-TAB', '시트에서 탭을 찾을 수 없습니다.')
 
 const DEFAULT_SPREADSHEET_NAME = '2026-2 학생회비 납부 명단'
+const LONG_TAB_TITLE = '납부 확인 (12월 4주차까지 입금 확인)'
 
 // 시트 첫 사람의 값. 항목 순서는 시트의 1행과 같고, 공개 조회의 답으로도 쓴다.
 const FIRST_PERSON = {
@@ -76,7 +81,7 @@ const daysFromToday = (days, hours, minutes) => {
 }
 
 // 시트에서 확인할 행. 명단의 내용과 반영의 답을 모두 여기서 만들어 서로 어긋나지 않게 한다.
-// missing 은 학번이 빈 행의 번호, duplicates 는 이름과 학번이 같은 두 행의 번호다.
+// missing 은 학번이 빈 행의 번호, duplicates 는 이름과 학번이 같은 행들의 번호다.
 const NO_ISSUES = { missing: [], duplicates: [] }
 const FEW_ISSUES = { missing: [17, 42], duplicates: [[8, 31]] }
 const MANY_ISSUES = {
@@ -89,6 +94,10 @@ const MANY_ISSUES = {
     [33, 58],
     [46, 83],
   ],
+}
+const LARGE_GROUP = {
+  missing: [],
+  duplicates: [[8, 31, ...Array.from({ length: 13 }, (_, i) => 40 + i)]],
 }
 
 // 서버처럼 빈 행과 겹친 묶음, 한 묶음의 행 번호는 전체 개수와 함께 10개까지만 준다.
@@ -119,8 +128,10 @@ const getRoster = ({
     ]),
   ]
   for (const rowNumber of issues.missing) rows[rowNumber - 1][1] = ''
-  for (const [first, second] of issues.duplicates) {
-    rows[second - 1].splice(0, 2, ...rows[first - 1].slice(0, 2))
+  for (const [first, ...others] of issues.duplicates) {
+    for (const rowNumber of others) {
+      rows[rowNumber - 1].splice(0, 2, ...rows[first - 1].slice(0, 2))
+    }
   }
   return rows
 }
@@ -164,6 +175,25 @@ const SHEET_CASES = [
     issues: MANY_ISSUES,
     savedCount: 214,
     getTabs: () => getDefaultTabs({ rows: getRoster({ count: 250, issues: MANY_ISSUES }) }),
+  },
+  {
+    name: 'large-group',
+    eventTitle: '겹친 묶음 하나에 15행',
+    issues: LARGE_GROUP,
+    getTabs: () => getDefaultTabs({ rows: getRoster({ count: 250, issues: LARGE_GROUP }) }),
+  },
+  {
+    name: 'long-names',
+    eventTitle: '1-25 긴 시트 이름과 탭 이름',
+    spreadsheetName: '2026학년도 2학기 학생회비 납부 명단 (환불자 제외, 12월 확인본) 최종',
+    tabTitle: LONG_TAB_TITLE,
+    issues: MANY_ISSUES,
+    savedCount: 214,
+    getTabs: () =>
+      getDefaultTabs({
+        title: LONG_TAB_TITLE,
+        rows: getRoster({ count: 250, issues: MANY_ISSUES }),
+      }),
   },
   {
     name: 'column-missing',
