@@ -205,8 +205,7 @@ export const SHEET_DETAIL_COPY = {
   // 3-06
   notFound: {
     title: '시트를 열 수 없어요',
-    description:
-      '시트가 삭제됐거나 이 Google 계정으로 볼 수 없게 됐어요. 시트를 다시 골라주세요.',
+    description: '시트가 삭제됐거나 이 Google 계정으로 볼 수 없게 됐어요. 시트를 다시 골라주세요.',
   },
   // 3-07
   columnMissing: {

@@ -1,4 +1,5 @@
-// node --test 로 실행한다. 실제 sheetApi 와 ApiUtil 을 불러, axios 가 보내려는 요청이 백엔드의 API 계약과 같은지 검사한다.
+// node --test 로 실행한다. module.registerHooks 를 쓰므로 Node 22.15 이상이 필요하다.
+// 실제 sheetApi 와 ApiUtil 을 불러, axios 가 보내려는 요청이 백엔드의 API 계약과 같은지 검사한다.
 // ApiClient 는 브라우저 전역과 환경 변수를 읽어 Node 에서 불러올 수 없으므로, 보내지 않고 기록만 하는 axios 로 바꾼다.
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -33,6 +34,7 @@ const {
   fetchSheetPickerToken,
   fetchSheetRows,
   fetchSheetTabs,
+  isSheetResponseUnreadable,
   relinkSheet,
   syncSheet,
 } = await import('./sheetApi.js')
@@ -175,6 +177,41 @@ test('성공이라는 표시가 없는 본문은 성공으로 보지 않는다',
   reply = '<html></html>'
   await assert.rejects(syncSheet('812'), Error)
 
-  reply = { success: false, error: { errorCode: 'SHEET-404', errorMessage: '시트를 열 수 없습니다.' } }
+  reply = {
+    success: false,
+    error: { errorCode: 'SHEET-404', errorMessage: '시트를 열 수 없습니다.' },
+  }
   await assert.rejects(fetchSheetTabs(SPREADSHEET_ID), { message: '시트를 열 수 없습니다.' })
+})
+
+test('success 가 없는 2xx 답은 읽지 못한 답으로 알아본다', async () => {
+  // 만들기는 본문을 그대로 돌려주므로 화면이 본문의 success 로 가른다.
+  const calls = CALLS.filter(({ name }) => name !== 'createSheetEvent')
+  for (const body of ['<html></html>', '', { data: { rowCount: 250 } }, { success: false }]) {
+    reply = body
+    for (const { name, call } of calls) {
+      await assert.rejects(call(), isSheetResponseUnreadable, `${name} ${JSON.stringify(body)}`)
+    }
+  }
+})
+
+test('서버가 준 오류와 응답 없음은 읽지 못한 답이 아니다', async () => {
+  const errors = [
+    Object.assign(new Error('서버 내부 오류입니다.'), {
+      isAxiosError: true,
+      response: { status: 500, data: { success: false, error: { errorCode: 'COMMON-500' } } },
+    }),
+    Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' }),
+    // createApiClient 가 보내지 않고 던지는 오류. 결과를 안다.
+    new Error('중복 요청 차단됨'),
+  ]
+  for (const error of errors) {
+    reply = () => {
+      throw error
+    }
+    const thrown = await syncSheet('812').catch((reason) => reason)
+    assert.equal(thrown, error)
+    assert.equal(isSheetResponseUnreadable(thrown), false, error.message)
+  }
+  assert.equal(isSheetResponseUnreadable(undefined), false)
 })

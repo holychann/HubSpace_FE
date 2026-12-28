@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  getLocalPreviewEvents,
   getLocalPreviewPrivateGet,
   getLocalPreviewPrivatePatch,
   getLocalPreviewPrivatePost,
@@ -11,7 +10,6 @@ import {
 import { getRestoreBlockedReason } from '../pages/closedEventsPage/utils/closedEventRestore.js'
 import { formatDate } from '../pages/dashBoardPage/utils/formatStrings.js'
 import { getRemainingDays, isBeforeActiveUntil } from '../utils/eventExpiration.js'
-import { isResultUnknownError } from '../apis/requestTimeout.js'
 
 const searchUrl = (id, values) => `/v1/events/${id}/search?${new URLSearchParams(values)}`
 
@@ -238,276 +236,21 @@ test('서비스 관리 데이터는 개발 모드가 아니면 불러오지 않�
   }
 })
 
-const NO_DELAY = { delayMs: 0 }
-const isSheetEvent = (event) => Boolean(event.sheetSpreadsheetId)
-const getDetail = async (id) => (await getLocalPreviewPrivateGet(`/v1/events/${id}`)).data
-const sync = (name) =>
-  getLocalPreviewPrivatePost(`/v1/events/preview-sheet-${name}/sheet/sync`, undefined, {}, NO_DELAY)
-const relink = (name, data) => getLocalPreviewPrivatePut(`/v1/events/preview-sheet-${name}/sheet`, data, NO_DELAY)
-const readTabs = (name) =>
-  getLocalPreviewPrivatePost('/v1/sheets/tabs', { spreadsheetId: `preview-spreadsheet-${name}` }, {}, NO_DELAY)
-const readRows = (name, sheetId) =>
-  getLocalPreviewPrivatePost(
-    '/v1/sheets/rows',
-    { spreadsheetId: `preview-spreadsheet-${name}`, sheetId },
-    {},
-    NO_DELAY,
-  )
-const catchError = (promise) =>
-  promise.then(
-    () => assert.fail('오류가 나야 한다'),
-    (error) => error,
-  )
+test('시트 데이터는 개발 모드가 아니면 불러오지 않고, 목록은 시트 카드 없이 돌려준다', async () => {
+  // 개발 모드의 동작은 localPreviewSheet.test.js 에서 검사한다.
+  for (const request of [
+    getLocalPreviewPrivateGet('/v1/events/preview-sheet-success'),
+    getLocalPreviewPrivatePost('/v1/sheets/picker-token'),
+    getLocalPreviewPrivatePost('/v1/events/sheet', {}),
+    getLocalPreviewPrivatePost('/v1/events/preview-sheet-success/sheet/sync'),
+    getLocalPreviewPrivatePatch('/v1/events/preview-sheet-success/title'),
+    getLocalPreviewPrivatePut('/v1/events/preview-sheet-success/sheet', {}),
+    getLocalPreviewPublicGet('/v1/events/preview-sheet-success/summary'),
+  ]) {
+    await assert.rejects(request, /개발 모드에서만/)
+  }
 
-test('평소 목록의 시트 카드는 평소와 확인할 행 2개뿐이고 엑셀과 폼 카드는 그대로 있다', async () => {
   const { count, events } = await getLocalPreviewPrivateGet('/v1/events')
   assert.equal(count, events.length)
-  assert.deepEqual(events.filter(isSheetEvent).map(({ id }) => id), ['preview-sheet-success', 'preview-sheet-issues'])
-  assert.deepEqual(
-    events.filter((event) => !isSheetEvent(event)).map(({ id }) => id),
-    ['preview-form-001', 'preview-file-002', 'preview-form-003', 'preview-file-004', 'preview-form-005', 'preview-file-006'],
-  )
-})
-
-test('주소에 sheetPreview=all 이 있을 때만 나머지 경우의 시트 카드가 목록에 더해진다', () => {
-  const usual = getLocalPreviewEvents('').map(({ id }) => id)
-  for (const search of ['?sheetPreview=', '?sheetPreview=1', '?other=all']) {
-    assert.deepEqual(getLocalPreviewEvents(search).map(({ id }) => id), usual, search)
-  }
-
-  const all = getLocalPreviewEvents('?sheetPreview=all')
-  assert.deepEqual(all.filter((event) => !isSheetEvent(event)).map(({ id }) => id), usual.slice(2))
-  assert.deepEqual(all.filter(isSheetEvent).map(({ id }) => id), [
-    'preview-sheet-success',
-    'preview-sheet-issues',
-    'preview-sheet-many-issues',
-    'preview-sheet-column-missing',
-    'preview-sheet-tab-missing',
-    'preview-sheet-not-found',
-    'preview-sheet-reconnect',
-    'preview-sheet-content-error',
-    'preview-sheet-conflict',
-    'preview-sheet-google-error',
-    'preview-sheet-no-response',
-    'preview-sheet-no-response-synced',
-    'preview-sheet-server-error',
-    'preview-sheet-server-error-bare',
-  ])
-})
-
-test('시트 페이지는 목록에 없는 경우까지 모두 상세와 공개 조회를 볼 수 있다', async () => {
-  for (const listed of getLocalPreviewEvents('?sheetPreview=all').filter(isSheetEvent)) {
-    assert.equal(listed.eventType, 'FILE', listed.id)
-    assert.equal(typeof listed.sheetTabId, 'number', listed.id)
-    assert.ok(listed.sheetTabName && listed.fileName, listed.id)
-    assert.match(listed.sheetSyncedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, listed.id)
-
-    const detail = await getDetail(listed.id)
-    for (const [key, value] of Object.entries(listed)) assert.deepEqual(detail[key], value, `${listed.id} ${key}`)
-    assert.ok(detail.searchColumns.length > 0 && detail.displayColumns.length > 0, listed.id)
-
-    const summary = await getLocalPreviewPublicGet(`/v1/events/${listed.id}/summary`)
-    assert.deepEqual(summary.data.searchColumns, detail.searchColumns)
-    const found = await getLocalPreviewPublicGet(searchUrl(listed.id, { 이름: '조성찬', 학번: '24' }))
-    assert.deepEqual(Object.keys(found.data.answers), [...detail.searchColumns, ...detail.displayColumns])
-  }
-})
-
-test('시트 페이지도 이름 수정과 종료가 되고 파일 교체는 되지 않는다', async () => {
-  assert.deepEqual(await getLocalPreviewPrivatePatch('/v1/events/preview-sheet-success/title'), { success: true })
-  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/preview-sheet-success/close'), { success: true })
-  await assert.rejects(
-    getLocalPreviewPrivatePut('/v1/events/preview-sheet-success/file'),
-    /로컬 미리보기 응답이 없는 요청/,
-  )
-})
-
-test('반영에 성공하면 결과를 돌려주고 목록과 상세의 인원과 반영 시각이 바뀐다', async () => {
-  const before = await getDetail('preview-sheet-success')
-  const { success, data } = await sync('success')
-  assert.equal(success, true)
-  assert.deepEqual(data, {
-    eventId: 'preview-sheet-success',
-    rowCount: 250,
-    sheetSyncedAt: data.sheetSyncedAt,
-    fileName: before.fileName,
-    sheetTabName: before.sheetTabName,
-    missingRowCount: 0,
-    missingColumns: [],
-    missingRows: [],
-    duplicateGroupCount: 0,
-    duplicateGroups: [],
-  })
-  assert.ok(data.sheetSyncedAt > before.sheetSyncedAt)
-
-  const detail = await getDetail('preview-sheet-success')
-  const listed = getLocalPreviewEvents().find(({ id }) => id === 'preview-sheet-success')
-  for (const event of [detail, listed]) {
-    assert.equal(event.count, 250)
-    assert.equal(event.sheetSyncedAt, data.sheetSyncedAt)
-  }
-})
-
-test('확인할 행은 개수와 함께 10개까지만 돌려준다', async () => {
-  const { data: issues } = await sync('issues')
-  assert.deepEqual(issues.missingRows, [
-    { rowNumber: 17, columns: ['학번'] },
-    { rowNumber: 42, columns: ['학번'] },
-  ])
-  assert.deepEqual(issues.missingColumns, ['학번'])
-  assert.equal(issues.missingRowCount, 2)
-  assert.deepEqual(issues.duplicateGroups, [{ rowNumbers: [8, 31] }])
-  assert.equal(issues.duplicateGroupCount, 1)
-
-  const { data: many } = await sync('many-issues')
-  assert.equal(many.missingRowCount, 36)
-  assert.equal(many.missingRows.length, 10)
-  assert.deepEqual(many.missingRows.slice(0, 2).map(({ rowNumber }) => rowNumber), [17, 42])
-  assert.equal(many.duplicateGroupCount, 6)
-  assert.equal(many.duplicateGroups.length, 6)
-  assert.deepEqual(many.duplicateGroups[0].rowNumbers, [8, 31])
-})
-
-test('반영 실패는 페이지 ID 로 고르고 서버와 같은 상태 코드와 오류 코드를 준다', async () => {
-  const failures = {
-    'column-missing': [400, 'EVENT-400'],
-    'tab-missing': [404, 'SHEET-404-TAB'],
-    'not-found': [404, 'SHEET-404'],
-    reconnect: [502, 'GOOGLE-400'],
-    'content-error': [400, 'EVENT-400'],
-    conflict: [409, 'EVENT-409'],
-    'google-error': [502, 'GOOGLE-500'],
-    'server-error': [500, 'COMMON-500'],
-  }
-  for (const [name, [status, errorCode]] of Object.entries(failures)) {
-    const before = await getDetail(`preview-sheet-${name}`)
-    const error = await catchError(sync(name))
-    assert.equal(error.response.status, status, name)
-    assert.equal(error.response.data.success, false, name)
-    assert.equal(error.response.data.error.errorCode, errorCode, name)
-    assert.equal(error.message, error.response.data.error.errorMessage, name)
-    assert.equal(isResultUnknownError(error), false, name)
-
-    // 다른 반영이 먼저 끝난 경우에만 최신 정보를 불러오면 반영 시각이 바뀌어 있다.
-    const { sheetSyncedAt } = await getDetail(`preview-sheet-${name}`)
-    assert.equal(sheetSyncedAt !== before.sheetSyncedAt, name === 'conflict', name)
-  }
-})
-
-test('success 가 없는 500 본문도 고를 수 있다', async () => {
-  const { message, response } = await catchError(sync('server-error-bare'))
-  assert.equal(response.status, 500)
-  assert.deepEqual(Object.keys(response.data), ['errorCode', 'errorMessage'])
-  // createApiClient 는 success: false 인 본문의 문구만 오류 문구로 옮긴다.
-  assert.equal(message, 'Request failed with status code 500')
-})
-
-test('응답 없음은 반영 시각이 그대로인 것과 바뀌는 것 2가지다', async () => {
-  for (const [name, isSynced] of [['no-response', false], ['no-response-synced', true]]) {
-    const before = await getDetail(`preview-sheet-${name}`)
-    assert.equal(isResultUnknownError(await catchError(sync(name))), true, name)
-    const { sheetSyncedAt } = await getDetail(`preview-sheet-${name}`)
-    assert.equal(sheetSyncedAt !== before.sheetSyncedAt, isSynced, name)
-  }
-})
-
-test('샘플에 없는 페이지와 파일로 만든 페이지는 시트 반영과 다시 고르기를 할 수 없다', async () => {
-  for (const id of ['preview-sheet-999', 'preview-file-002']) {
-    await assert.rejects(
-      getLocalPreviewPrivatePost(`/v1/events/${id}/sheet/sync`, undefined, {}, NO_DELAY),
-      /로컬 미리보기 응답이 없는 요청/,
-    )
-    await assert.rejects(
-      getLocalPreviewPrivatePut(`/v1/events/${id}/sheet`, {}, NO_DELAY),
-      /로컬 미리보기 응답이 없는 요청/,
-    )
-  }
-})
-
-test('선택 창에 쓸 토큰과 시트로 만들기의 성공을 돌려준다', async () => {
-  const token = await getLocalPreviewPrivatePost('/v1/sheets/picker-token', undefined, {}, NO_DELAY)
-  assert.deepEqual(Object.keys(token.data), ['accessToken', 'expiresInSeconds', 'appId', 'apiKey'])
-  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/sheet', {}, {}, NO_DELAY), { success: true, data: {} })
-})
-
-test('시트의 탭 목록과 고른 탭의 명단, 빈 탭, 표 제목이 있는 탭을 읽는다', async () => {
-  const { data } = await readTabs('success')
-  assert.equal(data.spreadsheetName, '2026-2 학생회비 납부 명단')
-  assert.deepEqual(data.tabs.map(({ title }) => title), ['납부 확인', '환불 요청', '회비 사용 내역'])
-  for (const tab of data.tabs) assert.deepEqual(Object.keys(tab), ['sheetId', 'title'])
-
-  const [roster, empty, titled] = await Promise.all(data.tabs.map(({ sheetId }) => readRows('success', sheetId)))
-  assert.equal(roster.data.spreadsheetName, data.spreadsheetName)
-  assert.equal(roster.data.tabTitle, '납부 확인')
-  // 1행은 항목 이름, 그 아래 248명
-  assert.equal(roster.data.rows.length, 249)
-  const { searchColumns, displayColumns } = await getDetail('preview-sheet-success')
-  for (const column of [...searchColumns, ...displayColumns]) assert.ok(roster.data.rows[0].includes(column), column)
-  assert.deepEqual(empty.data.rows, [])
-  assert.equal(titled.data.rows[0].length, 1)
-  assert.deepEqual(titled.data.rows[1], [])
-
-  assert.equal((await readTabs('issues')).data.tabs.length, 1)
-})
-
-test('시트가 원인인 실패는 시트를 읽을 때도 같은 상태다', async () => {
-  for (const name of ['not-found', 'reconnect', 'google-error']) {
-    const { response } = await catchError(sync(name))
-    assert.deepEqual((await catchError(readTabs(name))).response, response, name)
-    assert.deepEqual((await catchError(readRows(name, 0))).response, response, name)
-  }
-
-  // 저장된 탭이 시트에 없다
-  const saved = await getDetail('preview-sheet-tab-missing')
-  assert.ok((await readTabs('tab-missing')).data.tabs.every(({ sheetId }) => sheetId !== saved.sheetTabId))
-  const tabError = await catchError(readRows('tab-missing', saved.sheetTabId))
-  assert.equal(tabError.response.data.error.errorCode, 'SHEET-404-TAB')
-
-  // 저장된 항목 이름이 1행에 없다
-  const columnMissing = await readRows('column-missing', 0)
-  assert.ok(!columnMissing.data.rows[0].includes('납부 여부'))
-
-  // 3번째 열의 이름이 비어 있다
-  assert.equal((await readRows('content-error', 0)).data.rows[0][2], '')
-
-  assert.equal((await catchError(readTabs('unknown'))).response.data.error.errorCode, 'SHEET-404')
-})
-
-test('시트를 다시 고르면 새 시트와 항목이 목록과 상세에 반영된다', async () => {
-  const { success, data } = await relink('tab-missing', {
-    spreadsheetId: 'preview-spreadsheet-issues',
-    sheetId: 0,
-    searchColumns: ['학번'],
-    displayColumns: ['납부 여부'],
-  })
-  assert.equal(success, true)
-  assert.equal(data.eventId, 'preview-sheet-tab-missing')
-  assert.equal(data.fileName, '2026-2 MT 신청자 명단')
-
-  const detail = await getDetail('preview-sheet-tab-missing')
-  assert.equal(detail.sheetSpreadsheetId, 'preview-spreadsheet-issues')
-  assert.equal(detail.sheetTabId, 0)
-  assert.equal(detail.sheetTabName, data.sheetTabName)
-  assert.equal(detail.fileName, data.fileName)
-  assert.equal(detail.sheetSyncedAt, data.sheetSyncedAt)
-  assert.deepEqual(detail.searchColumns, ['학번'])
-  assert.deepEqual(detail.displayColumns, ['납부 여부'])
-  const listed = getLocalPreviewEvents('?sheetPreview=all').find(({ id }) => id === 'preview-sheet-tab-missing')
-  assert.equal(listed.fileName, data.fileName)
-})
-
-test('다시 고르기는 고른 시트를 읽지 못하거나 페이지의 저장이 실패하면 오류를 준다', async () => {
-  const selection = {
-    spreadsheetId: 'preview-spreadsheet-success',
-    sheetId: 0,
-    searchColumns: ['학번'],
-    displayColumns: ['납부 여부'],
-  }
-  const unreadable = await catchError(
-    relink('success', { ...selection, spreadsheetId: 'preview-spreadsheet-reconnect' }),
-  )
-  assert.equal(unreadable.response.data.error.errorCode, 'GOOGLE-400')
-  const conflict = await catchError(relink('conflict', selection))
-  assert.equal(conflict.response.data.error.errorCode, 'EVENT-409')
-  assert.equal(isResultUnknownError(await catchError(relink('no-response', selection))), true)
+  assert.ok(events.every(({ id }) => !id.startsWith('preview-sheet-')))
 })

@@ -10,11 +10,18 @@ import {
 
 const getData = (res) => {
   if (res?.success !== true) {
-    throw new Error(res?.error?.errorMessage || '시트 요청의 응답을 읽지 못했습니다.')
+    throw Object.assign(
+      new Error(res?.error?.errorMessage || '시트 요청의 응답을 읽지 못했습니다.'),
+      { isSheetResponseUnreadable: true },
+    )
   }
 
   return res.data
 }
+
+// 2xx 인데 성공이라는 표시가 없는 답이었는지 본다. 서버에서 저장이 끝났는지 모르므로 결과를 아는 실패로 다루지 않는다.
+// 이 오류의 message 는 화면에 쓰지 않는다.
+export const isSheetResponseUnreadable = (error) => error?.isSheetResponseUnreadable === true
 
 // 구글 시트 선택 창을 여는 데 쓸 토큰과 키
 export const fetchSheetPickerToken = async () =>
