@@ -1,5 +1,6 @@
 // 시트로 만든 페이지의 상세정보 화면의 판단. 이름을 고치는 규칙은 파일 상세정보(fileEventEdit.js)와 같다.
 // 브라우저 전역에 기대지 않아 node --test 로 검증한다.
+import { isResultUnknownError } from '../../../apis/requestTimeout.js'
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection.js'
 import { SHEET_DETAIL_COPY, SHEET_SYNC_COPY } from '../../../utils/sheetCopy.js'
 import { EMPTY_SHEET_SOURCE, leaveMissingTab } from '../../../utils/sheetSource.js'
@@ -232,10 +233,22 @@ export const applySyncedSheet = (event, { count, fileName, sheetTabName, sheetSy
 
 /** 저장하지 못한 까닭. isSheetSaved 는 이름보다 먼저 보낸 시트가 저장됐는지다. */
 export const toSheetSubmitError = (err, { isSheetSaved }) => {
-  const submitError = toSubmitError(err)
-  if (!isSheetSaved) return submitError
-  return { ...submitError, message: SHEET_DETAIL_COPY.titleFailed(getServerMessage(err)) }
+  if (!isSheetSaved) return toSubmitError(err)
+  if (isResultUnknownError(err)) {
+    return { needsRefresh: true, message: SHEET_DETAIL_COPY.titleUnknown }
+  }
+  return { needsRefresh: false, message: SHEET_DETAIL_COPY.titleFailed(getServerMessage(err)) }
 }
+
+/**
+ * 다시 고르기를 그만두거나 화면을 떠날 때 안내를 닫을지. 고르다 만 시트를 저장하지 못한 것은 지금 연결된 시트의 일이 아니라
+ * 여기와 대시보드에 남기지 않는다. 결과를 모르거나 반영하는 동안의 안내는 스토어가 닫지 않는다.
+ * @param {boolean} isRelinking 다시 고르는 중인지. 저장에 성공하면 끝나므로, 그 뒤의 안내는 지금 연결된 시트의 일이다
+ * @param {boolean} isSaveResult 지금 안내가 이번에 다시 고른 것을 저장한 결과인지
+ * @param {boolean} isConflict 다른 반영이 먼저 끝났는지. 지금 연결된 시트의 일이라 남긴다
+ */
+export const shouldDismissSaveResult = ({ isRelinking, isSaveResult, isConflict }) =>
+  isRelinking && isSaveResult && !isConflict
 
 /** 다시 읽는 사이에 반영이 끝났으면 그 전의 내용이 담긴 답은 버린다. */
 export const keepNewerEvent = (event, nextEvent) =>

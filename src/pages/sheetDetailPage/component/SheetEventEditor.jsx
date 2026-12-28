@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -35,6 +35,7 @@ import {
   keepSelection,
   openSheetSource,
   readConnectedSheet,
+  shouldDismissSaveResult,
   toColumnSelection,
   toSheetSubmitError,
 } from '../utils/sheetEventEdit'
@@ -228,11 +229,14 @@ export default function SheetEventEditor({ event, onEventChange }) {
     cancelButtonRef.current?.focus({ preventScroll: true })
   }
 
-  // 고르다 만 시트의 실패가 지금 연결된 시트의 안내로 여기와 대시보드에 남지 않게 닫는다. 결과를 모르는 동안의 안내는
-  // 스토어가 닫지 않는다. 다른 반영이 먼저 끝난 것은 지금 연결된 시트의 일이라 남긴다.
   const dismissSaveResult = () => {
-    if (isSaveResult && !isConflict) dismiss()
+    if (shouldDismissSaveResult({ isRelinking: picked !== null, isSaveResult, isConflict })) {
+      dismiss()
+    }
   }
+  // 취소, 나가기, 뒤로 가기, 머리글의 링크 중 무엇으로 떠나도 같다.
+  const handleLeave = useEffectEvent(dismissSaveResult)
+  useEffect(() => () => handleLeave(), [])
 
   const cancelRelink = () => {
     dismissSaveResult()
@@ -428,10 +432,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
         cancelText='계속 수정'
         confirmText='나가기'
         variant='danger'
-        onConfirm={() => {
-          dismissSaveResult()
-          blocker.proceed?.()
-        }}
+        onConfirm={() => blocker.proceed?.()}
         onClose={() => blocker.reset?.()}
       />
     </>

@@ -15,6 +15,7 @@ import {
   keepSelection,
   openSheetSource,
   readConnectedSheet,
+  shouldDismissSaveResult,
   toColumnSelection,
   toSheetSubmitError,
 } from './sheetEventEdit.js'
@@ -360,7 +361,7 @@ test('반영_결과를_옮길_때_연결은_항목과_함께_다시_읽을_때�
   )
 })
 
-test('시트는_저장되고_이름만_실패하면_시트는_바뀌었다고_알린다', () => {
+test('시트는_저장되고_서버가_이름을_거절하면_시트는_바뀌었다고_알린다', () => {
   const rejected = {
     isAxiosError: true,
     response: { status: 500, data: { error: { errorMessage: '서버 내부 오류입니다.' } } },
@@ -369,16 +370,52 @@ test('시트는_저장되고_이름만_실패하면_시트는_바뀌었다고_�
     needsRefresh: false,
     message: '시트는 변경되었지만 페이지 이름 수정에 실패했습니다. (서버 내부 오류입니다.)',
   })
-  // 응답을 받지 못했으면 이름이 바뀌었을 수도 있다.
-  assert.deepEqual(toSheetSubmitError({ isAxiosError: true }, { isSheetSaved: true }), {
-    needsRefresh: true,
-    message: '시트는 변경되었지만 페이지 이름 수정에 실패했습니다. 다시 저장해 주세요.',
-  })
+  // 서버의 문구가 없는 답과, 보내기 전에 막혀 결과를 아는 오류
+  for (const err of [{ isAxiosError: true, response: { status: 400 } }, new Error('중복 요청')]) {
+    assert.deepEqual(toSheetSubmitError(err, { isSheetSaved: true }), {
+      needsRefresh: false,
+      message: '시트는 변경되었지만 페이지 이름 수정에 실패했습니다. 다시 저장해 주세요.',
+    })
+  }
   // 이름만 저장했을 때는 파일 상세정보와 같다.
   assert.equal(
     toSheetSubmitError(rejected, { isSheetSaved: false }).message,
     '서버 내부 오류입니다.',
   )
+})
+
+test('시트는_저장되고_이름의_답이_없으면_실패로_단정하지_않는다', () => {
+  const unanswered = [
+    { isAxiosError: true, code: 'ERR_NETWORK' },
+    { isAxiosError: true, code: 'ECONNABORTED' },
+    // Nginx 가 끊은 것이라 서버는 하던 일을 계속한다.
+    { isAxiosError: true, response: { status: 504 } },
+  ]
+  for (const err of unanswered) {
+    assert.deepEqual(toSheetSubmitError(err, { isSheetSaved: true }), {
+      needsRefresh: true,
+      message:
+        '시트는 변경되었지만 페이지 이름이 수정되었는지 확인할 수 없습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.',
+    })
+  }
+  // 이름만 저장했을 때는 파일 상세정보와 같다.
+  assert.equal(
+    toSheetSubmitError(unanswered[0], { isSheetSaved: false }).message,
+    '서버 응답을 받지 못해 이름이 수정되었는지 확인할 수 없습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.',
+  )
+})
+
+test('다시_고른_시트를_저장하지_못했을_때만_떠나면서_안내를_닫는다', () => {
+  const failed = { isRelinking: true, isSaveResult: true, isConflict: false }
+  const kept = {
+    '저장에 성공했거나 다시 고르기를 그만둠': { isRelinking: false },
+    '저장하기 전부터 있던 안내이거나 시각만 바뀐 것을 본 결과': { isSaveResult: false },
+    '다른 반영이 먼저 끝남': { isConflict: true },
+  }
+  assert.equal(shouldDismissSaveResult(failed), true)
+  for (const [scene, patch] of Object.entries(kept)) {
+    assert.equal(shouldDismissSaveResult({ ...failed, ...patch }), false, scene)
+  }
 })
 
 test('먼저_보낸_읽기가_늦게_와도_새_반영을_덮지_않는다', () => {
