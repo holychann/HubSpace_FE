@@ -121,6 +121,13 @@ export const SHEET_SOURCE_COPY = {
   reload: '다시 읽기',
 }
 
+// 구글 파일 선택 창의 두 보기 이름. 시안에 없고 사용자가 아직 확정하지 않았다
+export const SHEET_PICKER_COPY = {
+  // 이 보기는 소유자로 거르지 않으므로 '내 시트'라고 하지 않는다
+  allSheets: '모든 시트',
+  sharedSheets: '공유받은 시트',
+}
+
 // 시트를 읽지 못했거나 읽은 내용을 쓸 수 없을 때(2-09~2-14)
 export const SHEET_READ_ERROR_COPY = {
   // 2-09

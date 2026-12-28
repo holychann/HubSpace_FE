@@ -64,6 +64,10 @@ const createPickerApi = () => {
       this.settings.ownedByMe = ownedByMe
       return this
     }
+    setLabel(label) {
+      this.settings.label = label
+      return this
+    }
   }
   class PickerBuilder {
     constructor() {
@@ -74,10 +78,12 @@ const createPickerApi = () => {
       return this
     }
     build() {
-      pickers.push(this.opened)
+      // 실제 창처럼 만들 때의 설정으로 굳는다. 그 뒤에 builder 나 보기를 바꿔도 창은 바뀌지 않는다.
+      const opened = { ...this.opened, views: this.opened.views.map((view) => ({ ...view })) }
+      pickers.push(opened)
       return {
-        setVisible: (isVisible) => (this.opened.isVisible = isVisible),
-        dispose: dispose && (() => dispose(this.opened)),
+        setVisible: (isVisible) => (opened.isVisible = isVisible),
+        dispose: dispose && (() => dispose(opened)),
       }
     }
   }
@@ -85,6 +91,7 @@ const createPickerApi = () => {
     ['setOAuthToken', 'accessToken'],
     ['setAppId', 'appId'],
     ['setDeveloperKey', 'apiKey'],
+    ['setLocale', 'locale'],
     ['setCallback', 'callback'],
   ]) {
     PickerBuilder.prototype[method] = function (value) {
@@ -135,9 +142,21 @@ test('시트만 보이는 목록 보기 두 개와 받은 토큰으로 선택 �
   const { callback, ...settings } = picker
   assert.deepEqual(settings, {
     views: [
-      { viewId: 'spreadsheets', mode: 'list', mimeTypes: SHEET_MIME_TYPE },
-      { viewId: 'spreadsheets', mode: 'list', mimeTypes: SHEET_MIME_TYPE, ownedByMe: false },
+      {
+        viewId: 'spreadsheets',
+        mode: 'list',
+        mimeTypes: SHEET_MIME_TYPE,
+        label: '모든 시트',
+      },
+      {
+        viewId: 'spreadsheets',
+        mode: 'list',
+        mimeTypes: SHEET_MIME_TYPE,
+        ownedByMe: false,
+        label: '공유받은 시트',
+      },
     ],
+    locale: 'ko',
     accessToken: 'token',
     appId: '123456789012',
     apiKey: 'key',
@@ -146,6 +165,25 @@ test('시트만 보이는 목록 보기 두 개와 받은 토큰으로 선택 �
 
   callback({ action: 'cancel' })
   await result
+})
+
+test('보기에_이름을_줄_수_없어도_창은_열린다', async () => {
+  const result = pickSpreadsheet(ACCESS)
+  await arrive(({ callback }) => {
+    window.google = { picker: createPickerApi() }
+    // 구글이 지원 중단으로 표시한 메서드라 언젠가 없어질 수 있다.
+    delete window.google.picker.DocsView.prototype.setLabel
+    callback()
+  })
+  assert.equal(pickers.length, 1)
+  assert.equal(pickers[0].isVisible, true)
+  assert.equal(pickers[0].locale, 'ko')
+  // 이름만 없고 두 보기의 나머지 설정은 그대로다.
+  const view = { viewId: 'spreadsheets', mode: 'list', mimeTypes: SHEET_MIME_TYPE }
+  assert.deepEqual(pickers[0].views, [view, { ...view, ownedByMe: false }])
+
+  pickers[0].callback({ action: 'picked', docs: [{ id: 'sheet-1', name: '명단' }] })
+  assert.deepEqual(await result, { id: 'sheet-1', name: '명단' })
 })
 
 test('API 키가 없으면 키 없이 연다', async () => {

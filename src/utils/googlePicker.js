@@ -2,6 +2,7 @@
 // 여기서 던지는 오류의 message 는 화면에 쓰지 않는다.
 import { DEFAULT_TIMEOUT_MS } from '../apis/requestTimeout.js'
 import { isLocalPreviewMode, pickLocalPreviewSpreadsheet } from '../mocks/localPreview.js'
+import { SHEET_PICKER_COPY } from './sheetCopy.js'
 
 const SCRIPT_URL = 'https://apis.google.com/js/api.js'
 const SHEET_MIME_TYPE = 'application/vnd.google-apps.spreadsheet'
@@ -56,11 +57,13 @@ const loadPickerApi = async (signal) => {
   }
 }
 
-const createSheetView = (picker) => {
+const createSheetView = (picker, label) => {
   const view = new picker.DocsView(picker.ViewId.SPREADSHEETS)
   view.setMode(picker.DocsViewMode.LIST)
   // 구글 드라이브에 올린 엑셀 파일을 가린다. 연결할 수 없는 파일이다.
   view.setMimeTypes(SHEET_MIME_TYPE)
+  // 구글이 지원 중단(deprecated)으로 표시한 메서드라 있을 때만 부른다. 없어지면 이름만 구글의 기본값으로 돌아가고 창은 그대로 열린다.
+  view.setLabel?.(label)
   return view
 }
 
@@ -77,11 +80,12 @@ const openPicker = async (picker, { accessToken, appId, apiKey }, signal) => {
   let pickerWindow
   const answered = new Promise((resolve, reject) => {
     // 보기는 두 개다. 모든 시트와, 다른 사람이 공유한 시트.
-    const sharedView = createSheetView(picker)
+    const sharedView = createSheetView(picker, SHEET_PICKER_COPY.sharedSheets)
     sharedView.setOwnedByMe(false)
     const builder = new picker.PickerBuilder()
-    builder.addView(createSheetView(picker))
+    builder.addView(createSheetView(picker, SHEET_PICKER_COPY.allSheets))
     builder.addView(sharedView)
+    builder.setLocale('ko')
     builder.setOAuthToken(accessToken)
     builder.setAppId(appId)
     if (apiKey) builder.setDeveloperKey(apiKey)
