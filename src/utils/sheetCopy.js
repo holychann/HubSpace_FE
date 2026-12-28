@@ -1,0 +1,242 @@
+// 구글 시트 연결 화면의 문구. Figma 'A안 확정 시안'의 번호 프레임에서 글자로 읽어 옮겼다(2026-12-28).
+// 주석의 번호는 프레임 번호다. '확정'이라고 적은 것은 시안에 없거나 시안과 달라 사용자가 따로 정한 문구다.
+// 줄바꿈은 옮기지 않는다. 한 자리에 문장이 둘이면 따로 둔다.
+// 지금 부품이 이미 가진 문구(조회 항목 고르기, 미리보기의 표, 저장과 취소 버튼 등)는 여기에 두지 않는다.
+// 반영 실패 가운데 내용 오류(EVENT-400, 1-04 와 1-08)의 사유는 서버의 문구를 그대로 보여 준다.
+
+// 대시보드 카드와 상세정보의 시트 줄
+export const SHEET_ROW_COPY = {
+  badge: '시트',
+  // time 은 '12.24 18:05'
+  syncedAt: (time) => `${time} 반영`,
+  sync: '시트 내용 반영',
+  // 1-18
+  syncing: '반영 중',
+}
+
+// 반영 결과 안내(1-01~1-26). title 아래에 나머지 문장을 놓는다.
+export const SHEET_SYNC_COPY = {
+  // 1-18
+  syncing: {
+    title: '시트 내용을 반영하고 있어요',
+    description: '끝날 때까지 신청자에게는 지금 명단이 조회돼요.',
+  },
+  // 1-01
+  success: (count) => `${count}명 반영했어요`,
+  // 1-12. 답을 받지 못해 확인할 행이 있는지 모를 때
+  issuesUnknown: '확인할 행이 있는지는 다시 반영하면 볼 수 있어요.',
+  // 1-03, 1-16
+  issues: {
+    title: '확인할 행이 있어요',
+    // rows 는 '17행, 42행', columns 는 조사까지 붙인 항목 이름('학번이')
+    missing: (rows, columns) => `${rows}은 ${columns} 비어 있어 조회할 수 없어요.`,
+    duplicate: (rows) => `${rows}은 조회 정보가 서로 같아요.`,
+    // 다 적지 않고 줄일 때 rows 자리에 넣는다. 1-16, 겹친 묶음 하나의 행이 많을 때는 확정
+    manyRows: (rows, count) => `${rows} 등 ${count}개 행`,
+    manyGroups: (rows, count) => `${rows} 외 ${count}곳`,
+    // 확정. 빠진 행에서 비어 있는 항목이 여러 가지면 항목 이름 대신 쓴다
+    mixedColumn: '조회 항목',
+  },
+  // 1-04~1-08, 1-10
+  failed: {
+    title: '시트 내용을 반영하지 못했어요',
+    // 1-05
+    tabMissing: (tabName) => `시트에서 ‘${tabName}’ 탭을 찾을 수 없어요.`,
+    // 1-06
+    notFound: '시트를 열 수 없어요. 시트가 삭제됐거나 이 Google 계정으로 볼 수 없게 됐어요.',
+    // 1-07
+    reconnect: 'Google 연결이 끊겨 시트를 읽지 못했어요.',
+    // 1-10
+    googleError: 'Google에서 시트를 읽어 오지 못했어요.',
+    // 사유 뒤에 붙는 마지막 문장
+    stillServing: (time) => `신청자에게는 ${time}에 반영한 명단이 그대로 조회돼요.`,
+  },
+  // 1-09
+  conflict: {
+    title: '다른 반영이 먼저 끝났어요',
+    description: '신청자에게는 먼저 끝난 반영의 명단이 조회돼요.',
+    refresh: '최신 정보 불러오기',
+  },
+  // 1-11
+  unknown: {
+    title: '반영됐는지 아직 확인하지 못했어요',
+    description: '응답이 끊겼지만 반영은 계속되고 있을 수 있어요.',
+    guide: '다시 누르기 전에 반영 시각이 바뀌었는지 확인해주세요.',
+    check: '반영 시각 확인',
+    checking: '확인하는 중',
+  },
+  // 1-13
+  unchanged: {
+    title: '아직 반영 시각이 바뀌지 않았어요',
+    description: '반영이 계속되고 있을 수 있어요.',
+    // remaining 은 '40초', 60초 이상이면 '1분 20초'
+    retryAfter: (remaining) => `${remaining} 뒤부터 ‘시트 내용 반영’을 다시 누를 수 있어요.`,
+  },
+  // 1-14
+  reenabled: {
+    title: '이제 다시 반영할 수 있어요',
+    description: (time) => `2분이 지나도 반영 시각이 ${time} 그대로예요.`,
+    guide: '‘시트 내용 반영’을 다시 눌러주세요.',
+  },
+}
+
+// Google 권한을 다시 허용하러 가는 링크(1-07, 2-14)
+export const GOOGLE_PERMISSION_LINK = 'Google 권한 허용하기'
+
+// 시트와 탭 고르기(2-01~2-28, 3-02~3-13)
+export const SHEET_SOURCE_COPY = {
+  title: 'Google 시트',
+  pickSheetFirst: '먼저 시트를 골라주세요',
+  // 데스크톱은 제목 옆, 모바일은 탭 목록의 제목
+  pickTab: '조회에 쓸 탭을 골라주세요',
+  empty: '아직 고른 시트가 없어요',
+  pickSheet: '시트 고르기',
+  changeSheet: '시트 바꾸기',
+  changeSheetMobile: '바꾸기',
+  // 데스크톱의 탭 버튼 앞 이름표
+  tabLabel: '탭',
+  changeTabMobile: '탭 바꾸기',
+  // 탭이 7개부터 앞의 5개만 보이고 나머지를 접는다
+  moreTabs: (count) => `나머지 ${count}개 탭 보기`,
+  loadingTabs: '탭을 읽는 중이에요',
+  loadingRows: '명단을 읽는 중이에요',
+  rowCount: (count) => `명단 ${count}명`,
+  reload: '다시 읽기',
+}
+
+// 시트를 읽지 못했거나 읽은 내용을 쓸 수 없을 때(2-09~2-14)
+export const SHEET_READ_ERROR_COPY = {
+  // 2-09
+  titleRow: '1행의 표 제목을 지워 주세요.',
+  // 2-10. column 은 1부터 센 열 번호
+  emptyHeader: (column) => `1행(헤더): ${column}번째 열의 이름이 비어 있습니다.`,
+  // 2-11
+  tooManyRows: '명단은 최대 30,000행까지 올릴 수 있습니다.',
+  // 2-12
+  emptyTab: (tabName) => `‘${tabName}’ 탭에 내용이 없습니다. 명단이 있는 탭을 골라 주세요.`,
+  // 2-13
+  notFound:
+    '시트를 읽을 수 없습니다. 시트가 삭제됐거나 이 Google 계정으로 볼 수 없습니다. 다른 시트를 골라 주세요.',
+  // 2-14
+  reconnect: 'Google 연결이 끊겨 시트를 읽을 수 없습니다. Google 권한을 허용해 주세요.',
+  // 확정. 반영과 다시 고르기에서도 쓴다
+  officeFile:
+    '엑셀 파일은 연결할 수 없어요. Google 스프레드시트로 저장한 뒤 다시 고르거나 ‘파일로 만들기’를 이용해주세요.',
+  tooLarge: '시트가 너무 커서 읽을 수 없어요. (10MB 초과)',
+}
+
+// 시트 미리보기 영역
+export const SHEET_PREVIEW_COPY = {
+  title: '시트 미리보기',
+  description: '고른 탭의 헤더와 상위 5개 행을 바로 확인할 수 있습니다.',
+  // 파일 이름 자리
+  source: (spreadsheetName, tabName) => `${spreadsheetName} / ${tabName}`,
+  // 2-01
+  noSheet: {
+    title: '시트를 먼저 골라주세요',
+    description: '시트를 고르면 이 영역에 데이터 미리보기가 표시됩니다.',
+  },
+  // 2-03
+  noTab: {
+    title: '탭을 먼저 골라주세요',
+    description: '탭을 고르면 이 영역에 데이터 미리보기가 표시됩니다.',
+  },
+  // 2-02, 2-04
+  loading: { title: '시트를 읽는 중입니다', description: '잠시만 기다려 주세요.' },
+  // 2-09
+  failed: {
+    title: '시트 내용을 읽지 못했습니다',
+    description: '시트를 고치고 ‘다시 읽기’를 누르면 이 영역에 데이터 미리보기가 표시됩니다.',
+  },
+}
+
+// 만들기 화면(2-01~2-30)
+export const SHEET_CREATE_COPY = {
+  pageTitle: '새 조회 페이지 생성 - SHEET',
+  // 위쪽 안내 '확인해주세요'의 항목(2-29, 2-30). CreateNotice 의 items 로 넘긴다
+  noticeItems: [
+    {
+      title: '로그인한 Google 계정으로 볼 수 있는 시트만 고를 수 있어요',
+      description:
+        '다른 계정에서 만든 시트는 로그인한 Google 계정에 공유되어 있어야 고를 수 있습니다.',
+    },
+    {
+      title: '시트는 읽기만 하고 고치지 않아요',
+      // '숨긴 행과…' 문장은 확정
+      description:
+        '고른 탭의 1행을 항목 이름으로, 그 아래 행을 명단으로 읽습니다. 숨긴 행과 필터로 가린 행도 함께 반영돼요. 시트의 내용과 공유 설정은 바뀌지 않습니다.',
+    },
+    {
+      title: '시트를 고친 뒤 ‘시트 내용 반영’을 눌러야 조회 결과가 바뀌어요',
+      description:
+        '시트를 고쳐도 조회 결과는 저절로 바뀌지 않습니다. 내 조회 페이지에서 ‘시트 내용 반영’을 누르면 그때의 시트 내용으로 바뀝니다.',
+    },
+    {
+      title: '선택한 항목만 서버에 저장돼요',
+      description:
+        '조회에 사용할 항목과 결과에 표시할 항목만 저장됩니다. 선택하지 않은 항목은 저장되지 않습니다.',
+    },
+    {
+      title: '띄어쓰기나 하이픈(-), 대소문자가 달라도 조회돼요',
+      description:
+        '전화번호의 하이픈(-), 이름 띄어쓰기, 영문 대소문자가 명단과 달라도 조회됩니다. 단, 자릿수가 다른 값(예: 990101과 19990101)은 다르게 인식됩니다.',
+    },
+    {
+      title: '페이지를 만들고 30일 후에 자동으로 종료돼요',
+      description:
+        '만료일이 지나면 조회가 자동으로 종료되며, 종료된 페이지는 종료된 페이지 목록에서 확인할 수 있습니다.',
+    },
+  ],
+}
+
+// 상세정보 화면(3-01~3-18)
+export const SHEET_DETAIL_COPY = {
+  pageTitle: '조회 페이지 상세정보 - SHEET',
+  relinkGuide: '시트나 탭, 조회 항목을 바꾸려면 다시 골라주세요',
+  relink: '다시 고르기',
+  cancelRelink: '다시 고르기 취소',
+  // 3-02
+  saveGuide: '저장하면 시트 내용이 바로 반영돼요.',
+  // 3-05
+  tabMissing: {
+    title: (tabName) => `‘${tabName}’ 탭이 시트에 없어요`,
+    description: '지금 시트에 있는 탭 중에서 다시 골라주세요.',
+  },
+  // 3-06
+  notFound: {
+    title: '시트를 열 수 없어요',
+    description:
+      '시트가 삭제됐거나 이 Google 계정으로 볼 수 없게 됐어요. 시트를 다시 골라주세요.',
+  },
+  // 3-07
+  columnMissing: {
+    title: (column) => `‘${column}’ 항목이 시트에 없어요`,
+    description: '지금 시트에 있는 항목으로 다시 골라주세요. 저장하면 바로 반영돼요.',
+  },
+  // 3-17, 3-18
+  replaceConfirm: {
+    title: '시트를 변경할까요?',
+    message: (spreadsheetName, tabName) =>
+      `‘${spreadsheetName}’의 ‘${tabName}’ 탭으로 기존 명단 전체가 교체됩니다. 페이지 ID와 조회 링크는 유지됩니다.`,
+    cancel: '취소',
+    confirm: '변경',
+  },
+}
+
+// 생성 방식 선택지(4-01~4-04)
+export const SHEET_CREATE_METHOD_COPY = {
+  title: 'Google 스프레드시트로 만들기',
+  description: '시트를 고친 뒤 버튼으로 반영',
+}
+
+// Google 권한 안내 창(5-01, 5-02)
+export const SHEET_PERMISSION_COPY = {
+  description: 'Google 시트를 골라 조회 페이지를 만들려면 다음 권한을 모두 허용해주세요.',
+  permissions: [
+    { title: 'Google Drive에서 내가 고른 시트 읽기' },
+    {
+      title: 'Google Forms의 질문 및 설정 수정',
+      note: '폼으로 만들 때만 쓰지만 함께 허용해야 합니다.',
+    },
+  ],
+}

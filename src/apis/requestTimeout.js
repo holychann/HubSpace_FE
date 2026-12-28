@@ -21,6 +21,13 @@ export const ADMIN_WITHDRAW_TIMEOUT_MS = SERVER_LIMIT_TIMEOUT_MS
 // 서비스 관리의 지금 동기화. 요청 안에서 구글의 응답을 모두 가져와 저장하고, Nginx 가 끊어도 서버는 하던 일을 계속한다.
 export const ADMIN_SYNC_TIMEOUT_MS = SERVER_LIMIT_TIMEOUT_MS
 
+// 시트 읽기(선택 창 토큰, 탭 목록, 탭의 내용). 백엔드가 구글의 답을 20초까지 기다리므로, 그 결과를 받을 수 있게 조금 더 기다린다.
+// 다시 보내도 되는 읽기라 Nginx 제한(60초)까지 기다리지 않는다.
+export const SHEET_READ_TIMEOUT_MS = 30 * 1000
+
+// 시트로 만들기, 시트 내용 반영, 시트 다시 고르기. 시트를 읽어 명단을 통째로 저장하고, Nginx 가 끊어도 서버는 하던 일을 계속한다.
+export const SHEET_WRITE_TIMEOUT_MS = SERVER_LIMIT_TIMEOUT_MS
+
 // 파일을 보내는 시간을 셈할 때 쓰는 느린 업로드 속도. 1Mbps = 1ms 에 125바이트.
 const SLOW_UPLOAD_BYTES_PER_MS = 125
 
