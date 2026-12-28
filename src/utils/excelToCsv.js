@@ -3,6 +3,7 @@
 // - CSV 의 N번째 줄이 엑셀의 N행이 되게 빈 행도 빈 줄로 남긴다. 검증 오류의 행 번호로 엑셀에서 행을 찾기 때문이다.
 // SheetJS 를 불러오므로 화면 코드는 이 파일을 엑셀 파일을 고를 때만 동적으로 불러온다.
 import { CFB, SSF, read } from 'xlsx'
+import { hasTitleRow, isBlank, rowsToCsv } from './csvRows.js'
 import { formatExcelNumber, KOREAN_BUILTIN_FORMATS } from './excelNumberFormat.js'
 
 const ERRORS = {
@@ -123,8 +124,6 @@ const cellText = (cell, date1904) => {
   }
 }
 
-const isBlank = (text) => text.trim() === ''
-
 const hasContent = (sheet, date1904) =>
   (sheet?.['!data'] ?? []).some((row) => row?.some((cell) => !isBlank(cellText(cell, date1904))))
 
@@ -169,18 +168,6 @@ export const readFirstSheet = (data) => {
   )
   return { rows, sheetName, dataSheetNames }
 }
-
-const filledCount = (row) => row.filter((text) => !isBlank(text)).length
-
-// 1행이 절반도 차 있지 않고 아래에 절반 이상 찬 줄이 있으면 1행을 표 제목으로 본다.
-// 이런 1행에는 빈 항목 이름이 있어 어차피 거부되므로, 받을 수 있는 파일을 막지 않고 안내만 바꾼다.
-export const hasTitleRow = ([first, ...rest]) =>
-  filledCount(first) * 2 < first.length && rest.some((row) => filledCount(row) * 2 >= first.length)
-
-const toCsvField = (text) => (/[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text)
-
-/** RFC 4180 CSV 로 쓴다. 빈 행([])은 빈 줄이 된다. */
-export const rowsToCsv = (rows) => rows.map((row) => `${row.map(toCsvField).join(',')}\r\n`).join('')
 
 /**
  * 엑셀 파일을 CSV 문자열로 바꾼다.

@@ -1,7 +1,7 @@
 // 구글 시트에서 읽은 행을 엑셀로 올린 명단과 같은 모양의 데이터로 바꾼다. 만들기와 다시 고르기 화면이 함께 쓴다.
 // 행은 서버가 엑셀과 같은 규칙으로 맞춰 준다: rows[N-1] 이 시트의 N행이고, 빈 행은 [] 이며, 나머지 행은 폭이 같다.
-import { hasTitleRow, rowsToCsv } from './excelToCsv.js'
 import { parseCsvDataset } from './csvDatasetParser.js'
+import { hasTitleRow, rowsToCsv } from './csvRows.js'
 import { SHEET_READ_ERROR_COPY } from './sheetCopy.js'
 
 /**
@@ -12,6 +12,7 @@ import { SHEET_READ_ERROR_COPY } from './sheetCopy.js'
  */
 export const toSheetDataset = (rows, label) => {
   if (rows.length === 0) return { error: SHEET_READ_ERROR_COPY.emptyTab(label) }
+  if (rows[0].length === 0) return { error: SHEET_READ_ERROR_COPY.emptyFirstRow }
   if (hasTitleRow(rows)) return { error: SHEET_READ_ERROR_COPY.titleRow }
 
   try {

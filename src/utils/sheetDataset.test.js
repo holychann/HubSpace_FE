@@ -65,6 +65,12 @@ test('내용이 없으면 2-12 문구', () => {
   assert.deepEqual(toSheetDataset([], TAB), { error: SHEET_READ_ERROR_COPY.emptyTab(TAB) })
 })
 
+test('1행이 비어 있으면 서버와 같은 문구', () => {
+  const rows = [[], ['이름', '학번'], ['김하나', '0123456']]
+
+  assert.deepEqual(toSheetDataset(rows, TAB), { error: SHEET_READ_ERROR_COPY.emptyFirstRow })
+})
+
 test('1행이 표 제목이면 2-09 문구', () => {
   const rows = [['2026-2 학생회비 납부 명단', '', ''], [], ['이름', '학번', '금액']]
 

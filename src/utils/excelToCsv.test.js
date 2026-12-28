@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as XLSX from 'xlsx'
-import { excelToCsv, readFirstSheet, rowsToCsv } from './excelToCsv.js'
+import { rowsToCsv } from './csvRows.js'
+import { excelToCsv, readFirstSheet } from './excelToCsv.js'
 import { parseCsvDataset } from './csvDatasetParser.js'
 
 const fixture = (name) => new Uint8Array(readFileSync(new URL(`./excelFixtures/${name}`, import.meta.url)))

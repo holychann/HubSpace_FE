@@ -114,6 +114,8 @@ export const SHEET_READ_ERROR_COPY = {
   tooManyRows: '명단은 최대 30,000행까지 올릴 수 있습니다.',
   // 2-12
   emptyTab: (tabName) => `‘${tabName}’ 탭에 내용이 없습니다. 명단이 있는 탭을 골라 주세요.`,
+  // 시안에 없다. 서버가 반영할 때 주는 문구(FileDatasetParser#parseSheet)와 글자까지 같게 둔다
+  emptyFirstRow: '1행(헤더)이 비어 있습니다. 1행에 항목 이름을 적어 주세요.',
   // 2-13
   notFound:
     '시트를 읽을 수 없습니다. 시트가 삭제됐거나 이 Google 계정으로 볼 수 없습니다. 다른 시트를 골라 주세요.',
