@@ -22,7 +22,8 @@
 // office-file        | 400 SHEET-400-FILE                                     | 없음
 // too-large          | 400 SHEET-400-LARGE                                    | 없음
 //
-// 만들기와 다시 고르기에서는 같은 이름의 시트를 읽는다. 시트를 읽은 답은 이렇다.
+// 만들기와 다시 고르기에서는 같은 이름의 시트를 읽는다. 구글 파일 선택 창 대신 화면 주소의 sheetPreview 로 시트를 고른다
+// (/newsheet?sheetPreview=issues). 없거나 all 이면 success 다. 시트를 읽은 답은 이렇다.
 // success            | 탭 3개: 명단, 빈 탭(2-12), 1행이 표 제목인 탭(2-09)
 // issues             | 탭 1개. 명단에 확인할 행이 있음(2-07)
 // many-issues        | success 와 같은 탭. 명단에 확인할 행이 많음
@@ -423,6 +424,17 @@ const SHEET_REQUESTS = {
   },
   '/v1/sheets/rows': ({ spreadsheetId, sheetId }) => readTab(spreadsheetId, sheetId),
   '/v1/events/sheet': () => ({}),
+}
+
+// 구글 파일 선택 창 대신 돌려줄 시트. search 는 화면 주소의 쿼리 문자열이다. 표에 없는 이름은 찾을 수 없는 시트가 된다.
+export const pickSheetPreview = (search) => {
+  const preview = new URLSearchParams(search).get('sheetPreview')
+  const name = !preview || preview === 'all' ? 'success' : preview
+  const sheetCase = [...SHEET_CASES, ...SHEETS_WITHOUT_PAGE].find((item) => item.name === name)
+  return {
+    id: `preview-spreadsheet-${name}`,
+    name: sheetCase?.spreadsheetName ?? DEFAULT_SPREADSHEET_NAME,
+  }
 }
 
 // 진행 중 목록에 더할 카드. search 는 화면 주소의 쿼리 문자열이다.

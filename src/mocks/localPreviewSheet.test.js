@@ -461,3 +461,37 @@ test('시트 API 여섯 개는 미리보기에서 서버로 가지 않고 미리
   assert.equal(synced.eventId, 'preview-sheet-success')
   assert.equal(relinked.eventId, 'preview-sheet-success')
 })
+
+test('선택 창은 구글을 부르지 않고 주소의 sheetPreview 로 고른 가짜 시트를 돌려준다', async () => {
+  // document 가 없으므로 구글 스크립트를 붙이려 하면 실패한다.
+  const { pickSpreadsheet } = await import('../utils/googlePicker.js')
+  const { fetchSheetTabs } = await import('../apis/sheetApi.js')
+  const pick = (search) => {
+    globalThis.location = { search }
+    return pickSpreadsheet({ accessToken: 'preview-picker-token', appId: 'preview', apiKey: null })
+  }
+
+  assert.deepEqual(await pick('?sheetPreview=issues'), {
+    id: 'preview-spreadsheet-issues',
+    name: '2026-2 MT 신청자 명단',
+  })
+  for (const search of ['', '?sheetPreview=', '?sheetPreview=all', '?other=issues']) {
+    assert.deepEqual(
+      await pick(search),
+      { id: 'preview-spreadsheet-success', name: '2026-2 학생회비 납부 명단' },
+      search,
+    )
+  }
+
+  // 페이지가 없는 시트도 고를 수 있고, 고른 시트의 이름은 탭 목록의 이름과 같다.
+  for (const name of ['issues', 'many-tabs', 'too-many-rows']) {
+    const picked = await pick(`?sheetPreview=${name}`)
+    assert.equal(picked.id, `preview-spreadsheet-${name}`)
+    assert.equal((await fetchSheetTabs(picked.id)).spreadsheetName, picked.name)
+  }
+
+  // 표에 없는 이름은 찾을 수 없는 시트가 된다.
+  const unknown = await pick('?sheetPreview=unknown')
+  const error = await catchError(fetchSheetTabs(unknown.id))
+  assert.equal(error.response.data.error.errorCode, 'SHEET-404')
+})

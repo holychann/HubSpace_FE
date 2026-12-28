@@ -6,6 +6,7 @@ import {
   getLocalPreviewPrivatePost,
   getLocalPreviewPrivatePut,
   getLocalPreviewPublicGet,
+  pickLocalPreviewSpreadsheet,
 } from './localPreview.js'
 import { getRestoreBlockedReason } from '../pages/closedEventsPage/utils/closedEventRestore.js'
 import { formatDate } from '../pages/dashBoardPage/utils/formatStrings.js'
@@ -246,6 +247,7 @@ test('시트 데이터는 개발 모드가 아니면 불러오지 않고, 목록
     getLocalPreviewPrivatePatch('/v1/events/preview-sheet-success/title'),
     getLocalPreviewPrivatePut('/v1/events/preview-sheet-success/sheet', {}),
     getLocalPreviewPublicGet('/v1/events/preview-sheet-success/summary'),
+    pickLocalPreviewSpreadsheet(),
   ]) {
     await assert.rejects(request, /개발 모드에서만/)
   }

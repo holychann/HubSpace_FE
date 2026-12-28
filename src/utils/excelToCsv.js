@@ -174,7 +174,7 @@ const filledCount = (row) => row.filter((text) => !isBlank(text)).length
 
 // 1행이 절반도 차 있지 않고 아래에 절반 이상 찬 줄이 있으면 1행을 표 제목으로 본다.
 // 이런 1행에는 빈 항목 이름이 있어 어차피 거부되므로, 받을 수 있는 파일을 막지 않고 안내만 바꾼다.
-const hasTitleRow = ([first, ...rest]) =>
+export const hasTitleRow = ([first, ...rest]) =>
   filledCount(first) * 2 < first.length && rest.some((row) => filledCount(row) * 2 >= first.length)
 
 const toCsvField = (text) => (/[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text)

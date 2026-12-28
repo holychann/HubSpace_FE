@@ -1,0 +1,233 @@
+// node --test 로 실행한다. 구글 스크립트를 부르지 않고, 붙인 script 와 선택 창에 준 설정을 기록하는 가짜 브라우저로 검사한다.
+// 실제 선택 창은 운영 주소와 운영 토큰이 있어야 열리므로 여기서 확인하지 못한다.
+import { afterEach, beforeEach, mock, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { setImmediate } from 'node:timers'
+import { DEFAULT_TIMEOUT_MS } from '../apis/requestTimeout.js'
+
+const ACCESS = { accessToken: 'token', appId: '123456789012', apiKey: 'key' }
+const SHEET_MIME_TYPE = 'application/vnd.google-apps.spreadsheet'
+
+let scripts
+let pickers
+let pickSpreadsheet
+let moduleCount = 0
+
+beforeEach(async () => {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  scripts = []
+  pickers = []
+  globalThis.window = {}
+  globalThis.document = {
+    createElement: (tagName) => ({
+      tagName,
+      isAttached: false,
+      remove() {
+        this.isAttached = false
+      },
+    }),
+    head: {
+      append: (script) => {
+        script.isAttached = true
+        scripts.push(script)
+      },
+    },
+  }
+  // 불러온 스크립트를 기억하는 모듈이라 테스트마다 새로 부른다.
+  moduleCount += 1
+  ;({ pickSpreadsheet } = await import(`./googlePicker.js?${moduleCount}`))
+})
+
+afterEach(() => {
+  mock.timers.reset()
+  delete globalThis.window
+  delete globalThis.document
+})
+
+// google.picker 흉내. 만든 창마다 보기와 설정, 콜백을 pickers 에 남긴다.
+const createPickerApi = () => {
+  class DocsView {
+    constructor(viewId) {
+      this.settings = { viewId }
+    }
+    setMode(mode) {
+      this.settings.mode = mode
+      return this
+    }
+    setMimeTypes(mimeTypes) {
+      this.settings.mimeTypes = mimeTypes
+      return this
+    }
+    setOwnedByMe(ownedByMe) {
+      this.settings.ownedByMe = ownedByMe
+      return this
+    }
+  }
+  class PickerBuilder {
+    constructor() {
+      this.opened = { views: [], isVisible: false }
+    }
+    addView(view) {
+      this.opened.views.push(view.settings)
+      return this
+    }
+    build() {
+      pickers.push(this.opened)
+      return { setVisible: (isVisible) => (this.opened.isVisible = isVisible) }
+    }
+  }
+  for (const [method, key] of [
+    ['setOAuthToken', 'accessToken'],
+    ['setAppId', 'appId'],
+    ['setDeveloperKey', 'apiKey'],
+    ['setCallback', 'callback'],
+  ]) {
+    PickerBuilder.prototype[method] = function (value) {
+      this.opened[key] = value
+      return this
+    }
+  }
+  return {
+    DocsView,
+    PickerBuilder,
+    ViewId: { SPREADSHEETS: 'spreadsheets' },
+    DocsViewMode: { LIST: 'list' },
+    Action: { PICKED: 'picked', CANCEL: 'cancel', ERROR: 'error' },
+    Response: { ACTION: 'action', DOCUMENTS: 'docs' },
+    Document: { ID: 'id', NAME: 'name' },
+  }
+}
+
+// 이미 끝난 Promise 의 뒤처리가 돌게 한다.
+const flush = () => new Promise((resolve) => setImmediate(resolve))
+
+// 마지막에 붙인 script 가 도착한다. loadModule 은 gapi.load 가 할 일이다.
+const arrive = async (loadModule) => {
+  window.gapi = {
+    load: (name, config) => {
+      assert.equal(name, 'picker')
+      loadModule(config)
+    },
+  }
+  scripts.at(-1).onload()
+  await flush()
+}
+const succeed = ({ callback }) => {
+  window.google = { picker: createPickerApi() }
+  callback()
+}
+const open = async (access = ACCESS) => {
+  const result = pickSpreadsheet(access)
+  await arrive(succeed)
+  return { result, picker: pickers.at(-1) }
+}
+
+test('시트만 보이는 목록 보기 두 개와 받은 토큰으로 선택 창을 연다', async () => {
+  const { result, picker } = await open()
+
+  assert.equal(scripts[0].tagName, 'script')
+  assert.equal(scripts[0].src, 'https://apis.google.com/js/api.js')
+  const { callback, ...settings } = picker
+  assert.deepEqual(settings, {
+    views: [
+      { viewId: 'spreadsheets', mode: 'list', mimeTypes: SHEET_MIME_TYPE },
+      { viewId: 'spreadsheets', mode: 'list', mimeTypes: SHEET_MIME_TYPE, ownedByMe: false },
+    ],
+    accessToken: 'token',
+    appId: '123456789012',
+    apiKey: 'key',
+    isVisible: true,
+  })
+
+  callback({ action: 'cancel' })
+  await result
+})
+
+test('API 키가 없으면 키 없이 연다', async () => {
+  for (const apiKey of [null, undefined, '']) {
+    const { result, picker } = await open({ ...ACCESS, apiKey })
+    assert.equal('apiKey' in picker, false, String(apiKey))
+    picker.callback({ action: 'cancel' })
+    await result
+  }
+})
+
+test('고르면 시트의 ID 와 이름만 돌려주고, 닫으면 null 을 돌려준다', async () => {
+  const picked = await open()
+  // 창이 뜬 것을 알리는 답은 결과가 아니다.
+  picked.picker.callback({ action: 'loaded' })
+  picked.picker.callback({
+    action: 'picked',
+    docs: [{ id: 'sheet-1', name: '1차 납부 명단', url: 'https://example.com', mimeType: 'x' }],
+  })
+  assert.deepEqual(await picked.result, { id: 'sheet-1', name: '1차 납부 명단' })
+
+  const canceled = pickSpreadsheet(ACCESS)
+  await flush()
+  pickers.at(-1).callback({ action: 'cancel' })
+  assert.equal(await canceled, null)
+})
+
+test('선택 창이 오류를 알리거나 열리지 않으면 거부한다', async () => {
+  const { result, picker } = await open()
+  picker.callback({ action: 'error' })
+  await assert.rejects(result, Error)
+
+  window.google.picker.PickerBuilder.prototype.build = () => {
+    throw new Error('build')
+  }
+  await assert.rejects(pickSpreadsheet(ACCESS), /build/)
+})
+
+test('구글 스크립트는 여러 번 열어도 한 번만 부른다', async () => {
+  const results = [pickSpreadsheet(ACCESS), pickSpreadsheet(ACCESS)]
+  await arrive(succeed)
+  results.push(pickSpreadsheet(ACCESS))
+  await flush()
+
+  assert.equal(scripts.length, 1)
+  assert.equal(pickers.length, 3)
+  for (const { callback } of pickers) callback({ action: 'cancel' })
+  assert.deepEqual(await Promise.all(results), [null, null, null])
+})
+
+test('스크립트나 선택 창 코드를 불러오지 못하면 거부하고, 다시 부르면 처음부터 다시 불러온다', async () => {
+  const failures = {
+    '네트워크 오류나 차단': () => scripts.at(-1).onerror(),
+    '스크립트가 빈 내용으로 바뀜': () => {
+      delete window.gapi
+      scripts.at(-1).onload()
+    },
+    'gapi.load 의 오류': () => arrive(({ onerror }) => onerror()),
+    // 구글의 api.js 는 선택 창 코드를 받지 못해도 알리지 않는다.
+    'gapi.load 의 답이 없음': async () => {
+      await arrive(() => {})
+      mock.timers.tick(DEFAULT_TIMEOUT_MS)
+    },
+    '스크립트의 답이 없음': () => mock.timers.tick(DEFAULT_TIMEOUT_MS),
+  }
+  for (const [name, fail] of Object.entries(failures)) {
+    const before = scripts.length
+    window.___jsl = { isFromLastTry: true }
+    const rejected = assert.rejects(pickSpreadsheet(ACCESS), Error, name)
+    assert.equal(scripts.length, before + 1, name)
+    await fail()
+    await rejected
+    assert.equal(scripts.at(-1).isAttached, false, name)
+    // 남아 있으면 api.js 가 선택 창 코드를 다시 받지 않는다.
+    assert.equal(window.gapi, undefined, name)
+    assert.equal(window.___jsl, undefined, name)
+  }
+
+  const { result, picker } = await open()
+  assert.equal(scripts.length, Object.keys(failures).length + 1)
+  picker.callback({ action: 'cancel' })
+  assert.equal(await result, null)
+})
+
+test('창을 연 뒤에는 오래 골라도 거부하지 않는다', async () => {
+  const { result, picker } = await open()
+  mock.timers.tick(DEFAULT_TIMEOUT_MS * 10)
+  picker.callback({ action: 'picked', docs: [{ id: 'sheet-1', name: '명단' }] })
+  assert.deepEqual(await result, { id: 'sheet-1', name: '명단' })
+})
