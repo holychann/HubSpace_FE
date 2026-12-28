@@ -811,7 +811,7 @@
   transform: translateY(12px);
 }
 
-/* 두 방식: 탭으로 고르면 무대에서 만드는 과정 영상이 재생된다. 대시보드의 파일(파랑)·폼(보라) 색 */
+/* 세 방식: 탭으로 고르면 무대에서 만드는 과정 영상이 재생된다. 대시보드의 파일(파랑)·폼(보라)·시트(초록) 색 */
 .home-methods {
   padding: 160px 0;
 }
@@ -824,6 +824,12 @@
 .home-methods--form {
   --method-accent: var(--color-button-form);
   --method-tint: var(--color-button-form-bg);
+}
+
+/* 시트 배지(dashboard-sheet.svg)와 같은 색 */
+.home-methods--sheet {
+  --method-accent: #137333;
+  --method-tint: #eaf6ee;
 }
 
 .home-methods__tabs {
@@ -900,6 +906,10 @@
 
 .home-methods__tab--form[aria-selected='true'] svg {
   color: var(--color-button-form);
+}
+
+.home-methods__tab--sheet[aria-selected='true'] svg {
+  color: #137333;
 }
 
 @media (hover: hover) {
@@ -1475,18 +1485,17 @@
     bottom: 5px;
   }
 
+  /* 탭 셋의 글자가 좁은 화면에서도 한 줄에 들어가게 아이콘을 뺀다. */
   .home-methods__tab {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
-    gap: 6px;
     min-height: 44px;
-    padding: 10px 8px;
+    padding: 10px 4px;
     font-size: 14px;
   }
 
   .home-methods__tab svg {
-    width: 18px;
-    height: 18px;
+    display: none;
   }
 
   .home-methods__description {
@@ -1891,7 +1900,7 @@
   color: var(--home-dark-icon);
 }
 
-/* 두 방식. 폼은 Figma 다크 값, 파일(파랑)은 시안이 없어 폼과 같은 밝기로 맞췄다. */
+/* 세 방식. 폼은 Figma 다크 값, 파일(파랑)은 시안이 없어 폼과 같은 밝기로 맞췄다. */
 .home[data-theme='dark'] .home-methods--file {
   --method-accent: #8fb0ff;
   --method-tint: #17233b;
@@ -1900,6 +1909,11 @@
 .home[data-theme='dark'] .home-methods--form {
   --method-accent: #baa3ff;
   --method-tint: #241f3a;
+}
+
+.home[data-theme='dark'] .home-methods--sheet {
+  --method-accent: var(--home-dark-positive);
+  --method-tint: var(--home-dark-positive-bg);
 }
 
 .home[data-theme='dark'] .home-methods__tabs {

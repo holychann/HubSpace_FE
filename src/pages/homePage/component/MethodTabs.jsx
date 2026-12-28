@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
 // 홈 Methods 와 이용 방법 화면이 함께 쓰는 방식 토글. 모양은 HomePage.css 의 home-methods__tabs 다.
-// 홈은 'Google Forms / 파일 업로드' 두 탭이고, 이용 방법은 그 사이에 'Google 시트'가 있는 세 탭이다.
+// 두 화면 모두 'Google Forms / Google 시트 / 파일 업로드' 세 탭이다.
 // methods 는 { type, title, Icon } 목록이고, 탭 id 는 `${idPrefix}-tab-${type}` 이다.
 // getPanelId 는 방식(type)의 내용이 들어 있는 영역의 id 를 돌려준다.
 export default function MethodTabs({ methods, activeIndex, onSelect, idPrefix, getPanelId }) {

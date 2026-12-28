@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import FileIcon from '../../../assets/home/home-file.svg?react'
 import FormIcon from '../../../assets/home/home-form.svg?react'
+import SheetIcon from '../../../assets/guide/guide-sheet.svg?react'
 import { getStepProgress, getStepWeights } from './methodProgress'
 import MethodTabs from './MethodTabs'
 
@@ -31,6 +32,31 @@ const METHODS = [
       },
       boundaries: [270, 330],
       lastFrame: 539,
+    },
+  },
+  {
+    type: 'sheet',
+    title: 'Google 시트',
+    description: ['쓰고 있는 시트를 연결하고,', '고친 내용을 버튼으로 반영해요.'],
+    Icon: SheetIcon,
+    steps: ['시트 연결', '시트 고치기', '버튼으로 반영'],
+    animationLabel:
+      '구글 스프레드시트를 연결한 뒤 시트를 고치고 시트 내용 반영 버튼을 누르면, 신청자가 보는 조회 결과가 바뀌는 과정을 보여줍니다.',
+    desktop: {
+      load: {
+        light: () => import('../../../assets/animations/sheet-create-guide.json'),
+        dark: () => import('../../../assets/animations/sheet-create-guide-dark.json'),
+      },
+      boundaries: [309, 510],
+      lastFrame: 839,
+    },
+    mobile: {
+      load: {
+        light: () => import('../../../assets/animations/sheet-create-guide-mobile.json'),
+        dark: () => import('../../../assets/animations/sheet-create-guide-mobile-dark.json'),
+      },
+      boundaries: [324, 543],
+      lastFrame: 899,
     },
   },
   {
