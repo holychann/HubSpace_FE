@@ -149,7 +149,8 @@ export default function HomePage() {
             <img src={hubspaceLogo} alt='ListToFind' className='home-footer__logo' />
             {/* Google OAuth 검수에서 권한 사용 목적을 홈에 밝히도록 요구할 수 있어 남겨 둔다. */}
             <p className='home-footer__note'>
-              Google Forms 권한은 Google Form을 만들고 관리하는 데에만 사용합니다.
+              Google 권한은 Google Form을 만들고 관리하거나 직접 고른 Google 스프레드시트를 읽는
+              데에만 사용합니다.
             </p>
           </div>
           <div className='home-footer__meta'>

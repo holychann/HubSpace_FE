@@ -1124,6 +1124,10 @@
   color: #667196;
 }
 
+.home-footer__copyright {
+  white-space: nowrap;
+}
+
 .home-footer__meta {
   display: flex;
   align-items: center;
@@ -1490,7 +1494,7 @@
     font-size: 14px;
   }
 
-  /* 제목과 설명은 화면 폭과 상관없이 Figma 와 같은 자리에서 줄을 바꾼다. */
+  /* 설명은 화면 폭과 상관없이 Figma 와 같은 자리에서 줄을 바꾼다. */
   .home-methods__line {
     display: block;
   }

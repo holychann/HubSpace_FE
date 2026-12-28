@@ -17,7 +17,7 @@ export const PUBLIC_PAGES = [
     file: 'guide.html',
     title: '이용 방법 - ListToFind',
     description:
-      'Google Forms로 신청을 받거나 엑셀 명단을 올려 조회 페이지를 만들고, 신청자에게 조회용 링크를 공유하는 방법을 단계별로 안내합니다.',
+      'Google Forms로 신청을 받거나 Google 스프레드시트를 연결하거나 엑셀 명단을 올려 조회 페이지를 만들고, 신청자에게 조회용 링크를 공유하는 방법을 단계별로 안내합니다.',
   },
   {
     path: '/contact',
@@ -25,7 +25,7 @@ export const PUBLIC_PAGES = [
     file: 'contact.html',
     title: '문의하기 - ListToFind',
     description:
-      'Google Form과 파일 중 무엇으로 만들지, 신청자가 다른 사람의 정보를 볼 수 있는지, 조회 페이지가 언제까지 열려 있는지 등 자주 묻는 질문의 답과 문의 이메일을 안내합니다.',
+      '어떤 방식으로 만들지, 신청자가 다른 사람의 정보를 볼 수 있는지, 조회 페이지가 언제까지 열려 있는지 등 자주 묻는 질문의 답과 문의 이메일을 안내합니다.',
   },
 ]
 

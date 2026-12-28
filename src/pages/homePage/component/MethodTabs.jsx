@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef } from 'react'
 
-// 홈 Methods 와 이용 방법 화면이 함께 쓰는 'Google Forms / 파일 업로드' 토글. 모양은 HomePage.css 의 home-methods__tabs 다.
+// 홈 Methods 와 이용 방법 화면이 함께 쓰는 방식 토글. 모양은 HomePage.css 의 home-methods__tabs 다.
+// 홈은 'Google Forms / 파일 업로드' 두 탭이고, 이용 방법은 그 사이에 'Google 시트'가 있는 세 탭이다.
 // methods 는 { type, title, Icon } 목록이고, 탭 id 는 `${idPrefix}-tab-${type}` 이다.
 // getPanelId 는 방식(type)의 내용이 들어 있는 영역의 id 를 돌려준다.
 export default function MethodTabs({ methods, activeIndex, onSelect, idPrefix, getPanelId }) {
   const tablistRef = useRef(null)
   const tabRefs = useRef([])
 
-  // 토글의 흰 표시 막대를 선택된 탭 자리로 옮긴다. 두 탭의 폭이 달라 위치와 폭을 함께 잰다.
+  // 토글의 흰 표시 막대를 선택된 탭 자리로 옮긴다. 탭마다 폭이 달라 위치와 폭을 함께 잰다.
   // 처음 자리를 잡을 때는 움직이지 않게, 자리를 잡은 다음 틀부터 이동 효과(data-ready)를 켠다.
   useLayoutEffect(() => {
     const tablist = tablistRef.current

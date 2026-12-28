@@ -3,7 +3,7 @@ import UploadIcon from '../../../assets/home/home-upload.svg?react'
 import ListChecksIcon from '../../../assets/home/home-list-checks.svg?react'
 import LinkIcon from '../../../assets/home/home-link.svg?react'
 
-// 설명은 모바일에서만 보인다. 넓은 화면은 번호, 아이콘, 이름만 두고, 자세한 설명은 바로 아래 '두 가지 방법' 구간이 맡는다.
+// 설명은 모바일에서만 보인다. 넓은 화면은 번호, 아이콘, 이름만 두고, 자세한 설명은 바로 아래 '명단을 연결하는 방법' 구간이 맡는다.
 const STEPS = [
   { title: '명단 준비', description: '파일을 올리거나 Google Form을 만들어요', Icon: UploadIcon },
   {

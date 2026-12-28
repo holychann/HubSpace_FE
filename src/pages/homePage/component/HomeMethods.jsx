@@ -194,8 +194,7 @@ export default function HomeMethods({ theme = 'light' }) {
     >
       <div className='home-container'>
         <h2 id='home-methods-title' className='home-section-title'>
-          <span className='home-methods__line'>명단을 연결하는</span>{' '}
-          <span className='home-methods__line'>두 가지 방법</span>
+          명단을 연결하는 방법
         </h2>
 
         <MethodTabs
