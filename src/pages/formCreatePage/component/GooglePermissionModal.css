@@ -126,6 +126,7 @@
   border-radius: 10px;
   font-size: 14px;
   font-weight: var(--font-medium);
+  word-break: keep-all;
 }
 
 .googlePermissionModal-button--cancel {
