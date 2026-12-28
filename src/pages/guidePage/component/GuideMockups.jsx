@@ -1,6 +1,7 @@
 // 대시보드 그림은 흰 바탕이 있어 다크 테마에서 흰 네모가 보인다. 바깥 흰 부분만 투명하게 만든 그림을 쓴다.
 import formIllustration from '../../../assets/guide/guide-image-form.png'
 import fileIllustration from '../../../assets/dashboard/dashboard-image-csv.svg'
+import googleSheetIcon from '../../../assets/create/create-google-sheet.png'
 import FileSheetIcon from '../../../assets/button/button-file-sheet.svg?react'
 // 아이콘은 테마에 따라 선 색을 바꾸도록 SVG 를 직접 그린다(색은 GuidePage.css).
 import CopyViewIcon from '../../../assets/guide/guide-copy-view.svg?react'
@@ -8,6 +9,7 @@ import CopyApplyIcon from '../../../assets/guide/guide-copy-apply.svg?react'
 import ArrowRightIcon from '../../../assets/guide/guide-arrow-right.svg?react'
 import ArrowDownIcon from '../../../assets/guide/guide-arrow-down.svg?react'
 import LinkIcon from '../../../assets/home/home-link.svg?react'
+import CheckIcon from '../../../assets/create/create-check.svg?react'
 import formLookupScreenshot from '../../../assets/guide/guide-lookup.jpg'
 import formResultScreenshot from '../../../assets/guide/guide-result.jpg'
 import fileLookupScreenshot from '../../../assets/guide/guide-lookup-file.jpg'
@@ -17,6 +19,12 @@ import formLookupDarkScreenshot from '../../../assets/guide/guide-lookup-dark.jp
 import formResultDarkScreenshot from '../../../assets/guide/guide-result-dark.jpg'
 import fileLookupDarkScreenshot from '../../../assets/guide/guide-lookup-file-dark.jpg'
 import fileResultDarkScreenshot from '../../../assets/guide/guide-result-file-dark.jpg'
+import {
+  SHEET_CREATE_METHOD_COPY,
+  SHEET_ROW_COPY,
+  SHEET_SOURCE_COPY,
+  SHEET_SYNC_COPY,
+} from '../../../utils/sheetCopy'
 
 // 이용 방법 단계마다 옆에 두는 화면 예시 (Figma 'Components – 이용 방법' 의 Guide Mockup).
 // 실제 화면을 단순하게 옮긴 그림이라 누를 수 없고, 화면 낭독기에서는 GuidePage 가 통째로 숨긴다.
@@ -52,7 +60,21 @@ function CopyLink({ variant, label, url }) {
   )
 }
 
-// 대시보드의 이벤트 카드. 파일 이벤트는 원본 파일명이 보이고 조회용 링크만 있다.
+// 연결된 시트와 마지막 반영 시각, 반영 버튼(SheetSyncRow). 대시보드 카드의 맨 아래에 있다.
+function SheetRow({ syncedAt }) {
+  return (
+    <div className='guide-sheet'>
+      <img className='guide-sheet__icon' src={googleSheetIcon} alt='' />
+      <span className='guide-sheet__name'>학생회비 납부 명단 / 납부 확인</span>
+      <span className='guide-sheet__time'>{SHEET_ROW_COPY.syncedAt(syncedAt)}</span>
+      <span className='guide-sheet__button'>{SHEET_ROW_COPY.sync}</span>
+    </div>
+  )
+}
+
+const EVENT_BADGES = { form: '폼', sheet: SHEET_ROW_COPY.badge, file: '파일' }
+
+// 대시보드의 이벤트 카드. 파일 이벤트는 원본 파일명이, 시트 이벤트는 시트 줄이 보이고 조회용 링크만 있다.
 function EventCard({ type, title }) {
   const isForm = type === 'form'
 
@@ -61,14 +83,15 @@ function EventCard({ type, title }) {
       <p className='guide-event__title'>{title}</p>
       <div className='guide-badges'>
         <span className='guide-badge guide-badge--active'>활성</span>
-        <span className={`guide-badge guide-badge--${type}`}>{isForm ? '폼' : '파일'}</span>
+        <span className={`guide-badge guide-badge--${type}`}>{EVENT_BADGES[type]}</span>
       </div>
-      {!isForm && <p className='guide-event__file'>학생회비 납부자 명단.xlsx</p>}
+      {type === 'file' && <p className='guide-event__file'>학생회비 납부자 명단.xlsx</p>}
       <p className='guide-event__meta'>{'2026.10.22  ·  조회 0회'}</p>
       <div className='guide-links'>
         <CopyLink variant='view' label='조회용 링크' url='https://listtofind.com/search?eventId=…' />
         {isForm && <CopyLink variant='apply' label='폼 링크' url='https://docs.google.com/forms/d/…' />}
       </div>
+      {type === 'sheet' && <SheetRow syncedAt='10.22 14:30' />}
     </div>
   )
 }
@@ -127,6 +150,15 @@ export function FormNewEventMockup() {
           <img className='guide-choice__image guide-choice__image--form' src={formIllustration} alt='' />
           <span className='guide-choice__name'>Google Form으로 만들기</span>
           <span className='guide-choice__description'>응답이 조회 페이지에 자동 연결</span>
+        </div>
+        <div className='guide-choice guide-choice--sheet'>
+          <img
+            className='guide-choice__image guide-choice__image--sheet'
+            src={googleSheetIcon}
+            alt=''
+          />
+          <span className='guide-choice__name'>{SHEET_CREATE_METHOD_COPY.title}</span>
+          <span className='guide-choice__description'>{SHEET_CREATE_METHOD_COPY.description}</span>
         </div>
         <div className='guide-choice guide-choice--file'>
           <img className='guide-choice__image guide-choice__image--file' src={fileIllustration} alt='' />
@@ -209,12 +241,11 @@ export function FormLookupMockup({ theme }) {
   return <LookupFlow type='form' theme={theme} />
 }
 
-/* 파일 업로드 */
-
-export function FileRosterMockup() {
+// 명단 표. 구글 시트와 파일 업로드가 함께 쓴다.
+function RosterCard({ name, caption }) {
   return (
     <div className='guide-card guide-card--compact'>
-      <p className='guide-roster__name'>학생회비 납부자 명단.xlsx</p>
+      <p className='guide-roster__name'>{name}</p>
       <div className='guide-roster'>
         <table className='guide-roster__table'>
           <colgroup>
@@ -243,8 +274,94 @@ export function FileRosterMockup() {
           </tbody>
         </table>
       </div>
-      <p className='guide-card__caption'>첫 행은 항목명, 다음 행부터 신청자 정보를 넣어요.</p>
+      <p className='guide-card__caption'>{caption}</p>
     </div>
+  )
+}
+
+/* Google 시트 */
+
+export function SheetRosterMockup() {
+  return (
+    <RosterCard
+      name={
+        <>
+          <img className='guide-sheet__icon' src={googleSheetIcon} alt='' />
+          학생회비 납부 명단
+        </>
+      }
+      caption='1행은 항목 이름, 2행부터 신청자 정보를 적어요.'
+    />
+  )
+}
+
+// 시트와 탭을 고른 모습(SheetSourcePicker)
+export function SheetPickMockup() {
+  return (
+    <>
+      <EventNameCard value='학생회비 납부 여부 조회' />
+      <div className='guide-card'>
+        <p className='guide-card__title'>{SHEET_SOURCE_COPY.title}</p>
+        <div className='guide-source'>
+          <div className='guide-source__sheet'>
+            <img className='guide-sheet__icon' src={googleSheetIcon} alt='' />
+            <span className='guide-source__name'>학생회비 납부 명단</span>
+            <span className='guide-upload__action'>
+              <span className='guide-upload__action--desktop'>{SHEET_SOURCE_COPY.changeSheet}</span>
+              <span className='guide-upload__action--mobile'>
+                {SHEET_SOURCE_COPY.changeSheetMobile}
+              </span>
+            </span>
+          </div>
+          <div className='guide-source__tabs'>
+            <span className='guide-source__tab guide-source__tab--selected'>
+              <CheckIcon />
+              납부 확인
+            </span>
+            <span className='guide-source__tab'>환불 요청</span>
+            <span className='guide-source__count'>{SHEET_SOURCE_COPY.rowCount(248)}</span>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+export function SheetEventCardMockup() {
+  return <EventCard type='sheet' title='학생회비 납부 여부 조회' />
+}
+
+export function SheetSyncMockup() {
+  return (
+    <>
+      <div className='guide-shot'>
+        <span className='guide-shot__label'>반영하기 전</span>
+        <div className='guide-card'>
+          <SheetRow syncedAt='10.22 14:30' />
+        </div>
+      </div>
+      <div className='guide-shot'>
+        <span className='guide-shot__label'>반영한 뒤</span>
+        <div className='guide-card'>
+          <SheetRow syncedAt='10.25 09:10' />
+          <p className='guide-sheet__result'>
+            <CheckIcon />
+            {SHEET_SYNC_COPY.success(249)}
+          </p>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/* 파일 업로드 */
+
+export function FileRosterMockup() {
+  return (
+    <RosterCard
+      name='학생회비 납부자 명단.xlsx'
+      caption='첫 행은 항목명, 다음 행부터 신청자 정보를 넣어요.'
+    />
   )
 }
 

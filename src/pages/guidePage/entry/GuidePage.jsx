@@ -9,6 +9,7 @@ import MethodTabs from '../../homePage/component/MethodTabs'
 import FileIcon from '../../../assets/home/home-file.svg?react'
 import FormIcon from '../../../assets/home/home-form.svg?react'
 import GoogleIcon from '../../../assets/home/home-google.svg?react'
+import SheetIcon from '../../../assets/guide/guide-sheet.svg?react'
 import {
   FileColumnsMockup,
   FileEventCardMockup,
@@ -21,6 +22,10 @@ import {
   FormLookupMockup,
   FormNewEventMockup,
   FormPublishMockup,
+  SheetEventCardMockup,
+  SheetPickMockup,
+  SheetRosterMockup,
+  SheetSyncMockup,
 } from '../component/GuideMockups'
 
 // 대시보드의 폼 링크는 Google Form 편집 주소라, 신청자에게 공유하는 링크가 아니라 폼을 고치는 링크로 안내한다.
@@ -66,6 +71,50 @@ const METHODS = [
         body: '응답자 링크로 테스트 응답을 제출하고, 같은 이름·생년월일로 조회하세요. 성공 결과를 확인한 뒤 응답자 링크와 조회용 링크를 공유하세요.',
         note: '응답 반영에 시간이 걸릴 수 있어요. 조회되지 않으면 잠시 후 다시 확인해주세요.',
         Mockup: FormLookupMockup,
+      },
+    ],
+  },
+  {
+    type: 'sheet',
+    title: 'Google 시트',
+    Icon: SheetIcon,
+    description: '쓰고 있는 시트를 연결하고, 시트를 고친 뒤 버튼으로 반영해요.',
+    // 조회 항목을 고르는 칸과 신청자가 보는 조회 화면은 파일로 만들 때와 같아 그 예시를 함께 쓴다.
+    steps: [
+      {
+        title: '명단이 있는 시트를 준비하세요',
+        body: 'Google 스프레드시트의 1행에 항목 이름을, 2행부터 신청자 정보를 적으세요. 이미 쓰고 있는 시트도 연결할 수 있어요.',
+        note: '드라이브에 올린 엑셀 파일은 연결할 수 없어요. Google 스프레드시트로 저장하거나 ‘파일로 만들기’를 이용해주세요.',
+        Mockup: SheetRosterMockup,
+      },
+      {
+        title: '시트와 탭을 고르세요',
+        body: '‘새 페이지 → Google 스프레드시트로 만들기’에서 페이지 이름을 입력하고 ‘시트 고르기’로 준비한 시트를 고르세요. 탭이 여러 개면 조회에 쓸 탭도 고르세요.',
+        note: 'Google 권한 안내가 나타나면 허용한 뒤 시트를 골라주세요. 시트는 읽기만 하고 고치지 않아요.',
+        Mockup: SheetPickMockup,
+      },
+      {
+        title: '조회 정보와 결과 정보를 고르세요',
+        body: '이름과 학번은 조회할 때 입력할 정보로, 납부는 조회 결과에 표시할 정보로 선택하세요.',
+        note: '조회 항목은 2~3개가 필요해요. 결과 표시 항목은 선택 사항이에요.',
+        Mockup: FileColumnsMockup,
+      },
+      {
+        title: '페이지를 만들고 링크를 복사하세요',
+        body: '미리보기를 확인하고 ‘페이지 생성’을 누르세요. 대시보드에서 조회용 링크를 복사할 수 있어요.',
+        Mockup: SheetEventCardMockup,
+      },
+      {
+        title: '직접 조회한 뒤 공유하세요',
+        body: '시트에 있는 이름과 학번으로 조회하고, 선택한 납부 정보가 보이는지 확인하세요. 확인을 마치면 링크를 공유하세요.',
+        note: '신청자는 로그인 없이 조회용 링크에서 확인할 수 있어요.',
+        Mockup: FileLookupMockup,
+      },
+      {
+        title: '시트를 고치면 ‘시트 내용 반영’을 누르세요',
+        body: '시트를 고쳐도 조회 결과는 저절로 바뀌지 않아요. 대시보드의 카드나 상세정보에서 ‘시트 내용 반영’을 누르면 그때의 시트 내용으로 바뀌고, 마지막 반영 시각도 볼 수 있어요.',
+        note: '숨긴 행과 필터로 가린 행도 함께 반영돼요. 시트나 탭, 조회 항목을 바꾸려면 상세정보에서 ‘다시 고르기’를 누르세요.',
+        Mockup: SheetSyncMockup,
       },
     ],
   },
@@ -137,7 +186,7 @@ export default function GuidePage() {
               <span className='guide__mobile-line'>순서대로 따라 해보세요.</span>
             </p>
 
-            {/* 홈 Methods 와 같은 토글. 선택된 방식의 아이콘에 폼·파일 색이 들어간다. */}
+            {/* 홈 Methods 와 같은 토글. 선택된 방식의 아이콘에 그 방식의 색이 들어간다. */}
             <MethodTabs
               methods={METHODS}
               activeIndex={activeIndex}
@@ -147,7 +196,7 @@ export default function GuidePage() {
             />
           </div>
 
-          {/* 고르지 않은 방식도 그려 두고 CSS 로 숨긴다. 미리 만든 HTML 에서 크롤러가 두 방식의 글을 모두 읽는다.
+          {/* 고르지 않은 방식도 그려 두고 CSS 로 숨긴다. 미리 만든 HTML 에서 크롤러가 모든 방식의 글을 읽는다.
               hidden 속성은 본문을 뽑는 도구가 버릴 수 있어 쓰지 않는다. */}
           {METHODS.map(({ type, description, steps }, methodIndex) => (
             <div

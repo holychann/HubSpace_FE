@@ -6,6 +6,9 @@
   --guide-border-soft: rgb(206 213 236 / 0.72);
   --guide-link-muted: #667196;
   --guide-accent-navy: #2d3b86;
+  /* 시트 배지(dashboard-sheet.svg)와 같은 색 */
+  --guide-sheet: #137333;
+  --guide-sheet-bg: #eaf6ee;
 }
 
 /* 아래에 떠 있는 공통 푸터(Footer)에 마지막 영역이 가리지 않도록 Figma 의 푸터 높이(104px)만큼 더 비운다. */
@@ -46,6 +49,10 @@
 /* 방식 토글은 홈 Methods 와 같은 MethodTabs 다. 홈에서는 가운데 두지만 여기서는 왼쪽에 붙인다. */
 .guide .home-methods__tabs {
   margin: 16px 0 0;
+}
+
+.guide .home-methods__tab--sheet[aria-selected='true'] svg {
+  color: var(--guide-sheet);
 }
 
 .guide__panel {
@@ -289,6 +296,10 @@
   background-color: var(--color-button-form-bg);
 }
 
+.guide-choice--sheet {
+  background-color: var(--guide-sheet-bg);
+}
+
 .guide-choice--file {
   background-color: var(--color-button-csv-bg);
 }
@@ -302,6 +313,10 @@
 
 .guide-choice__image--form {
   width: 46px;
+}
+
+.guide-choice__image--sheet {
+  width: 64px;
 }
 
 .guide-choice__image--file {
@@ -376,6 +391,12 @@
   width: 40px;
   background-color: var(--color-button-form-bg);
   color: var(--color-button-form);
+}
+
+.guide-badge--sheet {
+  width: 48px;
+  background-color: var(--guide-sheet-bg);
+  color: var(--guide-sheet);
 }
 
 .guide-badge--file {
@@ -471,6 +492,70 @@
   stroke: currentColor;
 }
 
+/* 대시보드 카드의 시트 줄 */
+.guide-sheet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.guide-card--outlined .guide-sheet {
+  padding-top: 16px;
+  border-top: 1px solid var(--guide-border-soft);
+}
+
+.guide-sheet__icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.guide-sheet__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  line-height: 1.5;
+  letter-spacing: -0.039px;
+  color: var(--color-text-additional);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide-sheet__time {
+  flex-shrink: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: -0.036px;
+  color: var(--color-text-additional);
+}
+
+.guide-sheet__button {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--guide-border-soft);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: var(--font-medium);
+  line-height: 1.4;
+  color: var(--color-text);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.guide-sheet__result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  line-height: 1.5;
+  letter-spacing: -0.039px;
+  color: var(--guide-sheet);
+}
+
 /* Google Forms 편집 화면의 오른쪽 위 (게시하기 전 → 게시한 뒤) */
 .guide-forms-bar {
   flex-direction: row;
@@ -554,8 +639,11 @@
   color: var(--color-button-form);
 }
 
-/* 명단 파일 표 */
+/* 명단 표 */
 .guide-roster__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   font-weight: var(--font-medium);
   line-height: 1.4;
@@ -679,6 +767,68 @@
   display: none;
 }
 
+/* 시트와 탭 고르기 */
+.guide-source {
+  overflow: hidden;
+  border: 1px solid var(--guide-border-soft);
+  border-radius: 12px;
+}
+
+.guide-source__sheet,
+.guide-source__tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 12px 14px;
+}
+
+.guide-source__tabs {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--guide-border-soft);
+}
+
+.guide-source__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  line-height: 1.5;
+  letter-spacing: -0.039px;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide-source__tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--guide-border-soft);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: -0.036px;
+  color: var(--color-text-additional);
+  white-space: nowrap;
+}
+
+.guide-source__tab--selected {
+  border-color: currentColor;
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+}
+
+.guide-source__count {
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: -0.036px;
+  color: var(--color-text-additional);
+  white-space: nowrap;
+}
+
 /* 조회 화면 → 조회 결과. 화살표는 두 화면 중 긴 쪽 높이의 가운데에 온다. */
 .guide-compare {
   display: grid;
@@ -725,7 +875,7 @@
   --shot-ratio: 288 / 391.195;
 }
 
-.guide--file .guide-shot__frame--result {
+:is(.guide--sheet, .guide--file) .guide-shot__frame--result {
   --shot-ratio: 288 / 440.156;
 }
 
@@ -830,6 +980,16 @@
     padding: 40px 20px calc(141px + env(safe-area-inset-bottom));
   }
 
+  /* 탭 셋의 글자가 좁은 화면에서도 한 줄에 들어가게 아이콘을 뺀다. 탭이 둘인 홈은 그대로 둔다. */
+  .guide .home-methods__tab {
+    flex: 1 1 auto;
+    padding: 10px 4px;
+  }
+
+  .guide .home-methods__tab svg {
+    display: none;
+  }
+
   /* 실제 업로드 영역처럼 모바일에서는 버튼 글자를 줄인다. */
   .guide-upload__action--desktop {
     display: none;
@@ -888,6 +1048,19 @@
     width: 100%;
   }
 
+  /* 실제 카드처럼 시트 이름, 반영 시각, 버튼을 세로로 쌓는다. */
+  .guide-sheet {
+    flex-wrap: wrap;
+  }
+
+  .guide-sheet__name {
+    flex-basis: calc(100% - 28px);
+  }
+
+  .guide-sheet__button {
+    flex: 1 0 100%;
+  }
+
   .guide-compare {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -914,7 +1087,7 @@
     --shot-ratio: 311 / 375;
   }
 
-  .guide--file .guide-shot__frame--result {
+  :is(.guide--sheet, .guide--file) .guide-shot__frame--result {
     --shot-ratio: 311 / 405;
   }
 
@@ -968,6 +1141,8 @@
   --guide-danger: var(--home-dark-danger);
   --guide-form: var(--home-dark-form);
   --guide-form-bg: var(--home-dark-form-bg);
+  --guide-sheet: var(--home-dark-positive);
+  --guide-sheet-bg: var(--home-dark-positive-bg);
   --guide-file: var(--home-dark-file);
   --guide-file-bg: var(--home-dark-file-bg);
   --guide-positive: var(--home-dark-positive);
@@ -979,6 +1154,10 @@
 /* 탭 아이콘 색. 홈은 구간이 --method-accent 를 정하지만 이용 방법에는 그 구간이 없다. */
 .home.guide--form[data-theme='dark'] {
   --method-accent: var(--guide-form);
+}
+
+.home.guide--sheet[data-theme='dark'] {
+  --method-accent: var(--guide-sheet);
 }
 
 .home.guide--file[data-theme='dark'] {
@@ -994,6 +1173,9 @@
 .guide[data-theme='dark'] .guide-mock-button,
 .guide[data-theme='dark'] .guide-roster__table th,
 .guide[data-theme='dark'] .guide-upload__file,
+.guide[data-theme='dark'] .guide-sheet__button,
+.guide[data-theme='dark'] .guide-source__name,
+.guide[data-theme='dark'] .guide-source__tab--selected,
 .guide[data-theme='dark'] .guide-start__solution {
   color: var(--home-dark-text);
 }
@@ -1015,6 +1197,10 @@
 .guide[data-theme='dark'] .guide-modal__description,
 .guide[data-theme='dark'] .guide-choice__description,
 .guide[data-theme='dark'] .guide-event__meta,
+.guide[data-theme='dark'] .guide-sheet__name,
+.guide[data-theme='dark'] .guide-sheet__time,
+.guide[data-theme='dark'] .guide-source__tab:not(.guide-source__tab--selected),
+.guide[data-theme='dark'] .guide-source__count,
 .guide[data-theme='dark'] .guide-start__problem,
 .guide[data-theme='dark'] .guide-start__lead,
 .guide[data-theme='dark'] .guide-start__link {
@@ -1040,7 +1226,8 @@
 .guide[data-theme='dark'] .guide-field__input,
 .guide[data-theme='dark'] .guide-notice,
 .guide[data-theme='dark'] .guide-roster__table th,
-.guide[data-theme='dark'] .guide-upload {
+.guide[data-theme='dark'] .guide-upload,
+.guide[data-theme='dark'] .guide-source {
   background-color: var(--home-dark-control);
 }
 
@@ -1052,7 +1239,7 @@
   color: var(--home-dark-placeholder);
 }
 
-/* 새 이벤트 생성 모달의 두 선택지. 그림은 흰 바탕을 지우던 곱하기를 끈다(바탕이 투명한 그림). */
+/* 새 이벤트 생성 모달의 선택지. 그림은 흰 바탕을 지우던 곱하기를 끈다(바탕이 투명한 그림). */
 .guide[data-theme='dark'] .guide-choice--form {
   background-color: var(--guide-form-bg);
 }
