@@ -1,28 +1,21 @@
 import './SheetSourcePicker.css'
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { fetchSheetPickerToken, fetchSheetRows, fetchSheetTabs } from '../../apis/sheetApi'
 import AlertIcon from '../../assets/button/button-alert.svg?react'
 import CheckIcon from '../../assets/create/create-check.svg?react'
 import ChevronIcon from '../../assets/create/create-chevron.svg?react'
 import googleSheetIcon from '../../assets/create/create-google-sheet.png'
 import ReloadIcon from '../../assets/create/create-reload.svg?react'
+import { pickSpreadsheet } from '../../utils/googlePicker'
+import { GOOGLE_PERMISSION_LINK, SHEET_SOURCE_COPY } from '../../utils/sheetCopy'
+import { readSheetRows, readSheetTabs, requestPickerToken } from '../../utils/sheetRequests'
 import {
   EMPTY_SHEET_SOURCE,
   getOnlyTab,
   getVisibleTabs,
   leaveMissingTab,
   toSheetPickError,
-  toSheetReadError,
-} from '../../pages/sheetCreatePage/utils/sheetCreate'
-import { getAuthSessionId } from '../../utils/authStorage'
-import { pickSpreadsheet } from '../../utils/googlePicker'
-import { GOOGLE_PERMISSION_LINK, SHEET_SOURCE_COPY } from '../../utils/sheetCopy'
-import { toSheetDataset } from '../../utils/sheetDataset'
-import { createSessionSingleFlight } from '../../utils/singleFlight'
-
-// 탭을 빠르게 오가며 같은 탭을 다시 고르거나, 토큰을 기다리다 나갔다 돌아와 다시 누르면 먼저 보낸 요청의 답을 함께 기다린다.
-const singleFlight = createSessionSingleFlight(getAuthSessionId)
+} from '../../utils/sheetSource'
 
 // 다시 읽어 볼 수 있는 오류. 나머지는 다른 시트를 고르거나 권한을 허용해야 풀린다.
 const RELOADABLE_ERRORS = ['content', 'tooLarge', 'retry', 'tabMissing']
@@ -85,26 +78,14 @@ export default function SheetSourcePicker({
     const isCurrent = startRequest()
     update({ tab: nextTab, dataset: null, error: null, status: 'rows' })
 
-    try {
-      const { rows } = await singleFlight(`rows:${id}:${nextTab.sheetId}`, () =>
-        fetchSheetRows(id, nextTab.sheetId),
-      )
-      if (!isCurrent()) return
-      const result = toSheetDataset(rows, nextTab.title)
-      update({
-        status: 'idle',
-        dataset: result.dataset ?? null,
-        error: result.error ? { kind: 'content', message: result.error } : null,
-      })
-    } catch (readError) {
-      if (!isCurrent()) return
-      const nextError = toSheetReadError(readError, nextTab.title)
-      onChange((prev) => ({
-        ...(nextError.kind === 'tabMissing' ? leaveMissingTab(prev) : prev),
-        status: 'idle',
-        error: nextError,
-      }))
-    }
+    const { dataset: nextDataset, error: readError } = await readSheetRows(id, nextTab)
+    if (!isCurrent()) return
+    onChange((prev) => ({
+      ...(readError?.kind === 'tabMissing' ? leaveMissingTab(prev) : prev),
+      status: 'idle',
+      dataset: nextDataset,
+      error: readError,
+    }))
   }
 
   const readTabs = async (sheet) => {
@@ -114,17 +95,11 @@ export default function SheetSourcePicker({
     // 앞 시트의 탭, 명단, 오류를 남기지 않는다.
     update({ ...EMPTY_SHEET_SOURCE, ...sheet, status: 'tabs' })
 
-    try {
-      const { tabs: nextTabs } = await singleFlight(`tabs:${sheet.spreadsheetId}`, () =>
-        fetchSheetTabs(sheet.spreadsheetId),
-      )
-      if (!isCurrent()) return
-      update({ tabs: nextTabs, status: 'idle' })
-      const onlyTab = getOnlyTab(nextTabs)
-      if (onlyTab) readRows(sheet.spreadsheetId, onlyTab)
-    } catch (readError) {
-      if (isCurrent()) update({ status: 'idle', error: toSheetReadError(readError) })
-    }
+    const { tabs: nextTabs, error: readError } = await readSheetTabs(sheet.spreadsheetId)
+    if (!isCurrent()) return
+    update({ tabs: nextTabs, status: 'idle', ...(readError && { error: readError }) })
+    const onlyTab = getOnlyTab(nextTabs)
+    if (onlyTab) readRows(sheet.spreadsheetId, onlyTab)
   }
 
   const handlePick = async () => {
@@ -133,7 +108,7 @@ export default function SheetSourcePicker({
     let sheet = null
     let pickError = null
     try {
-      const access = await singleFlight('picker-token', fetchSheetPickerToken)
+      const access = await requestPickerToken()
       sheet = await pickSpreadsheet(access, leaveSignalRef.current)
     } catch (err) {
       pickError = toSheetPickError(err)

@@ -23,12 +23,12 @@ import {
   SHEET_PERMISSION_COPY,
   SHEET_PREVIEW_COPY,
 } from '../../../utils/sheetCopy'
+import { EMPTY_SHEET_SOURCE } from '../../../utils/sheetSource'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { submitFileEvent } from '../../csvCreatePage/utils/fileEventCreate'
 import GooglePermissionModal from '../../formCreatePage/component/GooglePermissionModal'
 import { shouldBlockFormCreateLeave } from '../../formCreatePage/utils/formCreateLeave'
 import {
-  EMPTY_SHEET_SOURCE,
   getSheetCreateError,
   getSheetPreviewState,
   getUnreadyMessage,
