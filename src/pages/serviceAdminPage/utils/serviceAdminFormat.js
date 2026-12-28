@@ -1,12 +1,10 @@
 // 서비스 관리 화면에 보일 글자를 만든다. 값이 없거나 모르는 값이면 '-' 로 보여 화면이 깨지지 않게 한다.
 // 브라우저 전역에 기대지 않아 node --test 로 검사한다.
+import { DATE_TIME, formatShortTime } from '../../../utils/serverTime.js'
 import { getSyncErrorShortLabel } from './syncError.js'
 
 const EMPTY = '-'
 const NEVER_SYNCED = '기록 없음'
-
-// 서버 시각은 시간대 없는 한국 시간이고 소수 초 자릿수가 일정하지 않다. Date 로 바꾸지 않고 적힌 숫자를 그대로 쓴다.
-const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}):\d{2}/
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 
@@ -28,12 +26,6 @@ export const formatDate = (value) => {
 export const formatDateTime = (value) => {
   const match = DATE_TIME.exec(value ?? '')
   return match ? `${match[1]}.${match[2]}.${match[3]} ${match[4]}` : EMPTY
-}
-
-// 연도를 뺀 '12.23 14:20'. 읽을 수 없으면 null.
-const formatShortTime = (value) => {
-  const match = DATE_TIME.exec(value ?? '')
-  return match ? `${match[2]}.${match[3]} ${match[4]}` : null
 }
 
 // 동기화 시각은 대개 며칠 안이라 연도를 뺀다. 없으면 한 번도 동기화하지 못한 것이다.

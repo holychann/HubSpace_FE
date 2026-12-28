@@ -64,6 +64,21 @@ export const updateCachedEventTitle = (eventId, eventTitle) => {
   })
 }
 
+// 시트를 반영한 뒤 카드가 보여 주는 값만 맞춘다. 제목 수정처럼 fetchedAt 은 그대로 둔다.
+export const updateCachedSheetSync = (
+  eventId,
+  { count, fileName, sheetTabName, sheetSyncedAt },
+) => {
+  if (!snapshot.events?.some((event) => event.id === eventId)) return
+  markChanged()
+  setSnapshot({
+    ...snapshot,
+    events: snapshot.events.map((event) =>
+      event.id === eventId ? { ...event, count, fileName, sheetTabName, sheetSyncedAt } : event,
+    ),
+  })
+}
+
 export const removeCachedEvent = (eventId) => {
   if (snapshot.events === null) return
   markChanged()

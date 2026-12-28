@@ -5,6 +5,7 @@ import {
   getEventListCache,
   loadEventList,
   syncCachedEvent,
+  updateCachedSheetSync,
 } from './eventListCache.js'
 
 const events = [
@@ -46,6 +47,50 @@ test('진행 여부를 알 수 없거나 목록 캐시가 없으면 아무것도
   const before = getEventListCache()
   syncCachedEvent({ id: 'form-1', eventTitle: '봄 세미나 신청', isActive: undefined })
   assert.equal(getEventListCache(), before)
+})
+
+const sheetSync = {
+  count: 250,
+  fileName: '2026-2 학생회비 최종 명단',
+  sheetTabName: '최종 확인',
+  sheetSyncedAt: '2026-12-28T14:20:12',
+}
+
+test('시트를 반영하면 목록 캐시에서 그 페이지의 인원, 시트 이름, 탭 이름, 반영 시각만 맞춘다', async () => {
+  await fillCache()
+  const { fetchedAt } = getEventListCache()
+
+  // 반영 결과에 다른 값이 섞여 있어도 목록에 넣지 않는다.
+  updateCachedSheetSync('file-2', { ...sheetSync, missingRowCount: 2 })
+
+  const cache = getEventListCache()
+  assert.deepEqual(cache.events, [events[0], { ...events[1], ...sheetSync }])
+  assert.equal(cache.count, 2)
+  assert.equal(cache.fetchedAt, fetchedAt)
+})
+
+test('목록 캐시가 없거나 그 페이지가 없으면 시트를 반영해도 아무것도 바꾸지 않는다', async () => {
+  updateCachedSheetSync('file-2', sheetSync)
+  assert.equal(getEventListCache().events, null)
+
+  await fillCache()
+  const before = getEventListCache()
+  updateCachedSheetSync('other', sheetSync)
+  assert.equal(getEventListCache(), before)
+})
+
+test('목록을 조회하는 중에 시트를 반영하면 반영하기 전에 읽은 응답으로 덮지 않는다', async () => {
+  await fillCache()
+  let release
+  const loading = loadEventList(
+    () => new Promise((resolve) => (release = () => resolve({ events, count: events.length }))),
+  )
+
+  updateCachedSheetSync('file-2', sheetSync)
+  release()
+  await loading
+
+  assert.deepEqual(getEventListCache().events[1], { ...events[1], ...sheetSync })
 })
 
 // 대시보드의 '다시 시도'와 인증 복구 뒤 자동 재조회(useFetchEvents)가 기대는 동작.

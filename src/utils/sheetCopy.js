@@ -4,6 +4,9 @@
 // 지금 부품이 이미 가진 문구(조회 항목 고르기, 미리보기의 표, 저장과 취소 버튼 등)는 여기에 두지 않는다.
 // 반영 실패 가운데 내용 오류(EVENT-400, 1-04 와 1-08)의 사유는 서버의 문구를 그대로 보여 준다.
 
+// 반영과 다시 고르기, 만들기가 함께 쓴다. 확정
+const TOO_LARGE = '시트가 너무 커서 읽을 수 없어요. (10MB 초과)'
+
 // 대시보드 카드와 상세정보의 시트 줄
 export const SHEET_ROW_COPY = {
   badge: '시트',
@@ -48,6 +51,9 @@ export const SHEET_SYNC_COPY = {
     reconnect: 'Google 연결이 끊겨 시트를 읽지 못했어요.',
     // 1-10
     googleError: 'Google에서 시트를 읽어 오지 못했어요.',
+    // 확정한 문구(SHEET_READ_ERROR_COPY.officeFile)의 첫 문장. 반영 안내에는 고치는 방법을 적지 않는다
+    officeFile: '엑셀 파일은 연결할 수 없어요.',
+    tooLarge: TOO_LARGE,
     // 사유 뒤에 붙는 마지막 문장
     stillServing: (time) => `신청자에게는 ${time}에 반영한 명단이 그대로 조회돼요.`,
   },
@@ -124,7 +130,7 @@ export const SHEET_READ_ERROR_COPY = {
   // 확정. 반영과 다시 고르기에서도 쓴다
   officeFile:
     '엑셀 파일은 연결할 수 없어요. Google 스프레드시트로 저장한 뒤 다시 고르거나 ‘파일로 만들기’를 이용해주세요.',
-  tooLarge: '시트가 너무 커서 읽을 수 없어요. (10MB 초과)',
+  tooLarge: TOO_LARGE,
   // 아래 네 문구는 시안에 없다. 사용자가 아직 확정하지 않았다
   // 구글 오류나 응답 없음
   retry: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 읽어 주세요.',

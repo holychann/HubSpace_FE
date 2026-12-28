@@ -1,0 +1,134 @@
+// 페이지마다 시트 내용 반영이 어디까지 됐는지. 최대 65초가 걸려 그사이 화면을 나갔다 돌아올 수 있으므로 화면 밖에 둔다.
+// 안내는 메모리에만 두고, 누른 시각만 브라우저에 적는다(sheetSyncLock.js).
+// 브라우저 전역에 기대지 않아 node --test 로 검사한다.
+import { updateCachedSheetSync } from './eventListCache.js'
+import { canStartSync, getRemainingLockMs, toSyncOutcome } from './sheetSync.js'
+import { clearSyncLock, readSyncLock, writeSyncLock } from './sheetSyncLock.js'
+
+// 반영한 적이 없을 때도 늘 같은 객체를 돌려줘야 useSyncExternalStore 가 바뀌지 않은 것으로 본다.
+const IDLE = { status: 'idle' }
+
+// 상세 조회의 답에서 카드가 보여 주는 값만 꺼낸다. 반영 시각이 없으면 바뀌었는지 견줄 수 없어 읽지 못한 것으로 본다.
+const toSheet = ({ count, fileName, sheetTabName, sheetSyncedAt }) =>
+  sheetSyncedAt ? { count, fileName, sheetTabName, sheetSyncedAt } : null
+
+/**
+ * @param syncSheet  페이지 id 를 받아 반영하고 결과를 돌려주는 함수(sheetApi.js)
+ * @param fetchEvent 페이지 id 를 받아 상세를 읽는 함수. { count, fileName, sheetTabName, sheetSyncedAt } 이 있어야 한다
+ * @param storage    누른 시각을 적을 저장소. 쓸 수 없으면 없어도 된다
+ * @param now        지금 시각(ms)
+ * @param setTimer   (할 일, ms) 를 받아 그 뒤에 부르는 함수
+ */
+export const createSheetSyncStore = ({
+  syncSheet,
+  fetchEvent,
+  storage,
+  now = Date.now,
+  setTimer = setTimeout,
+}) => {
+  const states = new Map()
+  // 페이지 id → 마지막으로 건 타이머. 앞서 건 타이머는 끝나도 아무 일도 하지 않는다.
+  const timers = new Map()
+  const listeners = new Set()
+
+  const setState = (eventId, state) => {
+    states.set(eventId, state)
+    listeners.forEach((listener) => listener())
+  }
+
+  // 잠금이 풀리는 때에 반영 시각을 한 번 더 읽는다.
+  const scheduleCheck = (eventId, startedAt) => {
+    const timer = {}
+    timers.set(eventId, timer)
+    setTimer(
+      () => {
+        if (timers.get(eventId) === timer) check(eventId)
+      },
+      getRemainingLockMs(startedAt, now()),
+    )
+  }
+
+  const getState = (eventId) => {
+    if (!states.has(eventId)) {
+      // 새로 연 화면이다. 결과를 모르는 채 누른 지 2분이 지나지 않았으면 이어서 잠근다.
+      const lock = readSyncLock(storage, eventId, now())
+      states.set(eventId, lock ? { status: 'unknown', ...lock } : IDLE)
+      if (lock) scheduleCheck(eventId, lock.startedAt)
+    }
+    return states.get(eventId)
+  }
+
+  // 버튼을 다시 켠다. 새 명단이 저장됐으면(sheet) 대시보드의 카드도 맞춘다.
+  const finish = (eventId, outcome) => {
+    clearSyncLock(storage, eventId)
+    if (outcome.sheet) updateCachedSheetSync(eventId, outcome.sheet)
+    setState(eventId, outcome)
+  }
+
+  const waitForResult = (eventId, status, lock) => {
+    setState(eventId, { status, ...lock })
+    scheduleCheck(eventId, lock.startedAt)
+  }
+
+  const sync = async (eventId, syncedAtBefore) => {
+    if (!canStartSync(getState(eventId))) return
+
+    // 다른 탭에서 누른 반영이 아직 끝나지 않았거나 결과를 모른다.
+    const otherLock = readSyncLock(storage, eventId, now())
+    if (otherLock) {
+      waitForResult(eventId, 'unknown', otherLock)
+      return
+    }
+
+    const lock = { startedAt: now(), syncedAtBefore }
+    // 답을 받기 전에 화면을 새로 열어도 잠기도록 보내기 전에 적는다.
+    writeSyncLock(storage, eventId, lock)
+    setState(eventId, { status: 'syncing', ...lock })
+
+    const outcome = await syncSheet(eventId).then(toSyncOutcome, toSyncOutcome)
+    if (outcome.status === 'unknown') waitForResult(eventId, 'unknown', lock)
+    else finish(eventId, outcome)
+  }
+
+  const check = async (eventId) => {
+    const { status, startedAt, syncedAtBefore } = getState(eventId)
+    if (status !== 'unknown' && status !== 'unchanged') return
+
+    const lock = { startedAt, syncedAtBefore }
+    const isLocked = getRemainingLockMs(startedAt, now()) > 0
+    setState(eventId, { status: 'checking', ...lock })
+
+    const sheet = await fetchEvent(eventId)
+      .then(toSheet)
+      .catch(() => null)
+    if (sheet && sheet.sheetSyncedAt !== syncedAtBefore) {
+      // 시각만으로는 확인할 행이 있었는지 알 수 없다.
+      finish(eventId, { status: 'success', sheet, isIssuesUnknown: true })
+    } else if (isLocked) {
+      // 2분이 지나기 전에 읽은 것이다. 답이 늦어 그사이 2분이 지났으면 바로 한 번 더 읽는다.
+      waitForResult(eventId, sheet ? 'unchanged' : 'unknown', lock)
+    } else if (sheet) {
+      finish(eventId, { status: 'reenabled' })
+    } else {
+      setState(eventId, { status: 'unknown', ...lock })
+    }
+  }
+
+  return {
+    /** 반영한다. syncedAtBefore 는 누를 때 화면이 보여 주던 반영 시각이다. 버튼이 꺼져 있을 상태면 아무 일도 하지 않는다 */
+    sync,
+    /** 결과를 모를 때 반영 시각을 읽어 끝났는지 확인한다 */
+    check,
+    /** 안내를 닫는다. 버튼이 꺼진 동안의 안내는 닫히지 않는다 */
+    dismiss: (eventId) => {
+      if (canStartSync(getState(eventId))) setState(eventId, IDLE)
+    },
+    /** 이 페이지의 상태. 바뀌지 않았으면 같은 객체다. 보일 안내는 getSyncNotice 로 만든다 */
+    getState,
+    /** 상태가 바뀔 때마다 부른다 */
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+}

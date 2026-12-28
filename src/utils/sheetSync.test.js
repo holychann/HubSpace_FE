@@ -1,0 +1,386 @@
+// node --test 로 실행한다.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  SYNC_LOCK_MS,
+  canStartSync,
+  getIssueTexts,
+  getSyncNotice,
+  toSyncOutcome,
+} from './sheetSync.js'
+
+const SYNCED = {
+  eventId: '812345678901234567',
+  rowCount: 250,
+  sheetSyncedAt: '2026-12-28T14:20:12',
+  fileName: '2026-2 학생회비 납부 명단',
+  sheetTabName: '납부 확인',
+  missingRowCount: 0,
+  missingColumns: [],
+  missingRows: [],
+  duplicateGroupCount: 0,
+  duplicateGroups: [],
+}
+const SHEET = {
+  count: 250,
+  fileName: '2026-2 학생회비 납부 명단',
+  sheetTabName: '납부 확인',
+  sheetSyncedAt: '2026-12-28T14:20:12',
+}
+// 서버처럼 행 번호는 10개까지만 담고 개수는 따로 준다.
+const withMissing = (rowNumbers, columns = ['학번']) => ({
+  ...SYNCED,
+  missingRowCount: rowNumbers.length,
+  missingColumns: columns,
+  missingRows: rowNumbers.slice(0, 10).map((rowNumber) => ({ rowNumber, columns })),
+})
+const withDuplicates = (groups) => ({
+  ...SYNCED,
+  duplicateGroupCount: groups.length,
+  duplicateGroups: groups.slice(0, 10).map((rowNumbers) => ({ rowNumbers })),
+})
+const MANY_ROWS = [17, 42, ...Array.from({ length: 34 }, (_, i) => 100 + i)]
+const EVENT = { sheetTabName: '납부 확인', sheetSyncedAt: '2026-12-24T18:05:12' }
+const STILL_SERVING = '신청자에게는 12.24 18:05에 반영한 명단이 그대로 조회돼요.'
+const NOW = Date.parse('2026-12-28T14:20:00+09:00')
+
+const axiosError = (response, message = 'Request failed') =>
+  Object.assign(new Error(message), { isAxiosError: true, response })
+const serverError = (status, errorCode, errorMessage = '서버 문구') =>
+  axiosError({ status, data: { success: false, error: { errorCode, errorMessage } } }, errorMessage)
+const getTexts = (lines) => lines.map(({ text }) => text)
+
+test('반영에_성공하면_카드에_쓸_값을_담는다', () => {
+  assert.deepEqual(toSyncOutcome(SYNCED), { status: 'success', sheet: SHEET })
+})
+
+test('확인할_행이_있으면_warning_이다', () => {
+  for (const result of [withMissing([17]), withDuplicates([[8, 31]])]) {
+    const outcome = toSyncOutcome(result)
+    assert.equal(outcome.status, 'warning')
+    assert.deepEqual(outcome.sheet, SHEET)
+    assert.deepEqual(outcome.issues, getIssueTexts(result))
+  }
+})
+
+test('다른_반영이_먼저_끝났으면_conflict_다', () => {
+  assert.deepEqual(toSyncOutcome(serverError(409, 'EVENT-409')), { status: 'conflict' })
+})
+
+test('구글_권한이_풀어야_할_일이면_링크를_함께_알린다', () => {
+  // GOOGLE-400 은 HTTP 502 로 온다. 상태 코드보다 오류 코드를 먼저 봐야 한다.
+  for (const [status, code] of [
+    [502, 'GOOGLE-400'],
+    [403, 'GOOGLE-403'],
+  ]) {
+    const outcome = toSyncOutcome(serverError(status, code))
+    assert.equal(outcome.status, 'failed', code)
+    assert.equal(outcome.link, 'googlePermission', code)
+    const notice = getSyncNotice(outcome, EVENT, NOW)
+    assert.equal(notice.link, 'googlePermission')
+    assert.deepEqual(getTexts(notice.lines), [
+      'Google 연결이 끊겨 시트를 읽지 못했어요.',
+      STILL_SERVING,
+    ])
+  }
+})
+
+test('실패_안내는_사유_한_문장과_그대로_조회된다는_문장까지다', () => {
+  const content = '1행(헤더): 3번째 열의 이름이 비어 있습니다.'
+  const cases = [
+    [404, 'SHEET-404-TAB', '시트에서 ‘납부 확인’ 탭을 찾을 수 없어요.'],
+    [
+      404,
+      'SHEET-404',
+      '시트를 열 수 없어요. 시트가 삭제됐거나 이 Google 계정으로 볼 수 없게 됐어요.',
+    ],
+    [400, 'SHEET-400-FILE', '엑셀 파일은 연결할 수 없어요.'],
+    [400, 'SHEET-400-LARGE', '시트가 너무 커서 읽을 수 없어요. (10MB 초과)'],
+    // HTTP 502 로 온다.
+    [502, 'GOOGLE-500', 'Google에서 시트를 읽어 오지 못했어요.'],
+    [400, 'EVENT-400', content, content],
+  ]
+  for (const [status, code, reason, serverMessage] of cases) {
+    const outcome = toSyncOutcome(serverError(status, code, serverMessage))
+    assert.equal(outcome.status, 'failed', code)
+    assert.deepEqual(
+      getSyncNotice(outcome, EVENT, NOW),
+      {
+        tone: 'error',
+        title: '시트 내용을 반영하지 못했어요',
+        lines: [
+          { text: reason, strong: null },
+          { text: STILL_SERVING, strong: null },
+        ],
+        issues: null,
+        link: null,
+        canDismiss: true,
+      },
+      code,
+    )
+  }
+})
+
+test('표에_없는_4xx_는_서버_문구만_쓰고_없으면_사유를_적지_않는다', () => {
+  const cases = [
+    [serverError(403, 'EVENT-403', '권한이 없습니다.'), ['권한이 없습니다.', STILL_SERVING]],
+    [serverError(400, 'SOMETHING-NEW', '새 문구'), ['새 문구', STILL_SERVING]],
+    [
+      axiosError({ status: 404, data: { errorCode: 'X', errorMessage: '전역 문구' } }),
+      ['전역 문구', STILL_SERVING],
+    ],
+    // axios 의 영어 문구를 쓰지 않는다.
+    [axiosError({ status: 413, data: '<html></html>' }), [STILL_SERVING]],
+    [serverError(400, 'EVENT-400', ''), [STILL_SERVING]],
+    [serverError(400, 'EVENT-400', null), [STILL_SERVING]],
+    [axiosError({ status: 429 }), [STILL_SERVING]],
+  ]
+  for (const [error, texts] of cases) {
+    const outcome = toSyncOutcome(error)
+    assert.equal(outcome.status, 'failed')
+    assert.deepEqual(getTexts(getSyncNotice(outcome, EVENT, NOW).lines), texts)
+  }
+})
+
+test('보내지_못한_요청은_사유_없는_실패다', () => {
+  // createApiClient 는 다시 로그인해야 하거나 보내지 않은 요청을 axios 오류가 아닌 Error 로 던진다.
+  const outcome = toSyncOutcome(new Error('로그인이 필요합니다.'))
+  assert.equal(outcome.status, 'failed')
+  assert.deepEqual(getTexts(getSyncNotice(outcome, EVENT, NOW).lines), [STILL_SERVING])
+})
+
+test('응답이_없으면_결과를_모른다', () => {
+  const timeout = Object.assign(new Error('늦어지고 있습니다.'), {
+    isAxiosError: true,
+    code: 'ECONNABORTED',
+  })
+  const network = Object.assign(new Error('Network Error'), {
+    isAxiosError: true,
+    code: 'ERR_NETWORK',
+  })
+  for (const error of [timeout, network]) {
+    assert.deepEqual(toSyncOutcome(error), { status: 'unknown' })
+  }
+})
+
+test('504_면_결과를_모른다', () => {
+  const error = axiosError({ status: 504, data: '<html></html>' })
+  assert.deepEqual(toSyncOutcome(error), { status: 'unknown' })
+})
+
+test('저장하지_못한_500_도_결과를_모르는_것으로_다룬다', () => {
+  assert.deepEqual(toSyncOutcome(serverError(500, 'COMMON-500')), { status: 'unknown' })
+})
+
+test('success_가_없는_500_이면_결과를_모른다', () => {
+  const data = { errorCode: 'COMMON-500', errorMessage: '서버 내부 오류입니다.' }
+  assert.deepEqual(toSyncOutcome(axiosError({ status: 500, data })), { status: 'unknown' })
+})
+
+test('읽지_못한_2xx_답이면_결과를_모른다', () => {
+  const unreadable = Object.assign(new Error('뜻밖의 답'), { isSheetResponseUnreadable: true })
+  assert.deepEqual(toSyncOutcome(unreadable), { status: 'unknown' })
+  // 성공이라는데 결과가 비어 있어도 몇 명을 반영했는지 모른다.
+  for (const result of [null, undefined, {}]) {
+    assert.deepEqual(toSyncOutcome(result), { status: 'unknown' })
+  }
+})
+
+test('아는_오류_코드가_없는_5xx_면_결과를_모른다', () => {
+  for (const status of [502, 503]) {
+    const error = axiosError({ status, data: '<html>Bad Gateway</html>' })
+    assert.deepEqual(toSyncOutcome(error), { status: 'unknown' }, String(status))
+  }
+})
+
+test('빈_행은_번호를_적고_셋부터는_앞의_둘과_개수만_적는다', () => {
+  const cases = [
+    [[17], '17행은 학번이 비어 있어 조회할 수 없어요.', '17행'],
+    [[17, 42], '17행, 42행은 학번이 비어 있어 조회할 수 없어요.', '17행, 42행'],
+    [
+      [17, 42, 51],
+      '17행, 42행 등 3개 행은 학번이 비어 있어 조회할 수 없어요.',
+      '17행, 42행 등 3개 행',
+    ],
+    [
+      MANY_ROWS,
+      '17행, 42행 등 36개 행은 학번이 비어 있어 조회할 수 없어요.',
+      '17행, 42행 등 36개 행',
+    ],
+  ]
+  for (const [rowNumbers, text, strong] of cases) {
+    assert.deepEqual(getIssueTexts(withMissing(rowNumbers)), [{ text, strong }])
+  }
+  const tooMany = { ...withMissing(MANY_ROWS), missingRowCount: 1234 }
+  assert.equal(getIssueTexts(tooMany)[0].strong, '17행, 42행 등 1,234개 행')
+})
+
+test('비어_있는_항목이_여러_가지면_조회_항목이라고_적는다', () => {
+  const [{ text }] = getIssueTexts(withMissing([17, 42], ['이름', '학번']))
+  assert.equal(text, '17행, 42행은 조회 항목이 비어 있어 조회할 수 없어요.')
+})
+
+test('항목_이름의_받침에_맞는_조사를_붙인다', () => {
+  const [{ text }] = getIssueTexts(withMissing([17], ['전화번호']))
+  assert.equal(text, '17행은 전화번호가 비어 있어 조회할 수 없어요.')
+})
+
+test('조회_정보가_같은_행을_적는다', () => {
+  const others = [15, 21, 27, 33, 46].map((rowNumber) => [rowNumber, rowNumber + 50])
+  const cases = [
+    [[[8, 31]], '8행, 31행은 조회 정보가 서로 같아요.', '8행, 31행'],
+    [[[8, 31, 40, 52]], '8행, 31행 등 4개 행은 조회 정보가 서로 같아요.', '8행, 31행 등 4개 행'],
+    [[[8, 31], ...others], '8행, 31행 외 5곳은 조회 정보가 서로 같아요.', '8행, 31행 외 5곳'],
+    // 묶음이 여럿이면 첫 묶음의 행이 많아도 앞의 두 행만 적는다.
+    [
+      [
+        [8, 31, 40],
+        [15, 77],
+      ],
+      '8행, 31행 외 1곳은 조회 정보가 서로 같아요.',
+      '8행, 31행 외 1곳',
+    ],
+  ]
+  for (const [groups, text, strong] of cases) {
+    assert.deepEqual(getIssueTexts(withDuplicates(groups)), [{ text, strong }])
+  }
+})
+
+test('빈_행과_겹친_행이_함께_있으면_차례로_적고_없으면_비운다', () => {
+  const result = { ...withDuplicates([[8, 31]]), ...pickMissing(withMissing([17, 42])) }
+  assert.deepEqual(getTexts(getIssueTexts(result)), [
+    '17행, 42행은 학번이 비어 있어 조회할 수 없어요.',
+    '8행, 31행은 조회 정보가 서로 같아요.',
+  ])
+  assert.deepEqual(getIssueTexts(SYNCED), [])
+})
+const pickMissing = ({ missingRowCount, missingColumns, missingRows }) => ({
+  missingRowCount,
+  missingColumns,
+  missingRows,
+})
+
+test('반영하지_않았으면_안내가_없다', () => {
+  assert.equal(getSyncNotice({ status: 'idle' }, EVENT, NOW), null)
+})
+
+test('반영_중에는_지금_명단이_조회된다고_알린다', () => {
+  assert.deepEqual(getSyncNotice({ status: 'syncing', startedAt: NOW }, EVENT, NOW), {
+    tone: 'progress',
+    title: '시트 내용을 반영하고 있어요',
+    lines: [{ text: '끝날 때까지 신청자에게는 지금 명단이 조회돼요.', strong: null }],
+    issues: null,
+    link: null,
+    canDismiss: false,
+  })
+})
+
+test('성공하면_반영한_인원을_알리고_확인할_행은_따로_묶는다', () => {
+  assert.deepEqual(getSyncNotice(toSyncOutcome(SYNCED), EVENT, NOW), {
+    tone: 'success',
+    title: '250명 반영했어요',
+    lines: [],
+    issues: null,
+    link: null,
+    canDismiss: true,
+  })
+  const large = toSyncOutcome({ ...withMissing([17, 42]), rowCount: 29998 })
+  const notice = getSyncNotice(large, EVENT, NOW)
+  assert.equal(notice.tone, 'success')
+  assert.equal(notice.title, '29,998명 반영했어요')
+  assert.deepEqual(notice.issues, {
+    title: '확인할 행이 있어요',
+    lines: [{ text: '17행, 42행은 학번이 비어 있어 조회할 수 없어요.', strong: '17행, 42행' }],
+  })
+})
+
+test('시각이_바뀌어_성공이면_확인할_행은_모른다고_알린다', () => {
+  const state = { status: 'success', sheet: SHEET, isIssuesUnknown: true }
+  const { tone, title, lines } = getSyncNotice(state, EVENT, NOW)
+  assert.deepEqual([tone, title], ['success', '250명 반영했어요'])
+  assert.deepEqual(getTexts(lines), ['확인할 행이 있는지는 다시 반영하면 볼 수 있어요.'])
+})
+
+test('다른_반영이_먼저_끝났으면_최신_정보를_불러오게_한다', () => {
+  assert.deepEqual(getSyncNotice({ status: 'conflict' }, EVENT, NOW), {
+    tone: 'error',
+    title: '다른 반영이 먼저 끝났어요',
+    lines: [{ text: '신청자에게는 먼저 끝난 반영의 명단이 조회돼요.', strong: null }],
+    issues: null,
+    link: 'refresh',
+    canDismiss: true,
+  })
+})
+
+test('결과를_모르면_반영_시각을_확인하게_하고_닫지_못하게_한다', () => {
+  const getNotice = (status) => getSyncNotice({ status, startedAt: NOW }, EVENT, NOW)
+  const unknown = getNotice('unknown')
+  assert.deepEqual(unknown, {
+    tone: 'unknown',
+    title: '반영됐는지 아직 확인하지 못했어요',
+    lines: [
+      { text: '응답이 끊겼지만 반영은 계속되고 있을 수 있어요.', strong: null },
+      { text: '다시 누르기 전에 반영 시각이 바뀌었는지 확인해주세요.', strong: null },
+    ],
+    issues: null,
+    link: 'check',
+    canDismiss: false,
+  })
+  assert.deepEqual(getNotice('checking'), { ...unknown, link: 'checking' })
+})
+
+test('시각이_그대로면_다시_누를_수_있을_때까지_남은_시간을_알린다', () => {
+  const getNoticeAfter = (ms) =>
+    getSyncNotice({ status: 'unchanged', startedAt: NOW - ms }, EVENT, NOW)
+  assert.deepEqual(getNoticeAfter(80 * 1000), {
+    tone: 'unknown',
+    title: '아직 반영 시각이 바뀌지 않았어요',
+    lines: [
+      { text: '반영이 계속되고 있을 수 있어요.', strong: null },
+      {
+        text: '40초 뒤부터 ‘시트 내용 반영’을 다시 누를 수 있어요.',
+        strong: '40초 뒤',
+      },
+    ],
+    issues: null,
+    link: 'check',
+    canDismiss: false,
+  })
+  const cases = [
+    [40 * 1000, '1분 20초 뒤'],
+    [60 * 1000, '1분 뒤'],
+    [60 * 1000 + 1, '1분 뒤'],
+    [61 * 1000, '59초 뒤'],
+    [0, '2분 뒤'],
+    [SYNC_LOCK_MS - 1, '1초 뒤'],
+    // 한 번 더 읽기 시작하기 전의 짧은 틈에도 0초라고 적지 않는다.
+    [SYNC_LOCK_MS, '1초 뒤'],
+  ]
+  for (const [ms, strong] of cases) {
+    assert.equal(getNoticeAfter(ms).lines[1].strong, strong, `${ms}ms`)
+    assert.ok(getNoticeAfter(ms).lines[1].text.startsWith(`${strong}부터`))
+  }
+})
+
+test('2분이_지나면_다시_반영할_수_있다고_알린다', () => {
+  assert.deepEqual(getSyncNotice({ status: 'reenabled' }, EVENT, NOW), {
+    tone: 'unknown',
+    title: '이제 다시 반영할 수 있어요',
+    lines: [
+      { text: '2분이 지나도 반영 시각이 12.24 18:05 그대로예요.', strong: null },
+      { text: '‘시트 내용 반영’을 다시 눌러주세요.', strong: null },
+    ],
+    issues: null,
+    link: null,
+    canDismiss: true,
+  })
+})
+
+test('결과를_모르는_동안과_반영_중에는_버튼을_끈다', () => {
+  for (const status of ['idle', 'success', 'warning', 'failed', 'conflict', 'reenabled']) {
+    assert.equal(canStartSync({ status }), true, status)
+  }
+  for (const status of ['syncing', 'unknown', 'checking', 'unchanged']) {
+    assert.equal(canStartSync({ status }), false, status)
+  }
+})

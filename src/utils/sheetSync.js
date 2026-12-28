@@ -1,0 +1,214 @@
+// 시트 내용 반영의 결과를 상태로 가르고, 상태마다 카드와 상세정보에 보일 안내를 만든다.
+// 문구는 sheetCopy.js 에 있다. 브라우저 전역에 기대지 않아 node --test 로 검사한다.
+import { isResultUnknownError } from '../apis/requestTimeout.js'
+import { getSubjectParticle } from './koreanParticle.js'
+import { formatShortTime } from './serverTime.js'
+import { SHEET_SYNC_COPY as COPY } from './sheetCopy.js'
+
+// 결과를 모를 때 누른 때부터 버튼을 잠가 두는 시간. 응답이 끊겨도 서버는 반영을 계속하고 있을 수 있다.
+export const SYNC_LOCK_MS = 120 * 1000
+
+// 잠금이 풀릴 때까지 남은 시간. 기기 시계를 뒤로 돌려 누른 때가 앞날이 되면 오래 잠기지 않게 0 으로 본다.
+export const getRemainingLockMs = (startedAt, now) => {
+  const elapsed = now - startedAt
+  return elapsed >= 0 && elapsed < SYNC_LOCK_MS ? SYNC_LOCK_MS - elapsed : 0
+}
+
+const STARTABLE_STATUSES = ['idle', 'success', 'warning', 'failed', 'conflict', 'reenabled']
+
+// '시트 내용 반영' 버튼을 켜 둘지. 반영 중이거나 결과를 모르는 동안에는 끈다.
+export const canStartSync = ({ status }) => STARTABLE_STATUSES.includes(status)
+
+// 사유를 아는 실패. reason 은 SHEET_SYNC_COPY.failed 의 이름이다.
+const KNOWN_FAILURES = new Map([
+  ['SHEET-404-TAB', { reason: 'tabMissing', link: null }],
+  ['SHEET-404', { reason: 'notFound', link: null }],
+  ['SHEET-400-FILE', { reason: 'officeFile', link: null }],
+  ['SHEET-400-LARGE', { reason: 'tooLarge', link: null }],
+  ['GOOGLE-400', { reason: 'reconnect', link: 'googlePermission' }],
+  ['GOOGLE-403', { reason: 'reconnect', link: 'googlePermission' }],
+  ['GOOGLE-500', { reason: 'googleError', link: null }],
+])
+
+// 오류 본문은 { success: false, error: { errorCode, errorMessage } } 이거나 { errorCode, errorMessage } 다.
+const getServerError = (error) => {
+  const data = error.response?.data
+  const detail = data?.error ?? data
+  return { code: detail?.errorCode, message: detail?.errorMessage || null }
+}
+
+const isResultUnknown = (error) =>
+  isResultUnknownError(error) ||
+  error.response?.status >= 500 ||
+  // sheetApi.js 의 isSheetResponseUnreadable 과 같다. sheetApi.js 는 브라우저 전역을 읽어 node --test 에서 불러올 수 없다.
+  error.isSheetResponseUnreadable === true
+
+// GOOGLE-400 과 GOOGLE-500 은 HTTP 502 로 온다. 결과를 아는 오류이므로 상태 코드보다 오류 코드를 먼저 본다.
+const toErrorOutcome = (error) => {
+  const { code, message } = getServerError(error)
+  if (code === 'EVENT-409') return { status: 'conflict' }
+  if (KNOWN_FAILURES.has(code)) return { status: 'failed', ...KNOWN_FAILURES.get(code) }
+  if (isResultUnknown(error)) return { status: 'unknown' }
+  // 내용 오류(EVENT-400)와 처음 보는 4xx 는 서버의 문구를 쓰고, 문구가 없으면 사유를 적지 않는다.
+  return { status: 'failed', message, link: null }
+}
+
+const formatCount = (count) => count.toLocaleString('ko-KR')
+
+const nameRows = (rowNumbers) =>
+  rowNumbers
+    .slice(0, 2)
+    .map((rowNumber) => `${rowNumber}행`)
+    .join(', ')
+
+const summarizeRows = (rowNumbers, count) =>
+  count > 2 ? COPY.issues.manyRows(nameRows(rowNumbers), formatCount(count)) : nameRows(rowNumbers)
+
+const getMissingText = ({ missingRowCount, missingColumns, missingRows }) => {
+  const rowNumbers = missingRows.map(({ rowNumber }) => rowNumber)
+  const rows = summarizeRows(rowNumbers, missingRowCount)
+  const column = missingColumns.length === 1 ? missingColumns[0] : COPY.issues.mixedColumn
+  return {
+    text: COPY.issues.missing(rows, `${column}${getSubjectParticle(column)}`),
+    strong: rows,
+  }
+}
+
+const getDuplicateText = ({ duplicateGroupCount, duplicateGroups }) => {
+  const [{ rowNumbers }] = duplicateGroups
+  const rows =
+    duplicateGroupCount > 1
+      ? COPY.issues.manyGroups(nameRows(rowNumbers), formatCount(duplicateGroupCount - 1))
+      : summarizeRows(rowNumbers, rowNumbers.length)
+  return { text: COPY.issues.duplicate(rows), strong: rows }
+}
+
+/**
+ * 반영은 됐지만 조회할 수 없거나 겹치는 행의 안내. 없으면 빈 배열이다.
+ * strong 은 text 의 맨 앞에서 굵게 보일 부분이다.
+ */
+export const getIssueTexts = (result) => [
+  ...(result.missingRowCount > 0 ? [getMissingText(result)] : []),
+  ...(result.duplicateGroupCount > 0 ? [getDuplicateText(result)] : []),
+]
+
+const toResultOutcome = (result) => {
+  // 성공이라는 답인데 내용이 없으면 몇 명을 반영했는지 모른다.
+  if (!Number.isFinite(result?.rowCount)) return { status: 'unknown' }
+
+  const { rowCount, fileName, sheetTabName, sheetSyncedAt } = result
+  const sheet = { count: rowCount, fileName, sheetTabName, sheetSyncedAt }
+  const issues = getIssueTexts(result)
+  return issues.length > 0 ? { status: 'warning', sheet, issues } : { status: 'success', sheet }
+}
+
+/** syncSheet 가 돌려준 반영 결과나 던진 오류를 success, warning, failed, conflict, unknown 으로 가른다. */
+export const toSyncOutcome = (resultOrError) =>
+  resultOrError instanceof Error ? toErrorOutcome(resultOrError) : toResultOutcome(resultOrError)
+
+const getFailureReason = ({ reason, message }, { sheetTabName }) => {
+  if (reason === 'tabMissing') return COPY.failed.tabMissing(sheetTabName)
+  return reason ? COPY.failed[reason] : message
+}
+
+// '40초', '1분 20초', '2분'. 기다리라면서 0초라고 적지 않게 올림하고 1초보다 작게 두지 않는다.
+const formatRemaining = (ms) => {
+  const total = Math.max(1, Math.ceil(ms / 1000))
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  return [minutes > 0 && `${minutes}분`, seconds > 0 && `${seconds}초`].filter(Boolean).join(' ')
+}
+
+const getRetryLine = (startedAt, now) => {
+  const remaining = formatRemaining(getRemainingLockMs(startedAt, now))
+  return { text: COPY.unchanged.retryAfter(remaining), strong: `${remaining} 뒤` }
+}
+
+const getNoticeContent = (state, event, now) => {
+  switch (state.status) {
+    case 'syncing':
+      return { tone: 'progress', title: COPY.syncing.title, lines: [COPY.syncing.description] }
+    case 'success':
+    case 'warning':
+      return {
+        tone: 'success',
+        title: COPY.success(formatCount(state.sheet.count)),
+        lines: state.isIssuesUnknown ? [COPY.issuesUnknown] : [],
+        issues: state.issues ? { title: COPY.issues.title, lines: state.issues } : null,
+      }
+    case 'failed':
+      return {
+        tone: 'error',
+        title: COPY.failed.title,
+        lines: [
+          getFailureReason(state, event),
+          COPY.failed.stillServing(formatShortTime(event.sheetSyncedAt)),
+        ].filter(Boolean),
+        link: state.link,
+      }
+    case 'conflict':
+      return {
+        tone: 'error',
+        title: COPY.conflict.title,
+        lines: [COPY.conflict.description],
+        link: 'refresh',
+      }
+    case 'unknown':
+    case 'checking':
+      return {
+        tone: 'unknown',
+        title: COPY.unknown.title,
+        lines: [COPY.unknown.description, COPY.unknown.guide],
+        link: state.status === 'checking' ? 'checking' : 'check',
+      }
+    case 'unchanged':
+      return {
+        tone: 'unknown',
+        title: COPY.unchanged.title,
+        lines: [COPY.unchanged.description, getRetryLine(state.startedAt, now)],
+        link: 'check',
+      }
+    case 'reenabled':
+      return {
+        tone: 'unknown',
+        title: COPY.reenabled.title,
+        lines: [
+          COPY.reenabled.description(formatShortTime(event.sheetSyncedAt)),
+          COPY.reenabled.guide,
+        ],
+      }
+    default:
+      return null
+  }
+}
+
+const toLine = (line) => (typeof line === 'string' ? { text: line, strong: null } : line)
+
+/**
+ * 상태에 맞는 안내. 보일 것이 없으면(idle) null 이다.
+ * @param state sheetSyncStore 의 상태
+ * @param event 지금 카드가 보여 주는 페이지. 탭 이름과 반영 시각을 쓴다
+ * @param now   지금 시각(ms). 남은 시간을 셀 때만 쓴다
+ * @returns {{
+ *   tone: 'progress' | 'success' | 'error' | 'unknown',
+ *   title: string,
+ *   lines: { text: string, strong: string | null }[],
+ *   issues: { title: string, lines: { text: string, strong: string }[] } | null,
+ *   link: 'googlePermission' | 'refresh' | 'check' | 'checking' | null,
+ *   canDismiss: boolean,
+ * } | null} strong 은 text 의 맨 앞에서 굵게 보일 부분, issues 는 확인할 행의 안내다.
+ *   link 의 checking 은 확인하는 중이라 누를 수 없는 표시다
+ */
+export const getSyncNotice = (state, event, now) => {
+  const content = getNoticeContent(state, event, now)
+  if (!content) return null
+
+  return {
+    issues: null,
+    link: null,
+    ...content,
+    lines: content.lines.map(toLine),
+    // 버튼이 꺼진 까닭을 알리는 안내는 버튼이 다시 켜질 때까지 닫지 못한다.
+    canDismiss: canStartSync(state),
+  }
+}

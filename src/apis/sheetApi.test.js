@@ -38,6 +38,7 @@ const {
   relinkSheet,
   syncSheet,
 } = await import('./sheetApi.js')
+const { toSyncOutcome } = await import('../utils/sheetSync.js')
 
 const SPREADSHEET_ID = '1AbC_dEf-123'
 const SELECTION = {
@@ -193,6 +194,13 @@ test('success 가 없는 2xx 답은 읽지 못한 답으로 알아본다', async
       await assert.rejects(call(), isSheetResponseUnreadable, `${name} ${JSON.stringify(body)}`)
     }
   }
+})
+
+// sheetSync.js 는 이 파일을 불러올 수 없어 오류의 표시를 직접 본다. 둘이 어긋나면 저장됐을 수 있는 반영을 실패로 알린다.
+test('반영의 답을 읽지 못하면 결과를 모르는 것으로 다룬다', async () => {
+  reply = '<html></html>'
+  const thrown = await syncSheet('812').catch((reason) => reason)
+  assert.deepEqual(toSyncOutcome(thrown), { status: 'unknown' })
 })
 
 test('서버가 준 오류와 응답 없음은 읽지 못한 답이 아니다', async () => {
