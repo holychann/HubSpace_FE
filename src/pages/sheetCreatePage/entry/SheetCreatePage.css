@@ -16,6 +16,7 @@
   line-height: 32px;
 }
 
+.sheetCreate .csvCreate-preview,
 .sheetCreate .csvCreate-notice,
 .sheetCreate .csvCreate-name,
 .sheetCreate .sheetSource,

@@ -1,7 +1,7 @@
 // 화면의 틀과 다크 테마는 파일로 만들기(CsvCreatePage)의 것을 그대로 쓰고, 다른 간격만 SheetCreatePage.css 에서 덮는다.
 import '../../csvCreatePage/entry/CsvCreatePage.css'
 import './SheetCreatePage.css'
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { toast } from 'sonner'
 import { createSheetEvent } from '../../../apis/sheetApi'
@@ -35,6 +35,8 @@ import {
   setSheetCreateError,
   toSheetCreateRequest,
 } from '../utils/sheetCreate'
+
+const SheetCreateGuide = lazy(() => import('../component/SheetCreateGuide'))
 
 const SHEET_CREATE_PATH = '/newsheet'
 // dataset: 이 항목들을 고른 명단
@@ -177,6 +179,12 @@ export default function SheetCreatePage() {
         <div className='csvCreate-header'>
           <div className='csvCreate-title'>{SHEET_CREATE_COPY.pageTitle}</div>
         </div>
+
+        <section className='csvCreate-preview' aria-label='시트 조회 페이지 생성 안내'>
+          <Suspense fallback={<div className='csvCreate-guide' />}>
+            <SheetCreateGuide />
+          </Suspense>
+        </section>
 
         <div className='csvCreate-notice'>
           <CreateNotice title='확인해주세요' items={SHEET_CREATE_COPY.noticeItems} />
