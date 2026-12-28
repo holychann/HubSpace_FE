@@ -121,7 +121,7 @@ export const SHEET_SOURCE_COPY = {
   reload: '다시 읽기',
 }
 
-// 구글 파일 선택 창의 두 보기 이름. 시안에 없고 사용자가 아직 확정하지 않았다
+// 구글 파일 선택 창의 두 보기 이름. 시안에 없다. 확정
 export const SHEET_PICKER_COPY = {
   // 이 보기는 소유자로 거르지 않으므로 '내 시트'라고 하지 않는다
   allSheets: '모든 시트',

@@ -9,37 +9,9 @@ import Skeleton from '../../../components/skeleton/Skeleton'
 import { Icon } from '../../../components/icon/Icon'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useGoogleConsentReturn } from '../../../utils/googleConsent'
-import { SHEET_CREATE_METHOD_COPY } from '../../../utils/sheetCopy'
-import { SHEET_CREATE_ENABLED } from '../../../utils/sheetFeature'
+import { CREATE_METHODS } from '../utils/createMethods'
 
 const SKELETON_COUNT = 2
-
-const CREATE_METHODS = [
-  {
-    type: 'form',
-    path: '/newform',
-    icon: 'create-event-link',
-    title: 'Google Form으로 만들기',
-    description: '응답이 조회 페이지에 자동 연결',
-  },
-  ...(SHEET_CREATE_ENABLED
-    ? [
-        {
-          type: 'sheet',
-          path: '/newsheet',
-          icon: 'create-event-sheet',
-          ...SHEET_CREATE_METHOD_COPY,
-        },
-      ]
-    : []),
-  {
-    type: 'file',
-    path: '/newcsv',
-    icon: 'create-event-upload',
-    title: '파일로 만들기',
-    description: '가진 명단을 조회 페이지로',
-  },
-]
 
 export default function DashBoardPage() {
   const navigate = useNavigate()
