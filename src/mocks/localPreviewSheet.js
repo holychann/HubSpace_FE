@@ -34,6 +34,9 @@
 // 그 밖의 페이지     | success 와 같음
 // too-many-rows      | 페이지 없음. 명단 탭을 읽으면 400 EVENT-400, 30,000행 초과(2-11)
 // many-tabs          | 페이지 없음. 탭 7개
+// 아래 둘은 탭과 명단은 success 처럼 읽히고 만들기만 실패한다. 명단을 읽은 뒤에 시트를 고치거나 지운 경우다.
+// create-content-error | 페이지 없음. 만들면 400 EVENT-400, 고른 항목이 1행에 없음
+// create-not-found     | 페이지 없음. 만들면 404 SHEET-404
 const serverError = (status, errorCode, errorMessage) => ({
   status,
   data: { success: false, error: { errorCode, errorMessage } },
@@ -266,7 +269,7 @@ const SHEET_CASES = [
   },
 ]
 
-// 페이지 없이 만들기와 다시 고르기에서 고를 수만 있는 시트
+// 페이지 없이 만들기와 다시 고르기에서 고를 수만 있는 시트. createFailure 는 만들기의 답이고, 없으면 만들기가 성공한다.
 const SHEETS_WITHOUT_PAGE = [
   {
     name: 'too-many-rows',
@@ -287,6 +290,11 @@ const SHEETS_WITHOUT_PAGE = [
       })),
     ],
   },
+  {
+    name: 'create-content-error',
+    createFailure: serverError(400, 'EVENT-400', '시트의 1행에서 ‘학번’ 항목을 찾을 수 없어요.'),
+  },
+  { name: 'create-not-found', createFailure: SHEET_NOT_FOUND },
 ]
 
 // 실제 서버의 실패처럼 axios 오류 모양으로 만든다. createApiClient 처럼 success: false 인 본문의 문구만 오류 문구로 옮긴다.
@@ -338,10 +346,13 @@ const getColumns = ({ name }) =>
     displayColumns: ['납부 여부', '납부일', '납부 금액'],
   }
 
-const readSpreadsheet = (spreadsheetId) => {
-  const sheetCase = [...SHEET_CASES, ...SHEETS_WITHOUT_PAGE].find(
+const findSheet = (spreadsheetId) =>
+  [...SHEET_CASES, ...SHEETS_WITHOUT_PAGE].find(
     ({ name }) => spreadsheetId === `preview-spreadsheet-${name}`,
   )
+
+const readSpreadsheet = (spreadsheetId) => {
+  const sheetCase = findSheet(spreadsheetId)
   if (!sheetCase) throw createPreviewError(SHEET_NOT_FOUND)
   if (sheetCase.isUnreadable) throw createPreviewError(sheetCase.failure)
 
@@ -423,7 +434,11 @@ const SHEET_REQUESTS = {
     return { spreadsheetName, tabs: tabs.map(({ sheetId, title }) => ({ sheetId, title })) }
   },
   '/v1/sheets/rows': ({ spreadsheetId, sheetId }) => readTab(spreadsheetId, sheetId),
-  '/v1/events/sheet': () => ({}),
+  '/v1/events/sheet': ({ spreadsheetId }) => {
+    const failure = findSheet(spreadsheetId)?.createFailure
+    if (failure) throw createPreviewError(failure)
+    return {}
+  },
 }
 
 // 구글 파일 선택 창 대신 돌려줄 시트. search 는 화면 주소의 쿼리 문자열이다. 표에 없는 이름은 찾을 수 없는 시트가 된다.

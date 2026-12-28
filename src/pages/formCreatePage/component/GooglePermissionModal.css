@@ -126,6 +126,7 @@
   border-radius: 10px;
   font-size: 14px;
   font-weight: var(--font-medium);
+  line-height: 22px;
   word-break: keep-all;
 }
 

@@ -110,6 +110,20 @@ test('답이_없거나_읽지_못했거나_모르는_오류면_다시_읽게_한
   }
 })
 
+test('서버_문구가_없으면_다시_읽기_문구를_쓴다', () => {
+  for (const errorDetail of [
+    { errorCode: 'EVENT-400' },
+    { errorCode: 'EVENT-400', errorMessage: null },
+  ]) {
+    // createApiClient 는 서버 문구가 없으면 axios 의 영어 문구를 그대로 둔다.
+    const error = Object.assign(new Error('Request failed with status code 400'), {
+      isAxiosError: true,
+      response: { status: 400, data: { success: false, error: errorDetail } },
+    })
+    assert.deepEqual(toSheetReadError(error), { kind: 'retry', message: RETRY_MESSAGE })
+  }
+})
+
 test('선택_창을_열지_못하면_다시_시도하게_하고_권한과_연결은_따로_알린다', () => {
   const message = 'Google 파일 선택 창을 열지 못했습니다. 잠시 후 다시 시도해 주세요.'
   for (const error of [new Error('창의 오류'), noResponse(), serverError(502, 'GOOGLE-500')]) {
@@ -185,6 +199,14 @@ test('만들기에서_난_시트_오류는_읽을_때와_같은_문구를_쓴다
   )
 })
 
+test('만들기에서_시트_내용이_잘못됐으면_서버_문구를_시트_칸에_남긴다', async () => {
+  const message = '시트의 1행에서 ‘학번’ 항목을 찾을 수 없어요.'
+  assert.deepEqual(await getCreateError(reject(serverError(400, 'EVENT-400', message))), {
+    kind: 'content',
+    message,
+  })
+})
+
 test('만들기에서_난_다른_오류는_엑셀_만들기와_같은_문구를_쓴다', async () => {
   const bareError = Object.assign(new Error('Request failed with status code 500'), {
     isAxiosError: true,
@@ -196,12 +218,11 @@ test('만들기에서_난_다른_오류는_엑셀_만들기와_같은_문구를_
   const cases = [
     [reject(serverError(500, 'COMMON-500', '서버 내부 오류입니다.')), '서버 내부 오류입니다.'],
     [reject(bareError), '서버 내부 오류입니다.'],
-    [reject(serverError(400, 'EVENT-400', '고른 항목이 없습니다.')), '고른 항목이 없습니다.'],
     [reject(noResponse()), CREATE_TIMEOUT_MESSAGE],
     [() => Promise.resolve({ success: false }), '조회 페이지 생성에 실패했습니다.'],
   ]
   for (const [send, message] of cases) {
-    assert.equal((await getCreateError(send)).message, message)
+    assert.deepEqual(await getCreateError(send), { kind: 'other', message })
   }
 })
 
@@ -214,13 +235,14 @@ test('만들기에서_탭이_없어졌으면_그_탭을_빼고_다시_고르게_
   assert.equal(next.error, error)
 })
 
-test('만들기에서_권한이나_연결이_끊겼으면_고른_것을_두고_알린다', () => {
+test('만들기에서_시트를_고르는_칸에서_풀_오류는_고른_것을_두고_그_칸에_남긴다', () => {
   const source = getPickedSource()
-  for (const kind of ['permission', 'reconnect']) {
+  for (const kind of ['permission', 'reconnect', 'content', 'notFound', 'office']) {
     const error = { kind, message: '' }
     assert.deepEqual(setSheetCreateError(source, error), { ...source, error })
   }
-  for (const kind of ['retry', 'content', 'notFound', 'office', 'tooLarge']) {
+  // 남기면 '다시 읽기'가 나와, 누르면 고른 항목이 지워진다. 토스트로만 알린다.
+  for (const kind of ['retry', 'tooLarge', 'other']) {
     assert.equal(setSheetCreateError(source, { kind, message: '' }), source)
   }
 })

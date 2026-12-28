@@ -6,39 +6,54 @@ import { isLocalPreviewMode, pickLocalPreviewSpreadsheet } from '../mocks/localP
 const SCRIPT_URL = 'https://apis.google.com/js/api.js'
 const SHEET_MIME_TYPE = 'application/vnd.google-apps.spreadsheet'
 
-// api.js 는 선택 창 코드를 받지 못해도 onerror 를 부르지 않으므로 시간으로도 끊는다.
-const requestPickerApi = () => {
-  const script = document.createElement('script')
-  let timer
-  return new Promise((resolve, reject) => {
-    const fail = () => reject(new Error('구글 파일 선택 창을 불러오지 못했습니다.'))
-    timer = setTimeout(fail, DEFAULT_TIMEOUT_MS)
-    script.src = SCRIPT_URL
-    script.onerror = fail
-    script.onload = () => {
-      if (window.gapi) window.gapi.load('picker', { callback: resolve, onerror: fail })
-      else fail()
-    }
-    document.head.append(script)
-  })
-    .catch((error) => {
-      // api.js 는 이미 부탁한 코드를 다시 받지 않는다. 그 기록(___jsl)까지 지워야 다시 눌렀을 때 새로 받는다.
-      script.remove()
-      window.gapi = undefined
-      window.___jsl = undefined
-      throw error
-    })
-    .finally(() => clearTimeout(timer))
-}
-
 let pickerApi = null
 
-const loadPickerApi = () => {
-  pickerApi ??= requestPickerApi().catch((error) => {
+const requestPickerApi = () => {
+  const script = document.createElement('script')
+  let giveUp
+  const ready = new Promise((resolve, reject) => {
+    giveUp = () => reject(new Error('구글 파일 선택 창을 불러오지 못했습니다.'))
+    script.src = SCRIPT_URL
+    script.onerror = giveUp
+    script.onload = () => {
+      if (window.gapi) window.gapi.load('picker', { callback: resolve, onerror: giveUp })
+      else giveUp()
+    }
+    document.head.append(script)
+  }).catch((error) => {
+    // api.js 는 이미 부탁한 코드를 다시 받지 않는다. 그 기록(___jsl)까지 지워야 다시 눌렀을 때 새로 받는다.
+    script.remove()
+    window.gapi = undefined
+    window.___jsl = undefined
     pickerApi = null
     throw error
   })
-  return pickerApi
+  return { ready, giveUp }
+}
+
+// signal 이 취소되면 기다리기를 그만둔다. 취소됐는지는 부른 쪽이 signal 로 본다.
+const waitUnlessAborted = async (promise, signal) => {
+  let stop
+  const aborted = new Promise((resolve) => (stop = resolve))
+  signal?.addEventListener('abort', stop)
+  try {
+    return await Promise.race([promise, aborted])
+  } finally {
+    signal?.removeEventListener('abort', stop)
+  }
+}
+
+// 취소해도 받던 코드는 계속 받아 다음에 이어 쓴다. 그래서 시간은 코드가 아니라 기다리는 쪽이 부를 때마다 잰다.
+const loadPickerApi = async (signal) => {
+  pickerApi ??= requestPickerApi()
+  const { ready, giveUp } = pickerApi
+  // api.js 는 선택 창 코드를 받지 못해도 onerror 를 부르지 않으므로 시간으로도 끊는다.
+  const timer = setTimeout(giveUp, DEFAULT_TIMEOUT_MS)
+  try {
+    await waitUnlessAborted(ready, signal)
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 const createSheetView = (picker) => {
@@ -49,8 +64,9 @@ const createSheetView = (picker) => {
   return view
 }
 
-const openPicker = (picker, { accessToken, appId, apiKey }) =>
-  new Promise((resolve, reject) => {
+const openPicker = async (picker, { accessToken, appId, apiKey }, signal) => {
+  let pickerWindow
+  const answered = new Promise((resolve, reject) => {
     // 보기는 두 개다. 모든 시트와, 다른 사람이 공유한 시트.
     const sharedView = createSheetView(picker)
     sharedView.setOwnedByMe(false)
@@ -71,17 +87,27 @@ const openPicker = (picker, { accessToken, appId, apiKey }) =>
         reject(new Error('구글 파일 선택 창에서 오류가 났습니다.'))
       }
     })
-    builder.build().setVisible(true)
+    pickerWindow = builder.build()
+    pickerWindow.setVisible(true)
   })
+
+  const sheet = await waitUnlessAborted(answered, signal)
+  if (!signal?.aborted) return sheet
+  pickerWindow.setVisible(false)
+  return null
+}
 
 /**
  * 선택 창을 불러오지 못하거나 창이 오류를 알리면 거부한다. 다시 부르면 처음부터 다시 불러온다.
  * @param {{ accessToken: string, appId: string, apiKey?: string | null }} access
- * @returns {Promise<{ id: string, name: string } | null>} 고르지 않고 닫으면 null
+ * @param {AbortSignal} [signal] 취소하면 창을 열지 않고, 이미 열었으면 닫는다
+ * @returns {Promise<{ id: string, name: string } | null>} 고르지 않고 닫거나 취소하면 null
  */
-export const pickSpreadsheet = async (access) => {
-  if (isLocalPreviewMode) return pickLocalPreviewSpreadsheet()
+export const pickSpreadsheet = async (access, signal) => {
+  if (isLocalPreviewMode) return pickLocalPreviewSpreadsheet(signal)
 
-  await loadPickerApi()
-  return openPicker(window.google.picker, access)
+  if (signal?.aborted) return null
+  await loadPickerApi(signal)
+  if (signal?.aborted) return null
+  return openPicker(window.google.picker, access, signal)
 }

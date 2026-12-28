@@ -38,14 +38,12 @@ const READ_ERRORS = {
 }
 
 // 오류 본문은 { success: false, error: { errorCode, errorMessage } } 이거나 { errorCode, errorMessage } 다.
-// submitFileEvent 를 거친 오류에는 본문 대신 errorCode 와 message 가 있다.
+// submitFileEvent 를 거친 오류에는 본문 대신 errorCode 가 있다.
+// 문구는 본문의 것만 쓴다. 오류의 message 는 서버 문구가 없으면 axios 의 영어 문구다.
 const getServerError = (error) => {
   const body = error?.response?.data
   const detail = body?.error ?? body
-  return {
-    code: error?.errorCode ?? detail?.errorCode,
-    message: detail?.errorMessage ?? error?.message,
-  }
+  return { code: error?.errorCode ?? detail?.errorCode, message: detail?.errorMessage }
 }
 
 // 부를 때마다 새 객체를 준다. 화면은 권한 안내 창을 닫은 오류인지 새로 난 오류인지 객체로 가른다.
@@ -82,11 +80,16 @@ export const toSheetPickError = (error) => {
 }
 
 /** 만들지 못한 까닭. 시트의 오류가 아니면 엑셀 만들기와 같은 문구를 쓴다. */
-export const getSheetCreateError = (error, tabName) =>
-  findSheetError(getServerError(error), tabName) ?? {
-    kind: 'other',
-    message: getFileCreateErrorMessage(error),
-  }
+export const getSheetCreateError = (error, tabName) => {
+  const serverError = getServerError(error)
+  return (
+    findSheetError(serverError, tabName) ?? {
+      // 명단을 읽은 뒤에 시트를 고쳤으면 내용 오류로 거절한다. 다시 읽으면 풀린다.
+      kind: serverError.code === 'EVENT-400' ? 'content' : 'other',
+      message: getFileCreateErrorMessage(error),
+    }
+  )
+}
 
 /** 고른 탭이 시트에서 없어졌으면 목록에서 빼고 남은 탭에서 다시 고르게 한다. */
 export const leaveMissingTab = (source) => ({
@@ -96,10 +99,13 @@ export const leaveMissingTab = (source) => ({
   dataset: null,
 })
 
+// 'retry'와 'tooLarge'는 남기지 않는다. 칸에 '다시 읽기'가 나오는데, 누르면 고른 조회 항목이 지워진다.
+const KEPT_CREATE_ERRORS = ['permission', 'reconnect', 'content', 'notFound', 'office']
+
 /** 만들다가 난 오류 가운데 시트를 고르는 칸에서 풀 수 있는 것만 그 칸에 남긴다. */
 export const setSheetCreateError = (source, error) => {
   if (error.kind === 'tabMissing') return { ...leaveMissingTab(source), error }
-  return ['permission', 'reconnect'].includes(error.kind) ? { ...source, error } : source
+  return KEPT_CREATE_ERRORS.includes(error.kind) ? { ...source, error } : source
 }
 
 export const getOnlyTab = (tabs) => (tabs.length === 1 ? tabs[0] : null)

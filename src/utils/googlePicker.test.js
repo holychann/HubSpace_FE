@@ -231,3 +231,94 @@ test('창을 연 뒤에는 오래 골라도 거부하지 않는다', async () =>
   picker.callback({ action: 'picked', docs: [{ id: 'sheet-1', name: '명단' }] })
   assert.deepEqual(await result, { id: 'sheet-1', name: '명단' })
 })
+
+// 취소한 뒤에 남은 리스너를 셀 수 있는 신호
+const createAbort = () => {
+  const controller = new AbortController()
+  const { signal } = controller
+  const listeners = new Set()
+  const { addEventListener, removeEventListener } = signal
+  signal.addEventListener = (type, listener, ...rest) => {
+    listeners.add(listener)
+    addEventListener.call(signal, type, listener, ...rest)
+  }
+  signal.removeEventListener = (type, listener, ...rest) => {
+    listeners.delete(listener)
+    removeEventListener.call(signal, type, listener, ...rest)
+  }
+  return { signal, listeners, cancel: () => controller.abort() }
+}
+
+test('취소하면_창을_열지_않는다', async () => {
+  // 부르기 전에 취소했으면 스크립트도 부르지 않는다.
+  const early = createAbort()
+  early.cancel()
+  assert.equal(await pickSpreadsheet(ACCESS, early.signal), null)
+  assert.equal(scripts.length, 0)
+
+  // 스크립트를 받는 사이에 취소하면 다 받기를 기다리지 않고 끝난다.
+  const waiting = createAbort()
+  const canceled = pickSpreadsheet(ACCESS, waiting.signal)
+  waiting.cancel()
+  assert.equal(await canceled, null)
+  assert.equal(waiting.listeners.size, 0)
+
+  await arrive(succeed)
+  assert.equal(pickers.length, 0)
+})
+
+test('열린_뒤에_취소하면_창을_닫고_null', async () => {
+  const { signal, listeners, cancel } = createAbort()
+  const result = pickSpreadsheet(ACCESS, signal)
+  await arrive(succeed)
+  assert.equal(pickers[0].isVisible, true)
+
+  cancel()
+  assert.equal(await result, null)
+  assert.equal(pickers[0].isVisible, false)
+  assert.equal(listeners.size, 0)
+})
+
+test('취소하지_않고_끝나면_리스너를_남기지_않고_창에_손대지_않는다', async () => {
+  const { signal, listeners, cancel } = createAbort()
+  const result = pickSpreadsheet(ACCESS, signal)
+  await arrive(succeed)
+  pickers[0].callback({ action: 'picked', docs: [{ id: 'sheet-1', name: '명단' }] })
+  assert.deepEqual(await result, { id: 'sheet-1', name: '명단' })
+  assert.equal(listeners.size, 0)
+
+  pickers[0].isVisible = '구글이 정한 값'
+  cancel()
+  assert.equal(pickers[0].isVisible, '구글이 정한 값')
+})
+
+test('취소한_뒤_다시_열면_받던_스크립트를_이어_쓰고_시간은_다시_잰다', async () => {
+  const { signal, cancel } = createAbort()
+  const canceled = pickSpreadsheet(ACCESS, signal)
+  mock.timers.tick(DEFAULT_TIMEOUT_MS - 1)
+  cancel()
+  assert.equal(await canceled, null)
+
+  // 취소한 것의 시간이 남아 있으면 여기서 이어 쓰는 스크립트까지 끊는다.
+  const result = pickSpreadsheet(ACCESS)
+  mock.timers.tick(DEFAULT_TIMEOUT_MS - 1)
+  await arrive(succeed)
+  assert.equal(scripts.length, 1)
+  pickers[0].callback({ action: 'cancel' })
+  assert.equal(await result, null)
+})
+
+test('취소한_뒤_스크립트가_실패해도_다음에는_처음부터_다시_불러온다', async () => {
+  const { signal, cancel } = createAbort()
+  const canceled = pickSpreadsheet(ACCESS, signal)
+  cancel()
+  await canceled
+  scripts[0].onerror()
+  await flush()
+  assert.equal(scripts[0].isAttached, false)
+
+  const { result, picker } = await open()
+  assert.equal(scripts.length, 2)
+  picker.callback({ action: 'cancel' })
+  assert.equal(await result, null)
+})

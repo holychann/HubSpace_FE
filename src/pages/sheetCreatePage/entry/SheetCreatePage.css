@@ -24,8 +24,9 @@
   margin: 0 0 var(--sheet-create-gap);
 }
 
-/* 안내 문장이 길어 폰에서 줄이 바뀐다. 낱말 가운데에서 끊지 않는다. */
-.sheetCreate .createNotice__item {
+/* 안내와 미리보기 설명이 길어 폰에서 줄이 바뀐다. 낱말 가운데에서 끊지 않는다. */
+.sheetCreate .createNotice__item,
+.sheetCreate .csvPreview__emptyDescription {
   word-break: keep-all;
 }
 

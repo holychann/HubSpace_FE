@@ -283,6 +283,27 @@ test('선택 창에 쓸 토큰과 시트로 만들기의 성공을 돌려준다'
   })
 })
 
+test('명단은 읽히고 만들기만 실패하는 시트를 고를 수 있다', async () => {
+  const cases = [
+    ['create-content-error', 400, 'EVENT-400', '시트의 1행에서 ‘학번’ 항목을 찾을 수 없어요.'],
+    [
+      'create-not-found',
+      404,
+      'SHEET-404',
+      '시트를 열 수 없습니다. 시트가 삭제됐거나 이 Google 계정으로 볼 수 없습니다.',
+    ],
+  ]
+  for (const [name, status, errorCode, errorMessage] of cases) {
+    assert.equal((await readRows(name, 0)).data.rows.length, 249, name)
+    const spreadsheetId = `preview-spreadsheet-${name}`
+    const { response } = await catchError(
+      getLocalPreviewPrivatePost('/v1/events/sheet', { spreadsheetId, sheetId: 0 }, {}, NO_DELAY),
+    )
+    assert.equal(response.status, status, name)
+    assert.deepEqual(response.data, { success: false, error: { errorCode, errorMessage } })
+  }
+})
+
 test('시트의 탭 목록과 고른 탭의 명단, 빈 탭, 표 제목이 있는 탭을 읽는다', async () => {
   const { data } = await readTabs('success')
   assert.equal(data.spreadsheetName, '2026-2 학생회비 납부 명단')
@@ -494,4 +515,7 @@ test('선택 창은 구글을 부르지 않고 주소의 sheetPreview 로 고른
   const unknown = await pick('?sheetPreview=unknown')
   const error = await catchError(fetchSheetTabs(unknown.id))
   assert.equal(error.response.data.error.errorCode, 'SHEET-404')
+
+  // 화면을 떠나 취소했으면 실제 창을 닫았을 때처럼 고른 것이 없다.
+  assert.equal(await pickSpreadsheet({}, AbortSignal.abort()), null)
 })

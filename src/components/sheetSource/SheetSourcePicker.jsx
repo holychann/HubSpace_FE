@@ -21,7 +21,7 @@ import { GOOGLE_PERMISSION_LINK, SHEET_SOURCE_COPY } from '../../utils/sheetCopy
 import { toSheetDataset } from '../../utils/sheetDataset'
 import { createSessionSingleFlight } from '../../utils/singleFlight'
 
-// 탭을 빠르게 오가며 같은 탭을 다시 고르면 먼저 보낸 요청의 답을 함께 기다린다.
+// 탭을 빠르게 오가며 같은 탭을 다시 고르거나, 토큰을 기다리다 나갔다 돌아와 다시 누르면 먼저 보낸 요청의 답을 함께 기다린다.
 const singleFlight = createSessionSingleFlight(getAuthSessionId)
 
 // 다시 읽어 볼 수 있는 오류. 나머지는 다른 시트를 고르거나 권한을 허용해야 풀린다.
@@ -52,17 +52,17 @@ export default function SheetSourcePicker({
 
   // 마지막으로 부탁한 읽기의 답만 쓴다.
   const requestRef = useRef(0)
-  const mountedRef = useRef(false)
+  // 화면을 떠나면 취소되는 신호. 늦게 온 답을 버리고 구글 파일 선택 창을 닫는다.
+  const leaveSignalRef = useRef(null)
   const pickButtonRef = useRef(null)
   const changeTabRef = useRef(null)
   const selectedTabRef = useRef(null)
   const wasPickingRef = useRef(false)
 
   useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
+    const controller = new AbortController()
+    leaveSignalRef.current = controller.signal
+    return () => controller.abort()
   }, [])
 
   // 막아 둔 동안 버튼이 포커스를 잃는다. 선택 창을 닫으면 누르던 자리로 돌려준다.
@@ -78,7 +78,7 @@ export default function SheetSourcePicker({
   const startRequest = () => {
     requestRef.current += 1
     const requestId = requestRef.current
-    return () => mountedRef.current && requestRef.current === requestId
+    return () => !leaveSignalRef.current.aborted && requestRef.current === requestId
   }
 
   const readRows = async (id, nextTab) => {
@@ -133,14 +133,12 @@ export default function SheetSourcePicker({
     let sheet = null
     let pickError = null
     try {
-      const access = await fetchSheetPickerToken()
-      // 기다리는 사이 화면을 떠났으면 다른 화면 위에 선택 창을 띄우지 않는다.
-      if (!mountedRef.current) return
-      sheet = await pickSpreadsheet(access)
+      const access = await singleFlight('picker-token', fetchSheetPickerToken)
+      sheet = await pickSpreadsheet(access, leaveSignalRef.current)
     } catch (err) {
       pickError = toSheetPickError(err)
     }
-    if (!mountedRef.current) return
+    if (leaveSignalRef.current.aborted) return
 
     if (sheet) readTabs({ spreadsheetId: sheet.id, spreadsheetName: sheet.name })
     else update({ isPicking: false, ...(pickError && { error: pickError }) })

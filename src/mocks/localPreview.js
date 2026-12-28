@@ -26,8 +26,11 @@ const loadSheetPreview = () =>
     : Promise.reject(new Error('시트 미리보기는 개발 모드에서만 쓸 수 있습니다.'))
 
 // 구글 파일 선택 창(googlePicker.js) 대신 가짜 시트를 돌려준다. 어느 시트인지는 화면 주소의 sheetPreview 로 고른다.
-export const pickLocalPreviewSpreadsheet = () =>
-  loadSheetPreview().then(({ pickSheetPreview }) => pickSheetPreview(globalThis.location?.search))
+// 띄우는 창이 없으므로 취소하면 실제 창을 닫았을 때처럼 null 만 돌려준다.
+export const pickLocalPreviewSpreadsheet = (signal) =>
+  loadSheetPreview().then(({ pickSheetPreview }) =>
+    signal?.aborted ? null : pickSheetPreview(globalThis.location?.search),
+  )
 
 // 오늘에서 days 일 떨어진 날의 서버 형식 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss').
 // 언제 실행해도 자동 종료 예정일의 여유·임박·당일 상태를 같은 카드에서 볼 수 있게 날짜를 오늘 기준으로 만든다.
