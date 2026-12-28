@@ -29,12 +29,14 @@ const Spinner = () => <span className='sheetSource__spinner' aria-hidden='true' 
  * @param {typeof EMPTY_SHEET_SOURCE} value 고른 시트, 탭, 명단과 읽는 상태
  * @param {(update: (prev) => object) => void} onChange useState 의 set 함수처럼 앞 값을 받는 함수를 넘긴다.
  *   늦게 온 답이 그사이 바뀐 값을 덮지 않게 한다
+ * @param {boolean} isLeaveConfirmOpen 화면을 떠날지 묻는 창이 떠 있는지. 구글 파일 선택 창이 그 창을 가리므로 닫는다
  * @param {() => void} onGrantPermission 'Google 권한 허용하기'를 눌렀을 때. 입력값을 두고 구글로 가는 일은 화면이 한다
  */
 export default function SheetSourcePicker({
   value,
   onChange,
   onGrantPermission,
+  isLeaveConfirmOpen = false,
   disabled = false,
 }) {
   const { spreadsheetId, spreadsheetName, tabs, tab, dataset, status, isPicking, error } = value
@@ -45,8 +47,10 @@ export default function SheetSourcePicker({
 
   // 마지막으로 부탁한 읽기의 답만 쓴다.
   const requestRef = useRef(0)
-  // 화면을 떠나면 취소되는 신호. 늦게 온 답을 버리고 구글 파일 선택 창을 닫는다.
+  // 화면을 떠나면 취소되는 신호. 늦게 온 답을 버린다.
   const leaveSignalRef = useRef(null)
+  // 고를 때마다 새로 만든다. 취소하면 구글 파일 선택 창만 닫고, 읽던 탭과 명단은 그대로 둔다.
+  const pickControllerRef = useRef(null)
   const pickButtonRef = useRef(null)
   const changeTabRef = useRef(null)
   const selectedTabRef = useRef(null)
@@ -55,16 +59,27 @@ export default function SheetSourcePicker({
   useEffect(() => {
     const controller = new AbortController()
     leaveSignalRef.current = controller.signal
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      pickControllerRef.current?.abort()
+    }
   }, [])
 
-  // 막아 둔 동안 버튼이 포커스를 잃는다. 선택 창을 닫으면 누르던 자리로 돌려준다.
+  // 버튼은 창이 닫히기를 기다리지 않고 바로 켠다. 토큰을 기다리던 중이면 답이 와도 창을 열지 않는다.
   useEffect(() => {
+    if (!isLeaveConfirmOpen || !isPicking) return
+    pickControllerRef.current?.abort()
+    onChange((prev) => ({ ...prev, isPicking: false }))
+  }, [isLeaveConfirmOpen, isPicking, onChange])
+
+  // 막아 둔 동안 버튼이 포커스를 잃는다. 선택 창을 닫으면 누르던 자리로 돌려준다. 떠날지 묻는 창이 떠 있으면 그 창이 닫힌 뒤에 한다.
+  useEffect(() => {
+    if (isLeaveConfirmOpen) return
     if (wasPickingRef.current && !isPicking && document.activeElement === document.body) {
       pickButtonRef.current?.focus()
     }
     wasPickingRef.current = isPicking
-  }, [isPicking])
+  }, [isPicking, isLeaveConfirmOpen])
 
   const update = (patch) => onChange((prev) => ({ ...prev, ...patch }))
 
@@ -103,17 +118,19 @@ export default function SheetSourcePicker({
   }
 
   const handlePick = async () => {
+    const controller = new AbortController()
+    pickControllerRef.current = controller
     update({ isPicking: true, error: error?.kind === 'picker' ? null : error })
 
     let sheet = null
     let pickError = null
     try {
       const access = await requestPickerToken()
-      sheet = await pickSpreadsheet(access, leaveSignalRef.current)
+      sheet = await pickSpreadsheet(access, controller.signal)
     } catch (err) {
       pickError = toSheetPickError(err)
     }
-    if (leaveSignalRef.current.aborted) return
+    if (controller.signal.aborted) return
 
     if (sheet) readTabs({ spreadsheetId: sheet.id, spreadsheetName: sheet.name })
     else update({ isPicking: false, ...(pickError && { error: pickError }) })

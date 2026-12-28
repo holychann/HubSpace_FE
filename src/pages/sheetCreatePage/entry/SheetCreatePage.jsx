@@ -190,6 +190,7 @@ export default function SheetCreatePage() {
           value={source}
           onChange={setSource}
           onGrantPermission={handleGrantPermission}
+          isLeaveConfirmOpen={blocker.state === 'blocked'}
           disabled={isSubmitting}
         />
 
