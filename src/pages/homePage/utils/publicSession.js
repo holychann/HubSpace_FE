@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getAuthEventName, hasValidSession } from '../../../utils/authStorage'
+import { clearGoogleConsentRequests } from '../../../utils/googleConsentStorage'
 import { isLocalPreviewMode } from '../../../mocks/localPreview'
 
 const startGoogleLogin = () => {
+  // 권한을 받으러 가는 길(reauthorize=true)은 여기를 지나지 않아, 돌아올 화면과 입력값이 그대로 남는다.
+  clearGoogleConsentRequests()
   window.location.href = `${import.meta.env.VITE_SERVER_DOMAIN}/oauth2/authorization/google`
 }
 

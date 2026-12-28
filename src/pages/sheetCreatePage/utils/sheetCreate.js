@@ -1,14 +1,18 @@
 // 시트로 만들기의 판단. 시트를 고르고 읽는 일은 SheetSourcePicker 가, 만드는 일은 SheetCreatePage 가 한다.
 // 브라우저 전역에 기대지 않아 node --test 로 검증한다.
 import { getFileCreateErrorMessage } from '../../csvCreatePage/utils/fileEventCreate.js'
-import { SHEET_PREVIEW_COPY } from '../../../utils/sheetCopy.js'
+import { SHEET_PREVIEW_COPY, SHEET_READ_ERROR_COPY } from '../../../utils/sheetCopy.js'
 import { findSheetError, getServerError, leaveMissingTab } from '../../../utils/sheetSource.js'
 
 /** 만들지 못한 까닭. 시트의 오류가 아니면 엑셀 만들기와 같은 문구를 쓴다. */
 export const getSheetCreateError = (error, tabName) => {
   const serverError = getServerError(error)
+  const sheetError = findSheetError(serverError, tabName)
+  if (sheetError?.kind === 'retry') {
+    return { ...sheetError, message: SHEET_READ_ERROR_COPY.createRetry }
+  }
   return (
-    findSheetError(serverError, tabName) ?? {
+    sheetError ?? {
       // 명단을 읽은 뒤에 시트를 고쳤으면 내용 오류로 거절한다. 다시 읽으면 풀린다.
       kind: serverError.code === 'EVENT-400' ? 'content' : 'other',
       message: getFileCreateErrorMessage(error),

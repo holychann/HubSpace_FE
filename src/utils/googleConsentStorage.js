@@ -1,3 +1,5 @@
+// 이 파일이 쓰는 키는 모두 이 글자로 시작한다. clearGoogleConsentRequests 가 이 글자로 찾아 지운다.
+const KEY_PREFIX = 'googleConsent'
 const GOOGLE_CONSENT_DRAFT_KEY = 'googleConsentDraft'
 const GOOGLE_CONSENT_RETURN_PATH_KEY = 'googleConsentReturnPath'
 
@@ -42,3 +44,14 @@ export const consumeGoogleConsentReturnPath = () => {
 
 export const hasPendingGoogleConsent = () =>
   sessionStorage.getItem(GOOGLE_CONSENT_RETURN_PATH_KEY) !== null
+
+/**
+ * 권한을 받으러 갔다가 돌아오지 않은 기록을 모두 지운다. 보통 로그인을 시작할 때 부른다.
+ * 남아 있으면 같은 탭에서 로그인한 다른 계정이 앞 계정이 하던 화면과 입력값을 이어받는다.
+ */
+export const clearGoogleConsentRequests = () => {
+  const keys = Array.from({ length: sessionStorage.length }, (_, index) =>
+    sessionStorage.key(index),
+  )
+  keys.filter((key) => key.startsWith(KEY_PREFIX)).forEach((key) => sessionStorage.removeItem(key))
+}

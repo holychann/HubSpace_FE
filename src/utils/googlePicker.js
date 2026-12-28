@@ -64,6 +64,15 @@ const createSheetView = (picker) => {
   return view
 }
 
+// 다 쓴 창을 치워 숨은 창과 넘겨준 토큰이 페이지에 남지 않게 한다. 치우지 못해도 고른 결과는 그대로 쓴다.
+const disposePicker = (pickerWindow) => {
+  try {
+    pickerWindow?.dispose()
+  } catch {
+    // 이미 답을 받은 창이라 할 일이 없다.
+  }
+}
+
 const openPicker = async (picker, { accessToken, appId, apiKey }, signal) => {
   let pickerWindow
   const answered = new Promise((resolve, reject) => {
@@ -91,10 +100,15 @@ const openPicker = async (picker, { accessToken, appId, apiKey }, signal) => {
     pickerWindow.setVisible(true)
   })
 
-  const sheet = await waitUnlessAborted(answered, signal)
-  if (!signal?.aborted) return sheet
-  pickerWindow.setVisible(false)
-  return null
+  try {
+    const sheet = await waitUnlessAborted(answered, signal)
+    if (!signal?.aborted) return sheet
+    pickerWindow.setVisible(false)
+    return null
+  } finally {
+    // 구글이 답을 알리는 콜백이 끝난 뒤에 치운다.
+    disposePicker(pickerWindow)
+  }
 }
 
 /**

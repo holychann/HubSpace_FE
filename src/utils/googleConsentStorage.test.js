@@ -2,6 +2,7 @@
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  clearGoogleConsentRequests,
   consumeGoogleConsentDraft,
   consumeGoogleConsentReturnPath,
   hasPendingGoogleConsent,
@@ -14,6 +15,10 @@ globalThis.sessionStorage = {
   getItem: (key) => (store.has(key) ? store.get(key) : null),
   setItem: (key, value) => store.set(key, String(value)),
   removeItem: (key) => store.delete(key),
+  key: (index) => [...store.keys()][index] ?? null,
+  get length() {
+    return store.size
+  },
 }
 
 beforeEach(() => store.clear())
@@ -93,4 +98,23 @@ test('허용한 경로만 돌려준다', () => {
     saveGoogleConsentRequest({}, path)
     assert.equal(consumeGoogleConsentReturnPath(), null, JSON.stringify(path))
   }
+})
+
+test('권한을_받으러_갔다가_그만둔_기록을_모두_지운다', () => {
+  sessionStorage.setItem('resultContext', '조회 결과')
+  for (const path of ['/newform', '/newsheet', '/dashboard', '/editsheet/812', '/editsheet/813']) {
+    saveGoogleConsentRequest({ eventTitle: path }, path)
+  }
+  // 화면마다 나누기 전에 쓰던 키
+  sessionStorage.setItem('googleConsentDraft', '{}')
+
+  clearGoogleConsentRequests()
+  // 다른 기능이 같은 탭에 둔 값은 그대로 둔다.
+  assert.deepEqual([...store.keys()], ['resultContext'])
+  assert.equal(hasPendingGoogleConsent(), false)
+})
+
+test('지울_기록이_없어도_로그인을_막지_않는다', () => {
+  clearGoogleConsentRequests()
+  assert.equal(store.size, 0)
 })

@@ -10,6 +10,7 @@ const SHEET_MIME_TYPE = 'application/vnd.google-apps.spreadsheet'
 
 let scripts
 let pickers
+let dispose
 let pickSpreadsheet
 let moduleCount = 0
 
@@ -17,6 +18,7 @@ beforeEach(async () => {
   mock.timers.enable({ apis: ['setTimeout'] })
   scripts = []
   pickers = []
+  dispose = () => {}
   globalThis.window = {}
   globalThis.document = {
     createElement: (tagName) => ({
@@ -73,7 +75,10 @@ const createPickerApi = () => {
     }
     build() {
       pickers.push(this.opened)
-      return { setVisible: (isVisible) => (this.opened.isVisible = isVisible) }
+      return {
+        setVisible: (isVisible) => (this.opened.isVisible = isVisible),
+        dispose: dispose && (() => dispose(this.opened)),
+      }
     }
   }
   for (const [method, key] of [
@@ -290,6 +295,71 @@ test('취소하지_않고_끝나면_리스너를_남기지_않고_창에_손대�
   pickers[0].isVisible = '구글이 정한 값'
   cancel()
   assert.equal(pickers[0].isVisible, '구글이 정한 값')
+})
+
+// 창이 끝나는 네 가지 길. settled 는 pickSpreadsheet 의 결과다.
+const CLOSINGS = {
+  골랐을_때: {
+    close: ({ picker }) =>
+      picker.callback({ action: 'picked', docs: [{ id: 'sheet-1', name: '명단' }] }),
+    settled: { status: 'fulfilled', value: { id: 'sheet-1', name: '명단' } },
+  },
+  닫았을_때: {
+    close: ({ picker }) => picker.callback({ action: 'cancel' }),
+    settled: { status: 'fulfilled', value: null },
+  },
+  오류: {
+    close: ({ picker }) => picker.callback({ action: 'error' }),
+    settled: { status: 'rejected', reason: new Error('구글 파일 선택 창에서 오류가 났습니다.') },
+  },
+  취소: {
+    close: ({ cancel }) => cancel(),
+    settled: { status: 'fulfilled', value: null },
+  },
+}
+const openWithSignal = async () => {
+  const { signal, cancel } = createAbort()
+  const result = pickSpreadsheet(ACCESS, signal)
+  await arrive(succeed)
+  return { result, picker: pickers.at(-1), cancel }
+}
+
+test('다_쓴_창은_답을_받은_뒤에_한_번만_치운다', async () => {
+  for (const [name, { close, settled }] of Object.entries(CLOSINGS)) {
+    const disposed = []
+    dispose = (picker) => disposed.push(picker)
+    const opened = await openWithSignal()
+    assert.equal(disposed.length, 0, name)
+
+    close(opened)
+    // 구글이 답을 알리는 콜백 안에서는 치우지 않는다.
+    assert.equal(disposed.length, 0, name)
+    assert.deepEqual(await Promise.allSettled([opened.result]), [settled], name)
+    assert.deepEqual(disposed, [opened.picker], name)
+
+    // 뒤늦은 취소와 답에는 다시 치우지 않는다.
+    opened.cancel()
+    opened.picker.callback({ action: 'cancel' })
+    await flush()
+    assert.equal(disposed.length, 1, name)
+  }
+})
+
+test('창을_치우지_못해도_결과는_같다', async () => {
+  const failures = {
+    'dispose 가 없음': null,
+    'dispose 가 던짐': () => {
+      throw new Error('dispose')
+    },
+  }
+  for (const [failure, nextDispose] of Object.entries(failures)) {
+    dispose = nextDispose
+    for (const [name, { close, settled }] of Object.entries(CLOSINGS)) {
+      const opened = await openWithSignal()
+      close(opened)
+      assert.deepEqual(await Promise.allSettled([opened.result]), [settled], `${name}, ${failure}`)
+    }
+  }
 })
 
 test('취소한_뒤_다시_열면_받던_스크립트를_이어_쓰고_시간은_다시_잰다', async () => {

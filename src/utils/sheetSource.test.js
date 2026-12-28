@@ -11,6 +11,7 @@ const serverError = (status, errorCode, errorMessage = '서버 문구') =>
 const noResponse = () =>
   Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' })
 const RETRY_MESSAGE = 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 읽어 주세요.'
+const PICKER_MESSAGE = 'Google 파일 선택 창을 열지 못했습니다. 잠시 후 다시 시도해 주세요.'
 
 const TABS = ['납부 확인', '환불 요청', '회비 사용 내역', '1학년', '2학년', '3학년', '4학년'].map(
   (title, sheetId) => ({ sheetId, title }),
@@ -103,10 +104,31 @@ test('서버_문구가_없으면_다시_읽기_문구를_쓴다', () => {
   }
 })
 
+test('이용이_정지된_회원에게는_서버의_까닭을_그대로_알린다', () => {
+  const message = '이용이 정지된 계정입니다. 문의하기로 연락해 주세요.'
+  const locked = serverError(403, 'USER-403', message)
+  // 다시 읽거나 다시 눌러도 풀리지 않는다. SheetSourcePicker 는 이 kind 에 '다시 읽기'를 보이지 않는다.
+  assert.deepEqual(toSheetReadError(locked, '납부 확인'), { kind: 'locked', message })
+  assert.deepEqual(toSheetPickError(locked), { kind: 'locked', message })
+})
+
+test('정지된_회원이_아니거나_서버_문구가_없으면_지금처럼_다시_해_보게_한다', () => {
+  const errors = [
+    serverError(403, 'USER-403', null),
+    serverError(403, 'USER-403', ''),
+    // 처음 보는 4xx 의 문구는 영어일 수 있어 보이지 않는다.
+    serverError(403, 'COMMON-403', 'Forbidden'),
+    serverError(404, 'USER-404', '회원이 존재하지 않습니다.'),
+  ]
+  for (const error of errors) {
+    assert.deepEqual(toSheetReadError(error), { kind: 'retry', message: RETRY_MESSAGE })
+    assert.deepEqual(toSheetPickError(error), { kind: 'picker', message: PICKER_MESSAGE })
+  }
+})
+
 test('선택_창을_열지_못하면_다시_시도하게_하고_권한과_연결은_따로_알린다', () => {
-  const message = 'Google 파일 선택 창을 열지 못했습니다. 잠시 후 다시 시도해 주세요.'
   for (const error of [new Error('창의 오류'), noResponse(), serverError(502, 'GOOGLE-500')]) {
-    assert.deepEqual(toSheetPickError(error), { kind: 'picker', message })
+    assert.deepEqual(toSheetPickError(error), { kind: 'picker', message: PICKER_MESSAGE })
   }
   assert.equal(toSheetPickError(serverError(403, 'GOOGLE-403')).kind, 'permission')
   assert.equal(toSheetPickError(serverError(502, 'GOOGLE-400')).kind, 'reconnect')

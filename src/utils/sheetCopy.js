@@ -125,6 +125,7 @@ export const SHEET_SOURCE_COPY = {
 export const SHEET_READ_ERROR_COPY = {
   // 2-09
   titleRow: '1행의 표 제목을 지워 주세요.',
+  // 2-10, 2-11 의 화면에는 csvDatasetParser.js 의 문구가 나온다. 여기와 글자가 같은지는 sheetDataset.test.js 가 본다
   // 2-10. column 은 1부터 센 열 번호
   emptyHeader: (column) => `1행(헤더): ${column}번째 열의 이름이 비어 있습니다.`,
   // 2-11
@@ -142,9 +143,11 @@ export const SHEET_READ_ERROR_COPY = {
   officeFile:
     '엑셀 파일은 연결할 수 없어요. Google 스프레드시트로 저장한 뒤 다시 고르거나 ‘파일로 만들기’를 이용해주세요.',
   tooLarge: TOO_LARGE,
-  // 아래 네 문구는 시안에 없다. 사용자가 아직 확정하지 않았다
+  // 아래 다섯 문구는 시안에 없다. 사용자가 아직 확정하지 않았다
   // 구글 오류나 응답 없음
   retry: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 읽어 주세요.',
+  // 만들다가 난 구글 오류. 그때 화면에는 '다시 읽기'가 없고 '페이지 생성'을 다시 누르면 된다
+  createRetry: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 시도해 주세요.',
   tabMissing: (tabName) => `시트에서 ‘${tabName}’ 탭을 찾을 수 없습니다. 탭을 다시 골라 주세요.`,
   // 구글 파일 선택 창을 불러오지 못했을 때
   picker: 'Google 파일 선택 창을 열지 못했습니다. 잠시 후 다시 시도해 주세요.',

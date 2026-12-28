@@ -19,7 +19,6 @@ const serverError = (status, errorCode, errorMessage = '서버 문구') =>
   })
 const noResponse = () =>
   Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' })
-const RETRY_MESSAGE = 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 읽어 주세요.'
 
 const TABS = ['납부 확인', '환불 요청', '회비 사용 내역'].map((title, sheetId) => ({
   sheetId,
@@ -75,10 +74,18 @@ test('만들기에서_난_시트_오류는_읽을_때와_같은_문구를_쓴다
   })
   assert.equal((await getCreateError(reject(serverError(403, 'GOOGLE-403')))).kind, 'permission')
   assert.equal((await getCreateError(reject(serverError(502, 'GOOGLE-400')))).kind, 'reconnect')
-  assert.equal(
-    (await getCreateError(reject(serverError(502, 'GOOGLE-500')))).message,
-    RETRY_MESSAGE,
-  )
+  assert.deepEqual(await getCreateError(reject(serverError(400, 'SHEET-400-LARGE'))), {
+    kind: 'tooLarge',
+    message: '시트가 너무 커서 읽을 수 없어요. (10MB 초과)',
+  })
+})
+
+test('만들기에서_구글이_답하지_못했으면_다시_시도하게_한다', async () => {
+  // 그때 화면에는 '다시 읽기'가 없다. 할 일은 '페이지 생성'을 다시 누르는 것이다.
+  assert.deepEqual(await getCreateError(reject(serverError(502, 'GOOGLE-500'))), {
+    kind: 'retry',
+    message: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  })
 })
 
 test('만들기에서_시트_내용이_잘못됐으면_서버_문구를_시트_칸에_남긴다', async () => {

@@ -63,13 +63,20 @@ export const toSheetReadError = (error, tabName) => {
   if (serverError.code === 'EVENT-400' && serverError.message) {
     return { kind: 'content', message: serverError.message }
   }
+  // 이용이 정지된 회원이다. 다시 해도 풀리지 않으므로 까닭을 그대로 알린다. 다른 4xx 의 문구는 영어일 수 있어 쓰지 않는다.
+  if (serverError.code === 'USER-403' && serverError.message) {
+    return { kind: 'locked', message: serverError.message }
+  }
   return { ...READ_ERRORS['GOOGLE-500'] }
 }
 
-/** 구글 파일 선택 창을 열지 못한 까닭. 권한이 없거나 연결이 끊긴 것이 아니면 다시 눌러 보게 한다. */
+// 다시 눌러도 풀리지 않아 까닭을 알려야 하는 오류
+const PICK_BLOCKING_ERRORS = ['permission', 'reconnect', 'locked']
+
+/** 구글 파일 선택 창을 열지 못한 까닭. 까닭을 알려야 하는 오류가 아니면 다시 눌러 보게 한다. */
 export const toSheetPickError = (error) => {
   const readError = toSheetReadError(error)
-  return ['permission', 'reconnect'].includes(readError.kind)
+  return PICK_BLOCKING_ERRORS.includes(readError.kind)
     ? readError
     : { kind: 'picker', message: SHEET_READ_ERROR_COPY.picker }
 }
