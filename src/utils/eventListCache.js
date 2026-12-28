@@ -46,6 +46,14 @@ export const loadEventList = (fetchEventList) => {
   return request
 }
 
+// 캐시가 새것이어도 목록을 다시 읽는다. 읽은 목록이 화면에 보이면 true 를 돌려준다.
+// 읽는 사이에 다른 카드의 반영이 끝나 캐시가 바뀌었으면 읽은 목록은 버려지므로 false 다.
+export const reloadEventList = async (fetchEventList) => {
+  const { fetchedAt } = snapshot
+  await loadEventList(fetchEventList)
+  return snapshot.fetchedAt !== fetchedAt
+}
+
 // 생성 성공 시 목록은 유지하되 다음 진입 때 다시 조회하게 한다.
 export const invalidateEventListCache = () => {
   markChanged()

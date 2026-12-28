@@ -1,4 +1,5 @@
 import './sheetSync.css'
+import { useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import ChevronIcon from '../../assets/create/create-chevron.svg?react'
 import ReloadIcon from '../../assets/create/create-reload.svg?react'
@@ -56,9 +57,25 @@ function NoticeBlock({ tone, title, lines, children }) {
   )
 }
 
+// 안내의 버튼. 누르고 나면 안내와 함께 사라지는 것이 많다. 포커스가 있던 채로 사라지면 '시트 내용 반영' 버튼으로 옮긴다.
+function NoticeButton({ syncButtonId, ...props }) {
+  const buttonRef = useRef(null)
+
+  // 정리는 버튼이 화면에서 빠지기 직전에 하므로 아직 포커스가 남아 있다.
+  useLayoutEffect(() => {
+    const button = buttonRef.current
+    return () => {
+      if (document.activeElement === button) document.getElementById(syncButtonId)?.focus()
+    }
+  }, [syncButtonId])
+
+  return <button type='button' ref={buttonRef} {...props} />
+}
+
 /** 시트 내용 반영의 결과와 이어 할 일. 카드 안에서 SheetSyncRow 바로 아래에 둔다. */
 export default function SheetSyncNotice({ event }) {
-  const { notice, announcement, announcementId, check, dismiss, refresh } = useSheetSync(event)
+  const { notice, announcement, announcementId, buttonId, check, dismiss, refresh } =
+    useSheetSync(event)
   const { pathname } = useLocation()
 
   // 허용하고 돌아오면 이 화면에 다시 온다. 반영은 저절로 다시 하지 않는다.
@@ -75,25 +92,25 @@ export default function SheetSyncNotice({ event }) {
         // 실패 안내가 새로 생긴 것으로 읽히도록 종류가 바뀌면 새로 그린다.
         <NoticeBlock key={notice.tone} {...notice}>
           {notice.link && (
-            <button
-              type='button'
+            <NoticeButton
+              syncButtonId={buttonId}
               className='sheetSyncNotice__link'
               aria-disabled={notice.link === 'checking'}
               onClick={linkActions[notice.link]}
             >
               {LINKS[notice.link].text}
               {LINKS[notice.link].icon}
-            </button>
+            </NoticeButton>
           )}
           {notice.canDismiss && (
-            <button
-              type='button'
+            <NoticeButton
+              syncButtonId={buttonId}
               className='sheetSyncNotice__close'
               aria-label={SHEET_SYNC_COPY.dismissLabel}
               onClick={dismiss}
             >
               <CloseIcon aria-hidden='true' />
-            </button>
+            </NoticeButton>
           )}
         </NoticeBlock>
       )}

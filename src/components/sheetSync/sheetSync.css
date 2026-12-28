@@ -208,6 +208,10 @@
   display: block;
 }
 
+.sheetSyncNotice--success .sheetSyncNotice__line {
+  color: #667196;
+}
+
 .sheetSyncNotice__link {
   display: inline-flex;
   flex: none;
@@ -454,7 +458,8 @@
 
 [data-theme='dark'] .sheetSyncRow__openIcon,
 [data-theme='dark'] .sheetSyncRow__time,
-[data-theme='dark'] .sheetSyncNotice__close {
+[data-theme='dark'] .sheetSyncNotice__close,
+[data-theme='dark'] .sheetSyncNotice--success .sheetSyncNotice__line {
   color: var(--home-dark-text-muted);
 }
 

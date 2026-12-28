@@ -4,9 +4,9 @@ import { apiGetPrivate } from '../../../utils/ApiUtil'
 import { subscribeAuthRecovery } from '../../../utils/authStorage'
 import {
   getEventListCache,
-  invalidateEventListCache,
   isEventListCacheFresh,
   loadEventList,
+  reloadEventList,
   removeCachedEvent,
   subscribeEventListCache,
 } from '../../../utils/eventListCache'
@@ -28,15 +28,12 @@ const singleFlight = createSingleFlight()
 // 캐시가 새것이어도 목록을 다시 읽는다. 새 목록이 화면에 보이면 true, 읽지 못했으면 알리고 false 를 돌려준다.
 export const refreshEventList = () =>
   singleFlight('events', async () => {
-    invalidateEventListCache()
     try {
-      await loadEventList(fetchEventList)
+      return await reloadEventList(fetchEventList)
     } catch {
       notifyRefreshFailure()
       return false
     }
-    // 읽는 사이에 다른 카드의 반영이 끝나 캐시가 바뀌었으면 읽은 목록은 버려졌다.
-    return isEventListCacheFresh()
   })
 
 export const useFetchEvents = () => {

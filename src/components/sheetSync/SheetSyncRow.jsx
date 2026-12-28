@@ -13,7 +13,7 @@ import { useSheetSync } from './useSheetSync'
  * 모바일(767px 이하)은 탭 이름이 아래 줄로 내려간다.
  */
 export default function SheetSyncRow({ event }) {
-  const { isSyncing, canSync, announcementId, sync } = useSheetSync(event)
+  const { isSyncing, canSync, announcementId, buttonId, sync } = useSheetSync(event)
   const { fileName, sheetTabName } = event
   const fullName = SHEET_PREVIEW_COPY.source(fileName, sheetTabName)
 
@@ -43,6 +43,7 @@ export default function SheetSyncRow({ event }) {
       {/* disabled 로 끄면 누른 버튼에서 키보드 포커스가 사라지고 꺼진 까닭도 읽히지 않는다. 누르는 것은 스토어가 막는다. */}
       <button
         type='button'
+        id={buttonId}
         className='sheetSyncRow__button'
         aria-disabled={!canSync}
         aria-describedby={canSync ? undefined : announcementId}

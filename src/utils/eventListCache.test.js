@@ -1,9 +1,11 @@
-import { beforeEach, test } from 'node:test'
+import { beforeEach, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   clearEventListCache,
   getEventListCache,
+  isEventListCacheFresh,
   loadEventList,
+  reloadEventList,
   syncCachedEvent,
   updateCachedSheetSync,
 } from './eventListCache.js'
@@ -125,4 +127,72 @@ test('조회에 실패하면 실패를 받자마자 다시 조회해도 실패�
   assert.equal(retried, undefined)
   assert.equal(calls, 2)
   assert.deepEqual(getEventListCache().events, events)
+})
+
+// 목록을 읽은 때로 새 목록이 들어왔는지 가르므로, 같은 밀리초에 두 번 읽지 않게 시계를 직접 돌린다.
+const useClock = (t) => {
+  mock.timers.enable({ apis: ['Date'], now: 1_000_000 })
+  t.after(() => mock.timers.reset())
+}
+
+const createSlowList = () => {
+  let answer
+  const calls = []
+  const fetchList = () => {
+    calls.push('events')
+    return new Promise((resolve) => (answer = resolve))
+  }
+  return { calls, fetchList, answerWith: (list) => answer({ events: list, count: list.length }) }
+}
+
+test('목록을 읽는 중에 최신 정보를 불러오면 그 조회에 합류하고 새 목록이 보인다', async (t) => {
+  useClock(t)
+  await fillCache()
+  const slow = createSlowList()
+  loadEventList(slow.fetchList)
+
+  const reloading = reloadEventList(slow.fetchList)
+  mock.timers.tick(10)
+  slow.answerWith([events[0]])
+
+  assert.equal(await reloading, true)
+  assert.equal(slow.calls.length, 1)
+  assert.deepEqual(getEventListCache().events, [events[0]])
+})
+
+test('목록 캐시가 새것이어도 최신 정보를 불러오면 다시 읽는다', async (t) => {
+  useClock(t)
+  await fillCache()
+  mock.timers.tick(10)
+  assert.equal(isEventListCacheFresh(), true)
+
+  const isRefreshed = await reloadEventList(async () => ({ events: [events[1]], count: 1 }))
+
+  assert.equal(isRefreshed, true)
+  assert.deepEqual(getEventListCache().events, [events[1]])
+})
+
+test('최신 정보를 읽는 사이에 다른 카드의 반영이 끝나면 새 목록이 보이지 않는다고 알린다', async (t) => {
+  useClock(t)
+  await fillCache()
+  const slow = createSlowList()
+
+  const reloading = reloadEventList(slow.fetchList)
+  mock.timers.tick(10)
+  updateCachedSheetSync('file-2', sheetSync)
+  slow.answerWith([events[0]])
+
+  assert.equal(await reloading, false)
+  assert.deepEqual(getEventListCache().events, [events[0], { ...events[1], ...sheetSync }])
+})
+
+test('최신 정보를 읽지 못하면 오류를 그대로 넘기고 보던 목록을 둔다', async () => {
+  await fillCache()
+  const before = getEventListCache()
+
+  await assert.rejects(
+    reloadEventList(() => Promise.reject(new Error('응답 없음'))),
+    /응답 없음/,
+  )
+  assert.equal(getEventListCache(), before)
 })
