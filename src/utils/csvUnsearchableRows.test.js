@@ -49,6 +49,38 @@ test('조회 항목이 모두 비어도 칸이 절반 이상 차 있으면 신�
   assert.deepEqual(result.missingRows, [{ rowNumber: 3, columns: ['학번', '전화번호'] }])
 })
 
+test('체크하지 않은 체크박스만 든 행은 알리지 않는다', () => {
+  const applicant = row(2, '홍길동', '2026001', '010-1111-2222', '1 학년', '', '25000')
+  const findIn = (...cells) => find(['이름', '학번'], [applicant, row(3, '', '', ...cells)])
+
+  for (const cells of [
+    ['FALSE', 'FALSE', 'FALSE', 'FALSE'],
+    [' FALSE ', '\tFALSE', 'FALSE\n', 'FALSE'],
+    ['FALSE', 'FALSE', '납부', '25000'],
+  ]) {
+    assert.deepEqual(findIn(...cells), { searchableCount: 1, missingRows: [] }, String(cells))
+  }
+
+  // 체크한 칸과 사람이 적은 글자는 지금처럼 채운 칸으로 센다.
+  for (const cells of [
+    ['TRUE', 'TRUE', 'TRUE', 'FALSE'],
+    ['false', 'false', 'false', ''],
+  ]) {
+    assert.deepEqual(
+      findIn(...cells),
+      { searchableCount: 1, missingRows: [{ rowNumber: 3, columns: ['이름', '학번'] }] },
+      String(cells),
+    )
+  }
+
+  // 조회 항목이 하나라도 있으면 나머지 칸과 관계없이 알리고, 조회 항목의 FALSE 는 값으로 본다.
+  const rows = [
+    row(2, '홍길동', '', 'FALSE', 'FALSE', 'FALSE', 'FALSE'),
+    row(3, 'FALSE', '2026002', 'FALSE', 'FALSE', 'FALSE', 'FALSE'),
+  ]
+  assert.deepEqual(find(['이름', '학번'], rows), { searchableCount: 1, missingRows: missing(2) })
+})
+
 test('공백이나 제어 문자뿐인 값도 백엔드처럼 빈 값으로 본다', () => {
   const rows = [
     row(2, '홍길동', '　', '1', '1', '1', '1'),

@@ -1,12 +1,16 @@
 // FILE 명단에서 고른 조회 항목의 값이 비어 저장되지 않는 행을 찾는다. 생성·명단 교체 화면의 사전 안내에 쓴다.
 // 백엔드(FileDatasetParser#isSearchable)는 조회 항목 값이 하나라도 빈 행을 명단에서 뺀다. 여기서도 같은 기준으로 센다.
+import { javaTrim } from './csvDatasetParser.js'
 import { getSearchColumnIndexes, isBlankLookupValue } from './csvDuplicateKeys.js'
+
+// FALSE 는 채운 칸으로 세지 않는다(백엔드 SheetRowCheck#looksLikeApplicant 와 같은 기준). 구글 시트와 엑셀에서
+// 체크하지 않은 체크박스의 값이고, 체크박스는 빈 행까지 미리 넣어 두는 일이 흔하다.
+const isFilled = (cell) => !isBlankLookupValue(cell) && javaTrim(cell) !== 'FALSE'
 
 // 명단 아래의 합계·정산 행은 빠지는 것이 맞으므로 알리지 않는다.
 // 조회 항목이 하나라도 있거나 칸이 절반 이상 차 있으면 신청자 행으로 본다.
 const looksLikeApplicant = (cells, blankCount, searchColumnCount) =>
-  blankCount < searchColumnCount ||
-  cells.filter((cell) => !isBlankLookupValue(cell)).length * 2 >= cells.length
+  blankCount < searchColumnCount || cells.filter(isFilled).length * 2 >= cells.length
 
 /**
  * 조회 항목이 2~3개로 올바르게 선택됐을 때만 검사하고, 아니면 null 을 돌려준다.
