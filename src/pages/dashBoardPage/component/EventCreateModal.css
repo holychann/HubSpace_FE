@@ -210,13 +210,17 @@ body:has(.adminLayout[data-theme='dark']) .createModal-option__description {
   color: var(--home-dark-text-secondary);
 }
 
-/* 아이콘: 폼 링크는 보라, 나머지는 흐린 글자색 */
+/* 아이콘: 폼 링크는 보라, 시트는 초록, 나머지는 흐린 글자색 */
 body:has(.adminLayout[data-theme='dark']) .createModal-content svg path {
   stroke: var(--home-dark-text-muted);
 }
 
 body:has(.adminLayout[data-theme='dark']) .createModal-option:first-child .createModal-option__icon svg path {
   stroke: var(--home-dark-form);
+}
+
+body:has(.adminLayout[data-theme='dark']) .createModal-option--sheet .createModal-option__icon svg path {
+  stroke: var(--home-dark-positive);
 }
 
 @media (hover: hover) {

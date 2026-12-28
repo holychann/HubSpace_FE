@@ -456,12 +456,20 @@
   background: var(--home-dark-form-bg);
 }
 
+[data-theme='dark'] .dashBoard-emptyMethod--sheet .dashBoard-emptyMethod__icon {
+  background: var(--home-dark-positive-bg);
+}
+
 [data-theme='dark'] .dashBoard-emptyMethod svg path {
   stroke: var(--home-dark-text-muted);
 }
 
 [data-theme='dark'] .dashBoard-emptyMethod--form .dashBoard-emptyMethod__icon svg path {
   stroke: var(--home-dark-form);
+}
+
+[data-theme='dark'] .dashBoard-emptyMethod--sheet .dashBoard-emptyMethod__icon svg path {
+  stroke: var(--home-dark-positive);
 }
 
 @media (hover: hover) {
