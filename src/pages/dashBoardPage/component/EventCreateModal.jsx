@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../../components/icon/Icon'
+import { SHEET_CREATE_METHOD_COPY } from '../../../utils/sheetCopy'
+import { SHEET_CREATE_ENABLED } from '../../../utils/sheetFeature'
 
 const MOBILE_QUERY = '(max-width: 767px)'
 
@@ -128,6 +130,30 @@ export default function EventCreateModal({ isOpen, onClose, anchorRef }) {
             </span>
             <Icon name='create-event-chevron' width={20} height={20} aria-hidden='true' focusable='false' />
           </button>
+          {SHEET_CREATE_ENABLED && (
+            <button
+              type='button'
+              className='createModal-option createModal-option--sheet'
+              onClick={() => handleCreate('/newsheet')}
+            >
+              <span className='createModal-option__icon' aria-hidden='true'>
+                <Icon name='create-event-sheet' width={22} height={22} focusable='false' />
+              </span>
+              <span className='createModal-option__copy'>
+                <span className='createModal-option__title'>{SHEET_CREATE_METHOD_COPY.title}</span>
+                <span className='createModal-option__description'>
+                  {SHEET_CREATE_METHOD_COPY.description}
+                </span>
+              </span>
+              <Icon
+                name='create-event-chevron'
+                width={20}
+                height={20}
+                aria-hidden='true'
+                focusable='false'
+              />
+            </button>
+          )}
           <button type='button' className='createModal-option' onClick={() => handleCreate('/newcsv')}>
             <span className='createModal-option__icon' aria-hidden='true'>
               <Icon name='create-event-upload' width={22} height={22} focusable='false' />

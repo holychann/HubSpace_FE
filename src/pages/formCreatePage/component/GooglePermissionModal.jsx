@@ -1,7 +1,20 @@
 import { useEffect } from 'react'
 import './GooglePermissionModal.css'
 
-export default function GooglePermissionModal({ isOpen, onClose, onConfirm }) {
+const FORM_DESCRIPTION = 'Google Form을 생성하고 수정하려면 다음 권한을 허용해주세요.'
+const FORM_PERMISSIONS = [
+  { title: 'Google Drive에 Form 파일 생성' },
+  { title: 'Google Forms의 질문 및 설정 수정' },
+]
+
+// 문구를 주지 않으면 폼 만들기의 것을 쓴다. permissions 는 { title, note? } 의 목록이다.
+export default function GooglePermissionModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  description = FORM_DESCRIPTION,
+  permissions = FORM_PERMISSIONS,
+}) {
   useEffect(() => {
     if (!isOpen) return undefined
 
@@ -41,13 +54,17 @@ export default function GooglePermissionModal({ isOpen, onClose, onConfirm }) {
             Google 권한이 필요합니다
           </div>
           <p id='googlePermissionModal-description' className='googlePermissionModal-description'>
-            Google Form을 생성하고 수정하려면 다음 권한을 허용해주세요.
+            {description}
           </p>
         </div>
 
         <ul className='googlePermissionModal-permissions'>
-          <li>Google Drive에 Form 파일 생성</li>
-          <li>Google Forms의 질문 및 설정 수정</li>
+          {permissions.map(({ title, note }) => (
+            <li key={title}>
+              {title}
+              {note && <span className='googlePermissionModal-note'>{note}</span>}
+            </li>
+          ))}
         </ul>
 
         <div className='googlePermissionModal-actions'>

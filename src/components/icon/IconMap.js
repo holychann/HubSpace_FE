@@ -17,6 +17,7 @@ import dashboardImageForm from '../../assets/dashboard/dashboard-image-form.svg?
 import dashboardImageCsv from '../../assets/dashboard/dashboard-image-csv.svg?react'
 import dashboardView from '../../assets/dashboard/dashboard-view.svg?react'
 import createEventLink from '../../assets/dashboard/create-event-link.svg?react'
+import createEventSheet from '../../assets/dashboard/create-event-sheet.svg?react'
 import createEventUpload from '../../assets/dashboard/create-event-upload.svg?react'
 import createEventChevron from '../../assets/dashboard/create-event-chevron.svg?react'
 import createEventClose from '../../assets/dashboard/create-event-close.svg?react'
@@ -43,6 +44,7 @@ export const IconMap = {
   'dashboard-image-csv': dashboardImageCsv,
   'dashboard-view': dashboardView,
   'create-event-link': createEventLink,
+  'create-event-sheet': createEventSheet,
   'create-event-upload': createEventUpload,
   'create-event-chevron': createEventChevron,
   'create-event-close': createEventClose,

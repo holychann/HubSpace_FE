@@ -8,6 +8,8 @@ import EventItemSkeleton from '../component/EventItemSkeleton'
 import Skeleton from '../../../components/skeleton/Skeleton'
 import { Icon } from '../../../components/icon/Icon'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { SHEET_CREATE_METHOD_COPY } from '../../../utils/sheetCopy'
+import { SHEET_CREATE_ENABLED } from '../../../utils/sheetFeature'
 
 const SKELETON_COUNT = 2
 
@@ -19,6 +21,16 @@ const CREATE_METHODS = [
     title: 'Google Form으로 만들기',
     description: '응답이 조회 페이지에 자동 연결',
   },
+  ...(SHEET_CREATE_ENABLED
+    ? [
+        {
+          type: 'sheet',
+          path: '/newsheet',
+          icon: 'create-event-sheet',
+          ...SHEET_CREATE_METHOD_COPY,
+        },
+      ]
+    : []),
   {
     type: 'file',
     path: '/newcsv',
@@ -85,7 +97,7 @@ export default function DashBoardPage() {
           <div className='dashBoard-emptyState'>
             <div className='dashBoard-emptyState__title'>아직 조회 페이지가 없어요</div>
             <div className='dashBoard-emptyState__description'>만들 방식을 골라 바로 시작하세요.</div>
-            {/* 새 이벤트 메뉴(EventCreateModal)와 같은 두 갈래를 빈 자리에서 바로 고른다. */}
+            {/* 새 이벤트 메뉴(EventCreateModal)와 같은 갈래를 빈 자리에서 바로 고른다. */}
             <div className='dashBoard-emptyState__methods'>
               {CREATE_METHODS.map((method) => (
                 <button

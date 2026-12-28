@@ -27,6 +27,13 @@
   animation: createMenuIn 0.16s ease-out;
 }
 
+/* 시트 선택지의 제목이 한 줄에 들어가도록 넓힌다. 모바일은 화면 폭을 채운다. */
+@media (min-width: 768px) {
+  .createModal-content:has(.createModal-option--sheet) {
+    width: 320px;
+  }
+}
+
 .createModal-close,
 .createModal-hint {
   display: none;

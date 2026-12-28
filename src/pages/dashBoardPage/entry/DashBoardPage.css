@@ -252,6 +252,15 @@
   background: var(--color-box-apply);
 }
 
+.dashBoard-emptyMethod--sheet .dashBoard-emptyMethod__icon {
+  background: #eaf6ee;
+}
+
+/* 360px 폭에서는 제목이 두 줄이 된다. 단어 중간에서 끊기지 않게 한다. */
+.dashBoard-emptyMethod--sheet .dashBoard-emptyMethod__title {
+  word-break: keep-all;
+}
+
 .dashBoard-emptyMethod__copy {
   display: flex;
   flex-direction: column;
@@ -324,6 +333,31 @@
     gap: 10px;
     width: 100%;
     padding: 16px 10px 16px 14px;
+  }
+}
+
+/* 시트 선택지까지 셋이면 나란히 들어가지 않아 세로로 쌓는다. */
+.dashBoard-emptyState:has(.dashBoard-emptyMethod--sheet) {
+  padding: 64px 40px 72px;
+}
+
+.dashBoard-emptyState:has(.dashBoard-emptyMethod--sheet) .dashBoard-emptyState__methods {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashBoard-emptyState:has(.dashBoard-emptyMethod--sheet) .dashBoard-emptyMethod {
+  width: 400px;
+}
+
+@media (max-width: 767px) {
+  .dashBoard-emptyState:has(.dashBoard-emptyMethod--sheet) {
+    padding: 40px 16px;
+  }
+
+  .dashBoard-emptyState:has(.dashBoard-emptyMethod--sheet) .dashBoard-emptyMethod {
+    width: 100%;
   }
 }
 

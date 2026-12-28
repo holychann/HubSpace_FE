@@ -6,13 +6,13 @@ export const ACCOUNT_LOCKED_MESSAGE = '이용이 정지된 계정입니다. 문�
 
 /**
  * @param search            주소의 쿼리 문자열
- * @param hasPendingConsent 폼 생성 화면에서 Google 권한을 다시 요청하고 돌아온 길인지
+ * @param hasPendingConsent 폼이나 시트 화면에서 Google 권한을 다시 요청하고 돌아온 길인지
  * @returns 'exchange'(세션 교환) | 'accountLocked'(이용 정지) | 'consentDenied'(권한 재동의 취소) | 'loginCancelled'(첫 로그인 취소)
  */
 export const getOAuthCallbackAction = ({ search, hasPendingConsent }) => {
   const oauthError = new URLSearchParams(search).get('oauthError')
   if (!oauthError) return 'exchange'
-  // 정지된 계정은 권한 재동의 중이었어도 폼 생성 화면으로 돌아갈 수 없다. 모르는 값은 취소로 본다.
+  // 정지된 계정은 권한 재동의 중이었어도 하던 화면으로 돌아갈 수 없다. 모르는 값은 취소로 본다.
   if (oauthError === 'account_locked') return 'accountLocked'
   return hasPendingConsent ? 'consentDenied' : 'loginCancelled'
 }

@@ -84,6 +84,35 @@
   line-height: 1.5;
 }
 
+.googlePermissionModal-note {
+  display: block;
+  margin-top: 2px;
+  color: #4b5682;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* 보조 설명이 있으면 항목이 두 줄이 되므로, 어디서 나뉘는지 보이게 점을 찍는다. */
+.googlePermissionModal-permissions:has(.googlePermissionModal-note) {
+  padding-left: 20px;
+}
+
+.googlePermissionModal-permissions:has(.googlePermissionModal-note) li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.googlePermissionModal-permissions:has(.googlePermissionModal-note) li::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .googlePermissionModal-actions {
   display: flex;
   justify-content: flex-end;
@@ -155,6 +184,7 @@
 
 [data-theme='dark'] .googlePermissionModal-close,
 [data-theme='dark'] .googlePermissionModal-description,
+[data-theme='dark'] .googlePermissionModal-note,
 [data-theme='dark'] .googlePermissionModal-button--cancel {
   color: var(--home-dark-text-secondary);
 }

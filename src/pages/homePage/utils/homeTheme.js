@@ -43,10 +43,10 @@ export function useHomeTheme() {
 }
 
 // 관리 화면 중 다크 시안이 있는 주소(대시보드·종료된 이벤트·이벤트 생성).
-const ADMIN_DARK_PATHS = ['/dashboard', '/dashboard/closed', '/newcsv', '/newform']
+const ADMIN_DARK_PATHS = ['/dashboard', '/dashboard/closed', '/newcsv', '/newform', '/newsheet']
 
-// 상세정보 화면(FILE·FORM)은 주소 끝에 이벤트 ID 가 붙어 앞부분으로 가린다.
-const ADMIN_DARK_PREFIXES = ['/editcsv/', '/editform/']
+// 상세정보 화면(FILE, FORM, 시트)은 주소 끝에 이벤트 ID 가 붙어 앞부분으로 가린다.
+const ADMIN_DARK_PREFIXES = ['/editcsv/', '/editform/', '/editsheet/']
 
 // 서비스 관리 화면은 모든 주소에 다크 시안이 있다. '/admin'으로 시작하는 다른 주소가 섞이지 않게 '/'까지 본다.
 const isServiceAdminPath = (pathname) => pathname === '/admin' || pathname.startsWith('/admin/')
