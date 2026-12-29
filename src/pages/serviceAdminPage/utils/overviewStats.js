@@ -62,10 +62,11 @@ export const getTopPageBars = (topPages) => {
   }))
 }
 
-// 상태로 나눈 두 줄과 형식으로 나눈 두 줄. 각각 더하면 전체가 되므로 전체를 기준으로 그린다.
-export const getCompositionBars = ({ total, active, closed, file, form }) => [
+// 상태로 나눈 세 줄과 형식으로 나눈 두 줄. 각각 더하면 전체가 되므로 전체를 기준으로 그린다.
+export const getCompositionBars = ({ total, active, closed, deleted, file, form }) => [
   { id: 'active', label: '진행 중', ...toBar(active, total) },
   { id: 'closed', label: '종료', ...toBar(closed, total) },
+  { id: 'deleted', label: '삭제', ...toBar(deleted, total) },
   { id: 'file', label: '파일', ...toBar(file, total) },
   { id: 'form', label: '구글 폼', ...toBar(form, total) },
 ]

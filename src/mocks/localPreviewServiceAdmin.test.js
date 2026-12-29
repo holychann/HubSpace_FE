@@ -131,6 +131,7 @@ test('회원 상세는 계약과 같은 필드를 돌려준다', async () => {
     'closedAt',
     'count',
     'createdAt',
+    'deletedAt',
     'id',
     'status',
     'syncIssue',
@@ -153,11 +154,27 @@ test('회원의 페이지 수는 상세의 페이지와 맞고, 종료일이 없
   assert.ok(member.pages.some((page) => page.status === 'ACTIVE' && page.activeUntil !== null))
 })
 
-test('저장된 명단과 응답은 진행 중이거나 35일 안에 종료한 페이지만 더한다', async () => {
+test('저장된 명단과 응답은 진행 중이거나 35일 안에 종료하거나 삭제한 페이지만 더한다', async () => {
   // 진행 중 86 + 6일 전 종료 123 + 28일 전 종료 160
   assert.equal((await getMember(PREVIEW_MEMBER_IDS.locked)).storedRowCount, 369)
   // 진행 중 86 + 0 + 160. 37일 전에 종료한 197 과 종료일이 없는 옛 페이지의 234 는 더하지 않는다.
   assert.equal((await getMember(PREVIEW_MEMBER_IDS.normal)).storedRowCount, 246)
+  // 진행 중 86 + 2일 전 삭제 123 + 8일 전 삭제 160 + 종료한 지 35일이 지났지만 20일 전에 삭제한 271.
+  // 40일 전에 삭제한 197 과 57일 전에 종료한 234 는 더하지 않는다.
+  assert.equal((await getMember(PREVIEW_MEMBER_IDS.deletedPages)).storedRowCount, 640)
+})
+
+test('회원의 페이지 수에는 삭제된 페이지가 들어가고, 진행 중 수와 구글 폼 권한에는 영향을 주지 않는다', async () => {
+  const member = await getMember(PREVIEW_MEMBER_IDS.deletedPages)
+  assert.deepEqual(
+    member.pages.map((page) => page.status),
+    ['ACTIVE', 'DELETED', 'DELETED', 'DELETED', 'CLOSED', 'DELETED'],
+  )
+  assert.deepEqual([member.totalPageCount, member.activePageCount], [6, 1])
+  // 삭제된 페이지에 권한 오류가 남아 있어도 해제된 것으로 보지 않는다.
+  assert.equal(member.googleFormPermission, 'GRANTED')
+  const [summary] = (await getData(`/v1/admin/members?${new URLSearchParams({ q: member.email })}`)).content
+  assert.deepEqual([summary.totalPageCount, summary.activePageCount], [6, 1])
 })
 
 test('정해 둔 회원마다 보여 줄 상태를 갖는다', async () => {
@@ -256,7 +273,15 @@ test('작업 기록에 화면이 견뎌야 할 경우가 모두 있다', async (
   assert.ok(logs.some((log) => log.action === 'MEMBER_WITHDRAW' && log.result === 'IN_PROGRESS'), '진행 중 탈퇴')
   assert.ok(logs.some((log) => !log.admin.exists && log.admin.nickname === null), '없는 관리자')
   assert.ok(logs.some((log) => log.target.type === 'PAGE' && log.target.exists), '조회 페이지')
-  assert.ok(logs.some((log) => log.target.type === 'PAGE' && !log.target.exists), '삭제된 조회 페이지')
+  assert.ok(logs.some((log) => log.target.type === 'PAGE' && !log.target.exists), '없어진 조회 페이지')
+  // 소프트 삭제된 페이지는 행이 남아 있어 제목이 보이고 상세로 이어진다.
+  const softDeleted = logs.find((log) => log.target.id === PREVIEW_PAGE_IDS.softDeleted)
+  assert.deepEqual(softDeleted.target, {
+    type: 'PAGE',
+    id: PREVIEW_PAGE_IDS.softDeleted,
+    name: (await getPage(PREVIEW_PAGE_IDS.softDeleted)).title,
+    exists: true,
+  })
   assert.ok(logs.some((log) => log.target.exists && log.target.name === null), '닉네임이 없는 회원')
   const known = ['MEMBER_LOCK', 'MEMBER_UNLOCK', 'MEMBER_WITHDRAW', 'PAGE_CLOSE', 'PAGE_SYNC']
   assert.ok(logs.some((log) => !known.includes(log.action)), '모르는 작업')
@@ -267,6 +292,7 @@ const PAGE_SUMMARY_KEYS = [
   'closedAt',
   'count',
   'createdAt',
+  'deletedAt',
   'id',
   'owner',
   'status',
@@ -281,10 +307,10 @@ const SYNC_KEYS = ['errorCode', 'failCount', 'lastPollingAt', 'nextPollingAt']
 test('조회 페이지 목록은 4단계 계약의 필드를 20개씩 돌려준다', async () => {
   const data = await getPages({ page: 0 })
   assert.deepEqual(keys(data), PAGE_KEYS)
-  assert.deepEqual(keys(data.counts), ['active', 'all', 'closed', 'issue'])
+  assert.deepEqual(keys(data.counts), ['active', 'all', 'closed', 'deleted', 'issue'])
   assert.equal(data.content.length, 20)
   assert.equal(data.totalElements, data.counts.all)
-  assert.equal(data.counts.all, data.counts.active + data.counts.closed)
+  assert.equal(data.counts.all, data.counts.active + data.counts.closed + data.counts.deleted)
   for (const page of data.content) {
     assert.deepEqual(keys(page), PAGE_SUMMARY_KEYS)
     assert.deepEqual(keys(page.owner), ['email', 'id', 'nickname'])
@@ -295,7 +321,7 @@ test('조회 페이지 목록은 4단계 계약의 필드를 20개씩 돌려준�
 })
 
 test('조회 페이지 목록은 탭마다 생성일 최신순이고, 생성일이 같으면 ID 가 큰 것부터, 없으면 맨 뒤다', async () => {
-  for (const status of ['', 'ACTIVE', 'ISSUE', 'CLOSED']) {
+  for (const status of ['', 'ACTIVE', 'ISSUE', 'CLOSED', 'DELETED']) {
     const listed = await getAllPages(status)
     assert.equal(new Set(listed.map(({ id }) => id)).size, (await getPages({ status })).totalElements)
     for (const [index, next] of listed.slice(1).entries()) {
@@ -319,8 +345,9 @@ test('조회 페이지 목록은 탭마다 생성일 최신순이고, 생성일�
 
 test('조회 페이지 목록의 탭은 상태로 거르고, 개수는 탭과 관계없이 돌려준다', async () => {
   const all = await getPages({})
-  for (const [status, countKey] of [['ACTIVE', 'active'], ['CLOSED', 'closed']]) {
+  for (const [status, countKey] of [['ACTIVE', 'active'], ['CLOSED', 'closed'], ['DELETED', 'deleted']]) {
     const data = await getPages({ status })
+    assert.ok(data.totalElements > 0)
     assert.ok(data.content.every((page) => page.status === status))
     assert.equal(data.totalElements, all.counts[countKey])
     assert.deepEqual(data.counts, all.counts)
@@ -368,7 +395,10 @@ test('조회 페이지는 전체 ID 와 eventId 가 든 주소로도 찾는다',
   }
   // 탭은 ID 로 찾은 결과에도 적용한다.
   const closed = await getPages({ q: id, status: 'CLOSED' })
-  assert.deepEqual([closed.totalElements, closed.counts], [0, { all: 1, active: 1, issue: 1, closed: 0 }])
+  assert.deepEqual([closed.totalElements, closed.counts], [0, { all: 1, active: 1, issue: 1, closed: 0, deleted: 0 }])
+  // 삭제된 페이지도 ID 로 찾는다.
+  const deleted = await getPages({ q: PREVIEW_PAGE_IDS.softDeleted, status: 'DELETED' })
+  assert.deepEqual([deleted.totalElements, deleted.counts], [1, { all: 1, active: 0, issue: 0, closed: 0, deleted: 1 }])
 })
 
 test('조회 페이지 상세는 4단계 계약의 필드를 돌려주고 목록·회원 상세와 값이 같다', async () => {
@@ -404,6 +434,24 @@ test('조회 페이지에 화면이 견뎌야 할 경우가 모두 있다', asyn
 
   const { content } = await getPages({ status: 'ACTIVE' })
   assert.deepEqual(new Set(content.map((page) => page.type)), new Set(['FILE', 'FORM']))
+})
+
+test('삭제된 페이지만 삭제한 시각이 있고, 동기화 오류가 남아 있어도 동기화 이상이 아니다', async () => {
+  for (const page of await getAllPages('')) {
+    assert.equal(page.deletedAt !== null, page.status === 'DELETED', page.id)
+    if (page.status !== 'DELETED') continue
+    assert.equal(page.syncIssue, false)
+    assert.ok(page.createdAt < page.deletedAt, page.id)
+    // 서버는 종료 시각이 없는 페이지를 삭제하면 삭제한 시각으로 채우므로 비어 있지 않다.
+    assert.ok(page.closedAt !== null && page.closedAt <= page.deletedAt, page.id)
+  }
+  // 종료한 뒤 삭제한 페이지는 종료 시각이 앞서고 작업 기록이 있으며, 진행 중에 삭제한 페이지는 두 시각이 같다.
+  const softDeleted = await getPage(PREVIEW_PAGE_IDS.softDeleted)
+  assert.deepEqual([softDeleted.status, softDeleted.closedAt < softDeleted.deletedAt], ['DELETED', true])
+  assert.deepEqual(softDeleted.logs.map((log) => log.action), ['PAGE_CLOSE'])
+  const softDeletedActive = await getPage(PREVIEW_PAGE_IDS.softDeletedActive)
+  assert.deepEqual([softDeletedActive.status, softDeletedActive.closedAt], ['DELETED', softDeletedActive.deletedAt])
+  assert.deepEqual([softDeletedActive.type, softDeletedActive.sync.errorCode], ['FORM', 'GOOGLE_PERMISSION'])
 })
 
 test('동기화 이상 개수·탭·항목의 표시가 모두 같은 페이지를 가리킨다', async () => {
@@ -488,7 +536,7 @@ test('동기화를 시도하지 못하면 이유를 오류로 알린다', async 
     errorCode: 'ADMIN-409',
     errorMessage: '자동 종료 시점이 지나 종료된 조회 페이지입니다.',
   })
-  for (const id of [ids.deleted, '1']) assert.equal((await sync(id)).error.errorCode, 'EVENT-404')
+  for (const id of [ids.gone, '1']) assert.equal((await sync(id)).error.errorCode, 'EVENT-404')
 })
 
 test('응답이 70초 걸리는 페이지의 지금 동기화는 65초에 시간 초과로 끝난다', async () => {
@@ -526,12 +574,12 @@ test('지금 동기화 기록에는 성공과 실패의 자세한 값이 있고,
   assert.deepEqual(logs.map((log) => log.syncErrorCode), ['GOOGLE_PERMISSION'])
 })
 
-test('강제 종료 기록은 실제로 있는 종료된 페이지를 가리키고, 그 상세에도 보인다', async () => {
+test('강제 종료 기록은 실제로 있는 종료되거나 그 뒤 삭제된 페이지를 가리키고, 그 상세에도 보인다', async () => {
   const { content } = await getData('/v1/admin/logs?action=CLOSE')
-  assert.ok(content.length > 0)
-  for (const log of content) {
-    const page = await getPage(log.target.id)
-    assert.equal(page.status, 'CLOSED')
+  const pages = await Promise.all(content.map((log) => getPage(log.target.id)))
+  assert.deepEqual(pages.map((page) => page.status).sort(), ['CLOSED', 'DELETED'])
+  for (const [index, log] of content.entries()) {
+    const page = pages[index]
     assert.equal(page.title, log.target.name)
     assert.ok(page.logs.some(({ id }) => id === log.id))
     assert.equal(page.closedAt, log.createdAt)
@@ -540,12 +588,24 @@ test('강제 종료 기록은 실제로 있는 종료된 페이지를 가리키�
 })
 
 test('없는 조회 페이지는 HTTP 200 의 EVENT-404 로 돌려준다', async () => {
-  for (const response of [await get('/v1/admin/pages/1'), await close('1'), await close(PREVIEW_PAGE_IDS.deleted)]) {
+  for (const response of [await get('/v1/admin/pages/1'), await close('1'), await close(PREVIEW_PAGE_IDS.gone)]) {
     assert.equal(response.success, false)
     assert.equal(response.error.errorCode, 'EVENT-404')
   }
-  // 화면을 연 뒤 지워진 경우라 상세는 열린다.
-  assert.equal((await getPage(PREVIEW_PAGE_IDS.deleted)).status, 'ACTIVE')
+  // 화면을 연 뒤 없어진 경우라 상세는 열린다.
+  assert.equal((await getPage(PREVIEW_PAGE_IDS.gone)).status, 'ACTIVE')
+})
+
+test('삭제된 페이지를 강제 종료하거나 지금 동기화하면 이미 삭제됐다고 알린다', async () => {
+  // 파일 페이지와 구글 폼 페이지 모두 형식이나 종료 여부보다 삭제됐는지를 먼저 본다.
+  for (const id of [PREVIEW_PAGE_IDS.softDeleted, PREVIEW_PAGE_IDS.softDeletedActive]) {
+    for (const response of [await close(id), await sync(id)]) {
+      assert.deepEqual(response, {
+        success: false,
+        error: { errorCode: 'ADMIN-409', errorMessage: '이미 삭제된 조회 페이지입니다.' },
+      })
+    }
+  }
 })
 
 test('강제 종료의 결과는 페이지마다 정해져 있고 데이터를 바꾸지 않는다', async () => {
@@ -613,7 +673,7 @@ test('현황은 계약과 같은 필드를 돌려준다', async () => {
   assert.deepEqual(keys(stats.views), ['last7Days', 'total'])
   assert.deepEqual(keys(stats.people), ['total'])
   assert.deepEqual(keys(stats.viewTrend), ['days', 'recordStartDate', 'total'])
-  assert.deepEqual(keys(stats.pageComposition), ['active', 'closed', 'file', 'form', 'total'])
+  assert.deepEqual(keys(stats.pageComposition), ['active', 'closed', 'deleted', 'file', 'form', 'total'])
   assert.match(stats.asOf, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
   assert.equal(stats.asOf.slice(0, 10), stats.today)
 })
@@ -671,9 +731,10 @@ test('미리보기의 날짜는 기기 시간대가 달라도 한국 날짜로 �
 test('현황의 숫자는 목록과 맞는다', async () => {
   const stats = await getData('/v1/admin/stats')
   const { counts } = await getPages({})
-  const { total, active, closed, file, form } = stats.pageComposition
+  const { total, active, closed, deleted, file, form } = stats.pageComposition
   assert.equal(stats.members.total, (await getData('/v1/admin/members')).totalElements)
-  assert.deepEqual([total, active, closed], [counts.all, counts.active, counts.closed])
+  assert.deepEqual([total, active, closed, deleted], [counts.all, counts.active, counts.closed, counts.deleted])
+  assert.equal(active + closed + deleted, total)
   assert.equal(file + form, total)
   assert.equal(stats.activePages.total, active)
 
@@ -690,6 +751,8 @@ test('현황의 숫자는 목록과 맞는다', async () => {
     assert.deepEqual([page.title, page.viewCount], [top.title, top.viewCount])
     if (index > 0) assert.ok(top.viewCount <= stats.topPages[index - 1].viewCount)
   }
+  // 조회가 많은 페이지에는 삭제된 페이지도 들어간다.
+  assert.ok(stats.topPages.some(({ id }) => id === PREVIEW_PAGE_IDS.softDeleted))
 })
 
 test('이메일은 모두 example.com 이다', async () => {

@@ -8,6 +8,7 @@ export const PAGE_TABS = [
   { value: 'ACTIVE', label: '진행 중', countKey: 'active' },
   { value: 'ISSUE', label: '동기화 이상', countKey: 'issue' },
   { value: 'CLOSED', label: '종료', countKey: 'closed' },
+  { value: 'DELETED', label: '삭제', countKey: 'deleted' },
 ]
 
 // 서버가 모르는 값을 보내면 400 이 된다. 고쳐 쓴 주소는 전체로 본다.
@@ -20,6 +21,7 @@ const EMPTY_MESSAGES = {
   ACTIVE: '진행 중인 조회 페이지가 없어요.',
   ISSUE: '동기화 이상이 있는 조회 페이지가 없어요.',
   CLOSED: '종료된 조회 페이지가 없어요.',
+  DELETED: '삭제된 조회 페이지가 없어요.',
 }
 
 export const getPagesEmptyMessage = ({ status, q }) =>

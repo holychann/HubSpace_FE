@@ -121,15 +121,26 @@ test('조회 수가 빠진 페이지가 있어도 나머지 페이지의 막대�
   assert.deepEqual(bars.map(({ value, ratio }) => [value, ratio]), [['200', 1], ['-', 0], ['50', 0.25]])
 })
 
-test('조회 페이지 구성은 전체를 기준으로 상태 두 줄과 형식 두 줄을 그린다', () => {
-  assert.deepEqual(getCompositionBars({ total: 16, active: 4, closed: 12, file: 16, form: 0 }), [
+test('조회 페이지 구성은 전체를 기준으로 상태 세 줄과 형식 두 줄을 그린다', () => {
+  assert.deepEqual(getCompositionBars({ total: 16, active: 4, closed: 10, deleted: 2, file: 16, form: 0 }), [
     { id: 'active', label: '진행 중', value: '4', ratio: 0.25 },
-    { id: 'closed', label: '종료', value: '12', ratio: 0.75 },
+    { id: 'closed', label: '종료', value: '10', ratio: 0.625 },
+    { id: 'deleted', label: '삭제', value: '2', ratio: 0.125 },
     { id: 'file', label: '파일', value: '16', ratio: 1 },
     { id: 'form', label: '구글 폼', value: '0', ratio: 0 },
   ])
-  const empty = getCompositionBars({ total: 0, active: 0, closed: 0, file: 0, form: 0 })
+  const empty = getCompositionBars({ total: 0, active: 0, closed: 0, deleted: 0, file: 0, form: 0 })
   assert.ok(empty.every(({ ratio, value }) => ratio === 0 && value === '0'))
+})
+
+test('삭제된 페이지 수를 읽을 수 없으면 그 줄만 비우고 나머지는 그대로 그린다', () => {
+  for (const deleted of [undefined, null, NaN]) {
+    const bars = getCompositionBars({ total: 16, active: 4, closed: 12, deleted, file: 16, form: 0 })
+    assert.deepEqual(
+      bars.map(({ id, value, ratio }) => [id, value, ratio]),
+      [['active', '4', 0.25], ['closed', '12', 0.75], ['deleted', '-', 0], ['file', '16', 1], ['form', '0', 0]],
+    )
+  }
 })
 
 test('가장 긴 숫자의 글자 수를 센다', () => {

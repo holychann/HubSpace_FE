@@ -12,7 +12,7 @@ const SLOW_RESPONSE_MS = 70 * 1000
 const PAGE_SIZE = 20
 const MAX_MEMBER_PAGES = 100
 const MAX_DETAIL_LOGS = 50
-// 서버는 종료한 지 이 날수가 지나지 않은 페이지의 명단과 응답까지 남아 있다고 본다.
+// 서버는 종료하거나 삭제한 지 이 날수가 지나지 않은 페이지의 명단과 응답까지 남아 있다고 본다.
 const STORED_ROW_DAYS = 35
 
 // 빌드 산출물에 이 글자가 있으면 미리보기 데이터가 운영 묶음에 섞인 것이다.
@@ -42,6 +42,8 @@ export const PREVIEW_MEMBER_IDS = {
   revoked: 39,
   // 구글 서버 오류로 멈춘 페이지가 있다.
   unavailable: 38,
+  // 삭제한 페이지가 여러 개다.
+  deletedPages: 37,
   admin: 1,
 }
 
@@ -68,8 +70,8 @@ export const PREVIEW_PAGE_IDS = {
   conflict: createPageId(PREVIEW_MEMBER_IDS.emailChanged, 0),
   // 구글 서버 오류로 멈췄다. 강제 종료와 지금 동기화의 응답이 70초 걸려 시간 초과가 된다.
   slow: createPageId(PREVIEW_MEMBER_IDS.slow, 0),
-  // 화면을 연 뒤 지워져, 강제 종료하거나 지금 동기화하면 EVENT-404 가 온다.
-  deleted: createPageId(PREVIEW_MEMBER_IDS.slow, 1),
+  // 화면을 연 뒤 만든 회원이 탈퇴해 페이지도 없어졌다. 강제 종료하거나 지금 동기화하면 EVENT-404 가 온다.
+  gone: createPageId(PREVIEW_MEMBER_IDS.slow, 1),
   // 오늘 자동 종료된다.
   endsToday: createPageId(PREVIEW_MEMBER_IDS.manyPages, 0),
   // 예정일이 지났지만 종료 처리가 아직 돌지 않았다. 지금 동기화하면 종료되며 ADMIN-409 가 온다.
@@ -83,6 +85,14 @@ export const PREVIEW_PAGE_IDS = {
   neverSynced: createPageId(PREVIEW_MEMBER_IDS.revoked, 2),
   // 구글 서버 오류로 멈췄지만 지금 동기화하면 성공한다.
   recovers: createPageId(PREVIEW_MEMBER_IDS.unavailable, 0),
+  // 관리자가 강제 종료한 뒤 회원이 삭제했다. 작업 기록이 있고, 조회가 많은 페이지에도 들어간다.
+  softDeleted: createPageId(PREVIEW_MEMBER_IDS.deletedPages, 1),
+  // 진행 중에 바로 삭제해 서버가 종료 시각을 삭제한 시각과 같게 채웠다. 동기화 오류가 남아 있지만 삭제돼 동기화 이상이 아니다.
+  softDeletedActive: createPageId(PREVIEW_MEMBER_IDS.deletedPages, 2),
+  // 삭제한 지 35일이 지나 명단이 남아 있지 않다.
+  softDeletedLongAgo: createPageId(PREVIEW_MEMBER_IDS.deletedPages, 3),
+  // 종료한 지는 35일이 지났지만 삭제한 지는 지나지 않아 명단이 남아 있다고 본다.
+  softDeletedLongAfterClose: createPageId(PREVIEW_MEMBER_IDS.deletedPages, 5),
 }
 
 // 서버 형식 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss'). 서버처럼 기기 시간대와 관계없이 한국 시간으로 적는다.
@@ -135,6 +145,12 @@ const SPECIAL_SYNCS = {
     lastPollingAt: minutesFromNow(-30),
     nextPollingAt: minutesFromNow(3),
   },
+  [PREVIEW_PAGE_IDS.softDeletedActive]: {
+    errorCode: 'GOOGLE_PERMISSION',
+    failCount: 12,
+    lastPollingAt: minutesFromNow(-9 * 24 * 60),
+    nextPollingAt: minutesFromNow(-8 * 24 * 60),
+  },
 }
 
 // 서버의 판정(API 계약 6.1절)과 같다. 화면은 이 값을 받아 쓰기만 하고 다시 판정하지 않는다.
@@ -153,13 +169,30 @@ const SPECIAL_PAGES = {
   [PREVIEW_PAGE_IDS.forceClosed]: { closedAt: daysFromToday(-6, '14:20:31.512345') },
   [PREVIEW_PAGE_IDS.endsToday]: { createdAt: daysFromToday(-30), activeUntil: daysFromToday(0) },
   [PREVIEW_PAGE_IDS.overdue]: { type: 'FORM', createdAt: daysFromToday(-31), activeUntil: daysFromToday(-1) },
-  [PREVIEW_PAGE_IDS.deleted]: { type: 'FORM' },
+  [PREVIEW_PAGE_IDS.gone]: { type: 'FORM' },
   [PREVIEW_PAGE_IDS.longTitle]: {
     title:
       '2027학년도 1학기 컴퓨터정보공학부·소프트웨어학부·정보융합학부 연합 개강총회 및 신입생 환영회(뒤풀이 포함) 신청 확인',
     count: 12345,
     viewCount: 1234567,
   },
+  // 작업 기록의 강제 종료 시각과 같다.
+  [PREVIEW_PAGE_IDS.softDeleted]: {
+    status: 'DELETED',
+    viewCount: 9812,
+    createdAt: daysFromToday(-32),
+    closedAt: daysFromToday(-12, '14:20:31.512345'),
+    deletedAt: daysFromToday(-2, '16:42:05.3'),
+  },
+  [PREVIEW_PAGE_IDS.softDeletedActive]: {
+    status: 'DELETED',
+    createdAt: daysFromToday(-35),
+    activeUntil: daysFromToday(-5),
+    closedAt: daysFromToday(-8, '11:08:47.123456'),
+    deletedAt: daysFromToday(-8, '11:08:47.123456'),
+  },
+  [PREVIEW_PAGE_IDS.softDeletedLongAgo]: { status: 'DELETED', deletedAt: daysFromToday(-40, '20:15:00') },
+  [PREVIEW_PAGE_IDS.softDeletedLongAfterClose]: { status: 'DELETED', deletedAt: daysFromToday(-20, '08:30:12.4') },
 }
 
 const PAGE_TITLES = [
@@ -185,6 +218,7 @@ const createPages = (memberId, totalCount, activeCount) =>
       createdAt: daysFromToday(-createdDaysAgo),
       activeUntil: isActive ? daysFromToday(30 - createdDaysAgo) : null,
       closedAt: isActive ? null : daysFromToday(30 - createdDaysAgo),
+      deletedAt: null,
       ...SPECIAL_PAGES[id],
     }
     const sync = page.type === 'FORM' ? createSync(SPECIAL_SYNCS[id]) : null
@@ -246,6 +280,7 @@ const SPECIAL_MEMBERS = {
     activePageCount: 3,
   },
   [PREVIEW_MEMBER_IDS.unavailable]: { nickname: '문서윤', totalPageCount: 1, activePageCount: 1 },
+  [PREVIEW_MEMBER_IDS.deletedPages]: { nickname: '배수현', totalPageCount: 6, activePageCount: 1 },
   [PREVIEW_MEMBER_IDS.admin]: {
     nickname: '로컬 미리보기',
     isAdmin: true,
@@ -339,7 +374,7 @@ const SPECIAL_LOGS = [
   },
   { action: 'PAGE_SYNC', target: pageTarget(PREVIEW_PAGE_IDS.recovers), newResponseCount: 3 },
   { action: 'PAGE_SYNC', target: pageTarget(PREVIEW_PAGE_IDS.recovers), newResponseCount: 0 },
-  // 삭제된 조회 페이지이고, 화면이 모르는 오류다.
+  // 만든 회원이 탈퇴해 없어진 조회 페이지이고, 화면이 모르는 오류다.
   {
     action: 'PAGE_SYNC',
     target: pageTarget('812345678901234568'),
@@ -348,6 +383,7 @@ const SPECIAL_LOGS = [
   },
   // 뒤에 생길 수 있는 기록이다. 먼저 와도 화면이 깨지지 않아야 한다.
   { action: 'MEMBER_NOTE', target: memberTarget(30), reason: '화면이 모르는 작업' },
+  { action: 'PAGE_CLOSE', target: pageTarget(PREVIEW_PAGE_IDS.softDeleted), reason: '개인정보 노출 신고 접수' },
 ]
 
 // 두 번째 페이지가 생기도록 평범한 기록으로 채운다.
@@ -420,9 +456,10 @@ const getMemberList = (params) => {
   })
 }
 
-// 종료일이 없는 옛 종료 페이지는 오래된 것으로 보고 빼며, 두 시각은 같은 형식의 글자라 그대로 견줄 수 있다.
-const hasStoredRows = ({ status, closedAt }) =>
-  status === 'ACTIVE' || (closedAt !== null && closedAt > daysFromToday(-STORED_ROW_DAYS))
+// 종료일이 없는 옛 종료 페이지는 오래된 것으로 보고 빼며, 시각은 같은 형식의 글자라 그대로 견줄 수 있다.
+const isWithinStoredDays = (value) => value !== null && value > daysFromToday(-STORED_ROW_DAYS)
+const hasStoredRows = ({ status, closedAt, deletedAt }) =>
+  status === 'ACTIVE' || isWithinStoredDays(closedAt) || isWithinStoredDays(deletedAt)
 
 const getLogsOf = (type, id) =>
   logs.filter((log) => log.target.type === type && log.target.id === id).slice(0, MAX_DETAIL_LOGS)
@@ -471,11 +508,14 @@ const getPageList = (params) => {
   const active = matched.filter((page) => page.status === 'ACTIVE')
   const issue = matched.filter((page) => page.syncIssue)
   const closed = matched.filter((page) => page.status === 'CLOSED')
-  return paginate({ ACTIVE: active, ISSUE: issue, CLOSED: closed }[params.get('status')] ?? matched, params, {
+  const deleted = matched.filter((page) => page.status === 'DELETED')
+  const tabs = { ACTIVE: active, ISSUE: issue, CLOSED: closed, DELETED: deleted }
+  return paginate(tabs[params.get('status')] ?? matched, params, {
     all: matched.length,
     active: active.length,
     issue: issue.length,
     closed: closed.length,
+    deleted: deleted.length,
   })
 }
 
@@ -562,6 +602,7 @@ const getStats = () => {
       total: pages.length,
       active: activeCount,
       closed: countPages(({ status }) => status === 'CLOSED'),
+      deleted: countPages(({ status }) => status === 'DELETED'),
       file: countPages(({ type }) => type === 'FILE'),
       form: countPages(({ type }) => type === 'FORM'),
     },
@@ -613,15 +654,21 @@ const getMemberActionResponse = (member, action, body) => {
   return success()
 }
 
-const getCloseResponse = (page) =>
-  page.id === PREVIEW_PAGE_IDS.conflict || page.status === 'CLOSED'
+// 화면에는 삭제된 페이지의 조치 버튼이 없다. 서버는 화면을 연 뒤 삭제된 페이지에 이 응답을 준다.
+const PAGE_ALREADY_DELETED = failure('ADMIN-409', '이미 삭제된 조회 페이지입니다.')
+
+const getCloseResponse = (page) => {
+  if (page.status === 'DELETED') return PAGE_ALREADY_DELETED
+  return page.id === PREVIEW_PAGE_IDS.conflict || page.status === 'CLOSED'
     ? failure('ADMIN-409', '이미 종료된 조회 페이지입니다.')
     : success()
+}
 
 const NEW_RESPONSE_COUNTS = { [PREVIEW_PAGE_IDS.normal]: 3, [PREVIEW_PAGE_IDS.recovers]: 0 }
 
 // 시도하지 못한 것만 오류이고, 구글에서 가져오지 못한 것은 성공 응답의 synced 로 알린다(API 계약 6.4절).
 const getSyncResponse = (page) => {
+  if (page.status === 'DELETED') return PAGE_ALREADY_DELETED
   if (page.id === PREVIEW_PAGE_IDS.conflict || page.type !== 'FORM' || page.status !== 'ACTIVE') {
     return failure('ADMIN-409', '진행 중인 구글 폼 조회 페이지에서만 동기화할 수 있습니다.')
   }
@@ -640,7 +687,7 @@ const PAGE_ACTIONS = { close: getCloseResponse, sync: getSyncResponse }
 const getAction = (id, action, body) => {
   const getPageResponse = PAGE_ACTIONS[action]
   if (getPageResponse) {
-    const page = id === PREVIEW_PAGE_IDS.deleted ? undefined : findPage(id)
+    const page = id === PREVIEW_PAGE_IDS.gone ? undefined : findPage(id)
     return { response: page ? getPageResponse(page) : PAGE_NOT_FOUND, isSlow: id === PREVIEW_PAGE_IDS.slow }
   }
   const member = findMember(id)

@@ -20,5 +20,5 @@ export const getPageKpis = (page, now = new Date()) => [
   { label: '조회 수', value: formatCount(page.viewCount), unit: '회' },
   page.status === 'ACTIVE'
     ? { label: '자동 종료까지', ...getRemaining(getRemainingDays(page.activeUntil, now)) }
-    : { label: '종료일', value: getEndDate(page), unit: null },
+    : { label: page.status === 'DELETED' ? '삭제일' : '종료일', value: getEndDate(page), unit: null },
 ]

@@ -144,6 +144,7 @@ test('정한 값만 문구로 바꾸고 모르는 값은 - 로 보여 준다', (
   assert.equal(getPageTypeLabel('FORM'), '구글 폼')
   assert.equal(getPageStatusLabel('ACTIVE'), '진행 중')
   assert.equal(getPageStatusLabel('CLOSED'), '종료')
+  assert.equal(getPageStatusLabel('DELETED'), '삭제')
   assert.equal(getActionLabel('MEMBER_LOCK'), '이용 정지')
   assert.equal(getActionLabel('MEMBER_UNLOCK'), '정지 해제')
   assert.equal(getActionLabel('MEMBER_WITHDRAW'), '탈퇴 처리')
@@ -158,13 +159,23 @@ test('동기화 이상은 진행 중인 페이지에서만 서버의 판정대�
   assert.equal(hasSyncIssue({ status: 'ACTIVE', syncIssue: true }), true)
   assert.equal(hasSyncIssue({ status: 'ACTIVE', syncIssue: false }), false)
   assert.equal(hasSyncIssue({ status: 'CLOSED', syncIssue: true }), false)
+  assert.equal(hasSyncIssue({ status: 'DELETED', syncIssue: true }), false)
   assert.equal(hasSyncIssue({ status: 'ACTIVE' }), false)
 })
 
-test('종료일은 진행 중이면 예정일, 종료면 종료한 날이다', () => {
-  const dates = { activeUntil: '2026-12-31T09:00:11', closedAt: '2026-12-24T09:00:11' }
+test('종료일은 진행 중이면 예정일, 종료면 종료한 날, 삭제면 삭제한 날이다', () => {
+  const dates = {
+    activeUntil: '2026-12-31T09:00:11',
+    closedAt: '2026-12-24T09:00:11',
+    deletedAt: '2026-12-26T09:00:11',
+  }
   assert.equal(getEndDate({ status: 'ACTIVE', ...dates }), '2026.12.31')
   assert.equal(getEndDate({ status: 'CLOSED', ...dates }), '2026.12.24')
+  assert.equal(getEndDate({ status: 'DELETED', ...dates }), '2026.12.26')
+  // 삭제한 날이 없어도 종료한 날로 넘겨짚지 않는다.
+  for (const deletedAt of [null, undefined]) {
+    assert.equal(getEndDate({ status: 'DELETED', ...dates, deletedAt }), '-')
+  }
   assert.equal(getEndDate({ status: 'ACTIVE', activeUntil: null, closedAt: null }), '-')
   assert.equal(getEndDate({ status: 'CLOSED', activeUntil: '2026-12-31T09:00:11', closedAt: null }), '-')
   assert.equal(getEndDate({ status: 'SOMETHING_NEW', ...dates }), '-')

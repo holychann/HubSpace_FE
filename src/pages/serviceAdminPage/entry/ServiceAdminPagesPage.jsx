@@ -110,8 +110,8 @@ function SkeletonRow() {
   )
 }
 
-// pages 가 null 이면 불러오는 중이다.
-function PageTable({ pages, listSearch }) {
+// pages 가 null 이면 불러오는 중이다. endLabel 은 마지막 날짜 열의 이름이다.
+function PageTable({ pages, endLabel, listSearch }) {
   return (
     <table className='serviceAdmin-table serviceAdminPages-table'>
       <thead>
@@ -123,7 +123,7 @@ function PageTable({ pages, listSearch }) {
           <th scope='col' className='serviceAdminPages-col--count serviceAdmin-table__number'>인원</th>
           <th scope='col' className='serviceAdminPages-col--views serviceAdmin-table__number'>조회 수</th>
           <th scope='col' className='serviceAdminPages-col--created serviceAdmin-table__number'>생성일</th>
-          <th scope='col' className='serviceAdminPages-col--end serviceAdmin-table__number'>종료일</th>
+          <th scope='col' className='serviceAdminPages-col--end serviceAdmin-table__number'>{endLabel}</th>
         </tr>
       </thead>
       <tbody aria-busy={pages === null}>
@@ -215,7 +215,11 @@ export default function ServiceAdminPagesPage() {
         </div>
       )}
       {!error && !isEmpty && !isIssueTab && (
-        <PageTable pages={loading ? null : data.content} listSearch={search} />
+        <PageTable
+          pages={loading ? null : data.content}
+          endLabel={status === 'DELETED' ? '삭제일' : '종료일'}
+          listSearch={search}
+        />
       )}
       {!error && !isEmpty && isIssueTab && (
         <PageIssueTable

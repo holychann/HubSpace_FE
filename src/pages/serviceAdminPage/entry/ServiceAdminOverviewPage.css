@@ -257,8 +257,8 @@
   color: var(--sa-text-strong);
 }
 
-/* 상태 두 줄과 형식 두 줄 사이 */
-.overview-rows--composition .overview-rows__item:nth-child(3) .overview-row {
+/* 상태 세 줄과 형식 두 줄 사이 */
+.overview-rows--composition .overview-rows__item:nth-child(4) .overview-row {
   border-top: 1px solid var(--sa-line);
 }
 

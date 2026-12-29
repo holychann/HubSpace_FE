@@ -61,7 +61,7 @@ export const policyContent = {
   privacy: {
     ...parsePolicyText(privacyRaw),
     key: 'privacy',
-    effectiveDate: '2026.12.29 시행',
+    effectiveDate: '2026.12.30 시행',
   },
   terms: {
     ...parsePolicyText(termsRaw),

@@ -82,7 +82,7 @@ export const getPermissionLabel = createLabel({
 
 export const getPageTypeLabel = createLabel({ FILE: '파일', FORM: '구글 폼' })
 
-export const getPageStatusLabel = createLabel({ ACTIVE: '진행 중', CLOSED: '종료' })
+export const getPageStatusLabel = createLabel({ ACTIVE: '진행 중', CLOSED: '종료', DELETED: '삭제' })
 
 // 이상인지는 서버만 판정한다. 화면은 진행 중인 페이지에서만 그 값을 쓴다.
 export const hasSyncIssue = ({ status, syncIssue }) => status === 'ACTIVE' && syncIssue === true
@@ -100,10 +100,11 @@ export const getMemberName = ({ id, nickname }) => (nickname?.trim() ? nickname 
 // 확인 모달의 문장에서 부르는 말. 번호만 있는 회원도 조사가 자연스럽게 '회원'으로 끝낸다.
 export const getMemberCallName = ({ id, nickname }) => (nickname?.trim() ? `${nickname} 회원` : `#${id} 회원`)
 
-// 진행 중이면 자동 종료 예정일, 종료했으면 종료한 날이다.
-export const getEndDate = ({ status, activeUntil, closedAt }) => {
+// 진행 중이면 자동 종료 예정일, 종료했으면 종료한 날, 삭제했으면 삭제한 날이다.
+export const getEndDate = ({ status, activeUntil, closedAt, deletedAt }) => {
   if (status === 'ACTIVE') return formatDate(activeUntil)
   if (status === 'CLOSED') return formatDate(closedAt)
+  if (status === 'DELETED') return formatDate(deletedAt)
   return EMPTY
 }
 

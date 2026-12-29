@@ -25,6 +25,8 @@ import { isIdParam } from '../utils/serviceAdminQuery'
 import '../../../components/serviceAdmin/ServiceAdminDetail.css'
 import './ServiceAdminPageDetailPage.css'
 
+const END_DATE_LABELS = { ACTIVE: '자동 종료 예정', DELETED: '삭제일' }
+
 const getSearchPath = ({ id }) => `/search?eventId=${id}`
 
 function PageKpis({ page }) {
@@ -57,7 +59,11 @@ function PageInfo({ page }) {
       </InfoRow>
       <InfoRow label='형식'>{getPageTypeLabel(page.type)}</InfoRow>
       <InfoRow label='만든 날'>{formatDate(page.createdAt)}</InfoRow>
-      <InfoRow label={page.status === 'ACTIVE' ? '자동 종료 예정' : '종료일'}>{getEndDate(page)}</InfoRow>
+      {/* 진행 중에 삭제하면 서버가 종료 시각을 삭제 시각과 같게 채운다. 먼저 종료한 페이지에서만 종료일을 따로 보인다. */}
+      {page.status === 'DELETED' && page.closedAt && page.closedAt !== page.deletedAt && (
+        <InfoRow label='종료일'>{formatDate(page.closedAt)}</InfoRow>
+      )}
+      <InfoRow label={END_DATE_LABELS[page.status] ?? '종료일'}>{getEndDate(page)}</InfoRow>
       {page.type === 'FORM' && page.sync && (
         <>
           <InfoRow label='마지막 동기화'>
@@ -215,7 +221,8 @@ export default function ServiceAdminPageDetailPage() {
         </Link>
       </div>
 
-      {page && (
+      {/* 삭제된 페이지는 조회 링크도 열리지 않아 할 수 있는 조치가 없다. 빈 채로 두면 모바일 화면 아래에 빈 띠가 남는다. */}
+      {page && page.status !== 'DELETED' && (
         <div className='serviceAdminDetail-actions'>
           <a
             href={`${window.location.origin}${getSearchPath(page)}`}

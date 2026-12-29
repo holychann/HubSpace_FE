@@ -52,7 +52,21 @@ test('종료한 페이지는 남은 날 대신 종료일을 보인다', () => {
   assert.deepEqual(kpisOf({ ...closed, closedAt: null })[2], { label: '종료일', value: '-', unit: null })
 })
 
+test('삭제된 페이지는 종료일이 있어도 삭제일을 보인다', () => {
+  const deleted = { status: 'DELETED', activeUntil: '2027-01-08T09:00:11', closedAt: '2026-12-20T14:20:31' }
+  assert.deepEqual(kpisOf({ ...deleted, deletedAt: '2026-12-22T10:05:00.5' }), [
+    { label: '응답', value: '86', unit: '건' },
+    { label: '조회 수', value: '1,284', unit: '회' },
+    { label: '삭제일', value: '2026.12.22', unit: null },
+  ])
+  assert.deepEqual(kpisOf({ ...deleted, deletedAt: null })[2], { label: '삭제일', value: '-', unit: null })
+})
+
 test('모르는 상태면 날짜를 넘겨짚지 않는다', () => {
-  const kpi = kpisOf({ status: 'SOMETHING_NEW', closedAt: '2026-12-20T14:20:31' })[2]
+  const kpi = kpisOf({
+    status: 'SOMETHING_NEW',
+    closedAt: '2026-12-20T14:20:31',
+    deletedAt: '2026-12-22T10:05:00',
+  })[2]
   assert.deepEqual(kpi, { label: '종료일', value: '-', unit: null })
 })
