@@ -2,6 +2,7 @@
 import formIllustration from '../../../assets/guide/guide-image-form.png'
 import fileIllustration from '../../../assets/dashboard/dashboard-image-csv.svg'
 import googleSheetIcon from '../../../assets/create/create-google-sheet.png'
+import ExternalIcon from '../../../assets/button/button-external.svg?react'
 import FileSheetIcon from '../../../assets/button/button-file-sheet.svg?react'
 // 아이콘은 테마에 따라 선 색을 바꾸도록 SVG 를 직접 그린다(색은 GuidePage.css).
 import CopyViewIcon from '../../../assets/guide/guide-copy-view.svg?react'
@@ -60,13 +61,15 @@ function CopyLink({ variant, label, url }) {
   )
 }
 
-// 연결된 시트와 마지막 반영 시각, 반영 버튼(SheetSyncRow). 대시보드 카드의 맨 아래에 있다.
+// 마지막 반영 시각, 시트를 여는 링크, 반영 버튼(SheetSyncRow). 대시보드 카드의 맨 아래에 있다.
 function SheetRow({ syncedAt }) {
   return (
     <div className='guide-sheet'>
-      <img className='guide-sheet__icon' src={googleSheetIcon} alt='' />
-      <span className='guide-sheet__name'>학생회비 납부 명단 / 납부 확인</span>
       <span className='guide-sheet__time'>{SHEET_ROW_COPY.syncedAt(syncedAt)}</span>
+      <span className='guide-sheet__open'>
+        {SHEET_ROW_COPY.open}
+        <ExternalIcon />
+      </span>
       <span className='guide-sheet__button'>{SHEET_ROW_COPY.sync}</span>
     </div>
   )
@@ -74,7 +77,7 @@ function SheetRow({ syncedAt }) {
 
 const EVENT_BADGES = { form: '폼', sheet: SHEET_ROW_COPY.badge, file: '파일' }
 
-// 대시보드의 이벤트 카드. 파일 이벤트는 원본 파일명이, 시트 이벤트는 시트 줄이 보이고 조회용 링크만 있다.
+// 대시보드의 이벤트 카드. 파일 이벤트는 원본 파일명이, 시트 이벤트는 시트 이름과 시트 줄이 보이고 조회용 링크만 있다.
 function EventCard({ type, title }) {
   const isForm = type === 'form'
 
@@ -86,6 +89,7 @@ function EventCard({ type, title }) {
         <span className={`guide-badge guide-badge--${type}`}>{EVENT_BADGES[type]}</span>
       </div>
       {type === 'file' && <p className='guide-event__file'>학생회비 납부자 명단.xlsx</p>}
+      {type === 'sheet' && <p className='guide-event__file'>학생회비 납부 명단 / 납부 확인</p>}
       <p className='guide-event__meta'>{'2026.10.22  ·  조회 0회'}</p>
       <div className='guide-links'>
         <CopyLink variant='view' label='조회용 링크' url='https://listtofind.com/search?eventId=…' />

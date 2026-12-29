@@ -21,6 +21,7 @@
 
 .eventItem-header__header {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 12px;
   /* 긴 파일명이 카드 폭을 넘지 않고 말줄임되도록 줄어들 수 있게 한다. */
@@ -51,6 +52,33 @@
   white-space: nowrap;
   font-size: 13px;
   color: #4b5682;
+}
+
+/* 시트로 만든 페이지는 파일명 자리에 '시트 이름 / 탭 이름'을 둔다.
+   한 줄에 들어가지 않으면 시트 이름부터 줄이고, 탭 이름은 줄의 40%(최소 120px)까지 남긴다. */
+.eventItem-file--sheet {
+  display: flex;
+  gap: 6px;
+}
+
+.eventItem-file__sheetName,
+.eventItem-file__tabName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eventItem-file__sheetName {
+  min-width: 0;
+}
+
+.eventItem-file__tabName {
+  flex: none;
+  max-width: max(120px, 40%);
+}
+
+.eventItem-file__slash {
+  flex: none;
+  color: #b1b8d6;
 }
 
 /* 메타 줄 (Figma '20 · 대시보드 카드 간소화 · 상세 페이지 통일'): 인원 · 조회 수 · 만료 예정일.
@@ -455,7 +483,6 @@
   }
 
   .eventItem-header__header {
-    flex: 1;
     gap: 8px;
   }
 
@@ -574,6 +601,10 @@
 
 [data-theme='dark'] .eventItem-file {
   color: var(--home-dark-text-muted);
+}
+
+[data-theme='dark'] .eventItem-file__slash {
+  color: var(--home-dark-border-strong);
 }
 
 [data-theme='dark'] .eventItem-info__info {

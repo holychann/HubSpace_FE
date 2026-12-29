@@ -31,7 +31,7 @@
 }
 
 /* ================= 연결된 시트 ================= */
-/* 카드와 달리 탭 이름이 시트 이름 아래에 있고, 긴 이름은 자르지 않고 줄을 바꿔 모두 보인다. */
+/* 카드의 시트 줄에 없는 시트 이름과 탭 이름이 있다. 시트 이름이 시트를 여는 링크이고, 긴 이름은 줄을 바꿔 모두 보인다. */
 .sheetDetail .sheetSyncRow {
   --sheet-icon-size: 32px;
   --sheet-icon-gap: 14px;
@@ -52,26 +52,27 @@
 }
 
 /* 화살표가 이름의 마지막 글자에 이어지게 줄글로 둔다. 누르는 자리는 위아래로 넓혀 44px 이다. */
-.sheetDetail .sheetSyncRow__link {
+.sheetDetail .sheetSyncRow__nameLink {
   display: block;
   justify-self: start;
   max-width: 100%;
-  min-height: 0;
   margin: -11px 0;
   padding: 11px 0 11px calc(var(--sheet-icon-size) + var(--sheet-icon-gap));
   box-sizing: border-box;
   color: var(--color-text);
   font-size: 15px;
+  font-weight: var(--font-medium);
+  line-height: 22px;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 /* 넓힌 자리에 테두리를 그리면 아이콘과 탭 이름을 가로질러 이름에만 두른다. */
-.sheetDetail .sheetSyncRow__link:focus-visible {
+.sheetDetail .sheetSyncRow__nameLink:focus-visible {
   outline: none;
 }
 
-.sheetDetail .sheetSyncRow__link:focus-visible .sheetSyncRow__name {
+.sheetDetail .sheetSyncRow__nameLink:focus-visible .sheetSyncRow__name {
   outline: 2px solid #2d3b86;
   outline-offset: 2px;
   border-radius: 4px;
@@ -85,28 +86,20 @@
   height: var(--sheet-icon-size);
 }
 
-.sheetDetail .sheetSyncRow__name,
-.sheetDetail .sheetSyncRow__tab {
-  overflow: visible;
-  max-width: none;
-  white-space: normal;
-}
-
-.sheetDetail .sheetSyncRow__openIcon {
+.sheetDetail .sheetSyncRow__nameLinkIcon {
   display: inline-block;
+  width: 14px;
+  height: 14px;
   margin-left: 6px;
+  color: #667196;
   vertical-align: -1px;
-}
-
-.sheetDetail .sheetSyncRow__wideOnly {
-  display: none;
 }
 
 .sheetDetail .sheetSyncRow__info {
   display: contents;
 }
 
-.sheetDetail .sheetSyncRow__narrowOnly {
+.sheetDetail .sheetSyncRow__tab {
   display: block;
   grid-row: 2;
   padding-left: calc(var(--sheet-icon-size) + var(--sheet-icon-gap));
@@ -278,11 +271,12 @@
     --sheet-icon-gap: 10px;
 
     display: flex;
+    flex-flow: column nowrap;
     align-items: stretch;
     padding: 16px 14px;
   }
 
-  .sheetDetail .sheetSyncRow__link {
+  .sheetDetail .sheetSyncRow__nameLink {
     align-self: flex-start;
     font-size: 14px;
   }
@@ -292,24 +286,34 @@
     left: 14px;
   }
 
-  .sheetDetail .sheetSyncRow__openIcon {
+  .sheetDetail .sheetSyncRow__nameLinkIcon {
+    width: 15px;
+    height: 15px;
     margin-left: 4px;
     vertical-align: -2px;
   }
 
   .sheetDetail .sheetSyncRow__info {
     display: flex;
+    gap: 13px;
     margin-top: 6px;
     color: #4b5682;
     font-size: 13px;
     line-height: 20px;
   }
 
-  .sheetDetail .sheetSyncRow__narrowOnly {
+  .sheetDetail .sheetSyncRow__tab {
+    min-width: 0;
     padding-left: 0;
     color: inherit;
     font-size: inherit;
     line-height: inherit;
+  }
+
+  .sheetDetail .sheetSyncRow__time {
+    flex: none;
+    color: inherit;
+    font-size: inherit;
   }
 
   .sheetDetail .sheetSource__box .sheetSyncNotice {
@@ -396,11 +400,15 @@
 }
 
 /* 다크 테마. 시안이 없어 카드와 만들기 화면의 다크 규칙(DESIGN_GUIDE.md)에 맞춘다. */
-[data-theme='dark'] .sheetDetail .sheetSyncRow__link {
+[data-theme='dark'] .sheetDetail .sheetSyncRow__nameLink {
   color: var(--home-dark-text);
 }
 
-[data-theme='dark'] .sheetDetail .sheetSyncRow__narrowOnly,
+[data-theme='dark'] .sheetDetail .sheetSyncRow__nameLinkIcon {
+  color: var(--home-dark-text-muted);
+}
+
+[data-theme='dark'] .sheetDetail .sheetSyncRow__tab,
 [data-theme='dark'] .sheetDetail .sheetSyncRow__time,
 [data-theme='dark'] .sheetDetail .sheetSyncRow__info,
 [data-theme='dark'] .sheetDetail-relink__guide,
@@ -435,7 +443,7 @@
   color: var(--home-dark-accent);
 }
 
-[data-theme='dark'] .sheetDetail .sheetSyncRow__link:focus-visible .sheetSyncRow__name,
+[data-theme='dark'] .sheetDetail .sheetSyncRow__nameLink:focus-visible .sheetSyncRow__name,
 [data-theme='dark'] .sheetDetail-relink__button:focus-visible,
 [data-theme='dark'] .sheetDetail-cancelRelink:focus-visible {
   outline-color: var(--home-dark-accent);

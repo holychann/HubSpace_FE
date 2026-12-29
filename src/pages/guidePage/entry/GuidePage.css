@@ -507,25 +507,24 @@
   height: 20px;
 }
 
-.guide-sheet__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: var(--font-medium);
-  line-height: 1.5;
-  letter-spacing: -0.039px;
-  color: var(--color-text-additional);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .guide-sheet__time {
-  flex-shrink: 0;
+  flex: 1;
   font-size: 12px;
   line-height: 1.5;
   letter-spacing: -0.036px;
   color: var(--color-text-additional);
+}
+
+.guide-sheet__open {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: var(--font-medium);
+  line-height: 1.4;
+  color: var(--guide-accent-navy);
 }
 
 .guide-sheet__button {
@@ -1034,13 +1033,13 @@
     width: 100%;
   }
 
-  /* 실제 카드처럼 시트 이름, 반영 시각, 버튼을 세로로 쌓는다. */
+  /* 실제 카드처럼 버튼을 반영 시각과 '시트 열기' 아래 줄로 내린다. */
   .guide-sheet {
     flex-wrap: wrap;
   }
 
-  .guide-sheet__name {
-    flex-basis: calc(100% - 28px);
+  .guide-sheet__open {
+    padding-right: 0;
   }
 
   .guide-sheet__button {
@@ -1183,7 +1182,6 @@
 .guide[data-theme='dark'] .guide-modal__description,
 .guide[data-theme='dark'] .guide-choice__description,
 .guide[data-theme='dark'] .guide-event__meta,
-.guide[data-theme='dark'] .guide-sheet__name,
 .guide[data-theme='dark'] .guide-sheet__time,
 .guide[data-theme='dark'] .guide-source__tab:not(.guide-source__tab--selected),
 .guide[data-theme='dark'] .guide-source__count,

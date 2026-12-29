@@ -1,10 +1,11 @@
-/* 구글 시트 줄과 '시트 내용 반영'의 안내 (Figma '구글 시트 연결 A안', 보고-3차, 4차).
-   대시보드 카드의 맨 아래에 붙는다. 카드 밖으로 넓히는 여백과 바탕은 EventItem.css 의 .eventItem-sheet 가 맡는다. */
+/* 구글 시트 줄과 '시트 내용 반영'의 안내 (Figma '구글 시트 연결 시안'의 '시트 카드 1안', 안내는 'A안 확정 시안').
+   대시보드 카드의 맨 아래에 붙는다. 카드 밖으로 넓히는 여백과 바탕은 EventItem.css 의 .eventItem-sheet 가 맡고,
+   상세정보에만 있는 이름 링크는 SheetDetailPage.css 가 맡는다. */
 .sheetSyncRow {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
   min-height: 60px;
   padding: 0 14px 0 30px;
   border-top: 1px solid #e3e8f4;
@@ -41,65 +42,30 @@
   }
 }
 
-.sheetSyncRow__link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: var(--font-medium);
-  line-height: 22px;
-  color: var(--color-text-additional);
-}
-
-.sheetSyncRow__link:focus-visible {
-  outline: 2px solid #2d3b86;
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-.sheetSyncRow__sheetIcon {
+.sheetSyncRow__open {
+  display: inline-flex;
   flex: none;
-  width: 22px;
-  height: 22px;
-}
-
-.sheetSyncRow__name,
-.sheetSyncRow__tab {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: var(--font-medium);
+  color: #2d3b86;
   white-space: nowrap;
 }
 
-.sheetSyncRow__name {
-  max-width: 320px;
-}
-
-.sheetSyncRow__tab {
-  max-width: 180px;
-}
-
-.sheetSyncRow__slash {
-  flex: none;
-  color: #b1b8d6;
-}
-
-.sheetSyncRow__narrowOnly {
-  display: none;
+.sheetSyncRow__open:focus-visible {
+  outline: 2px solid #2d3b86;
+  outline-offset: -2px;
 }
 
 .sheetSyncRow__openIcon {
   flex: none;
   width: 14px;
   height: 14px;
-  color: #667196;
-}
-
-.sheetSyncRow__info {
-  flex: none;
-  margin-left: auto;
 }
 
 .sheetSyncRow__time {
@@ -294,11 +260,7 @@
 }
 
 @media (hover: hover) {
-  .sheetSyncRow__link:hover .sheetSyncRow__name {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
+  .sheetSyncRow__open:hover,
   .sheetSyncRow__button:hover:not([aria-disabled='true']),
   .sheetSyncNotice__link:hover:not([aria-disabled='true']),
   .sheetSyncNotice__close:hover {
@@ -308,68 +270,32 @@
 
 @media (max-width: 767px) {
   .sheetSyncRow {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
     gap: 0;
     padding: 16px 20px 20px;
   }
 
-  .sheetSyncRow__wideOnly {
-    display: none;
-  }
-
-  .sheetSyncRow__narrowOnly {
-    display: block;
+  .sheetSyncRow__time {
+    font-size: 14px;
+    color: var(--color-text-additional);
   }
 
   /* 글자 줄(22px)의 자리는 그대로 두고 누르는 자리만 위아래로 44px 까지 넓힌다.
-     포커스 테두리는 아래 줄을 가리지 않게 안쪽에 그리고, 글자와 닿지 않게 좌우에 여백을 둔다. */
-  .sheetSyncRow__link {
-    align-self: flex-start;
-    gap: 8px;
-    max-width: calc(100% + 16px);
-    margin: -11px -8px;
+     좌우 여백은 바깥으로 빼서 글자의 끝을 버튼의 끝에 맞춘다. */
+  .sheetSyncRow__open {
+    height: 44px;
+    margin: -11px -8px -11px auto;
     padding: 0 8px;
-    box-sizing: border-box;
-  }
-
-  .sheetSyncRow__link:focus-visible {
-    outline-offset: -7px;
-  }
-
-  .sheetSyncRow__sheetIcon {
-    width: 18px;
-    height: 18px;
-  }
-
-  .sheetSyncRow__name,
-  .sheetSyncRow__tab {
-    max-width: none;
+    font-size: 14px;
   }
 
   .sheetSyncRow__openIcon {
     width: 15px;
     height: 15px;
-    margin-left: -4px;
-  }
-
-  .sheetSyncRow__info {
-    display: flex;
-    gap: 13px;
-    min-width: 0;
-    margin: 4px 0 0;
-    font-size: 14px;
-    line-height: 22px;
-    color: var(--color-text-additional);
-  }
-
-  .sheetSyncRow__time {
-    flex: none;
-    font-size: inherit;
-    color: inherit;
   }
 
   .sheetSyncRow__button {
+    width: 100%;
     height: 44px;
     margin-top: 12px;
   }
@@ -443,20 +369,18 @@
   background-color: var(--home-dark-accent);
 }
 
-[data-theme='dark'] .sheetSyncRow__link,
 [data-theme='dark'] .sheetSyncNotice__text {
   color: var(--home-dark-text-secondary);
 }
 
-[data-theme='dark'] .sheetSyncRow__link:focus-visible {
+[data-theme='dark'] .sheetSyncRow__open {
+  color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .sheetSyncRow__open:focus-visible {
   outline-color: var(--home-dark-accent);
 }
 
-[data-theme='dark'] .sheetSyncRow__slash {
-  color: var(--home-dark-border-strong);
-}
-
-[data-theme='dark'] .sheetSyncRow__openIcon,
 [data-theme='dark'] .sheetSyncRow__time,
 [data-theme='dark'] .sheetSyncNotice__close,
 [data-theme='dark'] .sheetSyncNotice--success .sheetSyncNotice__line {
@@ -522,13 +446,13 @@
 }
 
 @media (max-width: 767px) {
-  [data-theme='dark'] .sheetSyncRow__info,
   [data-theme='dark'] .sheetSyncRow__time {
     color: var(--home-dark-text-secondary);
   }
 }
 
 @media (hover: hover) {
+  [data-theme='dark'] .sheetSyncRow__open:hover,
   [data-theme='dark'] .sheetSyncRow__button:hover:not([aria-disabled='true']),
   [data-theme='dark'] .sheetSyncNotice__link:hover:not([aria-disabled='true']),
   [data-theme='dark'] .sheetSyncNotice__close:hover {

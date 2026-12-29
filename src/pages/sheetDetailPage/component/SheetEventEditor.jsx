@@ -335,7 +335,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
             <div className='sheetSource__title'>{SHEET_SOURCE_COPY.title}</div>
           </div>
           <div className='sheetSource__box'>
-            <SheetSyncRow event={event} />
+            <SheetSyncRow event={event} showsName />
             {syncNotice}
             <div className='sheetDetail-relink'>
               <span className='sheetDetail-relink__guide'>{SHEET_DETAIL_COPY.relinkGuide}</span>

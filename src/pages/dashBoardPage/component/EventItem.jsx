@@ -10,6 +10,7 @@ import SheetSyncNotice from '../../../components/sheetSync/SheetSyncNotice'
 import SheetSyncRow from '../../../components/sheetSync/SheetSyncRow'
 import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
+import { SHEET_PREVIEW_COPY } from '../../../utils/sheetCopy'
 import EventQrModal from './EventQrModal'
 
 // 방금 만든 카드의 강조가 사라지는 데 걸리는 시간. EventItem.css의 강조 사라짐 애니메이션 중 가장 긴 것과 맞춘다.
@@ -202,7 +203,16 @@ export default function EventItem({
             />
             <div className='eventItem-title__title'>{event.eventTitle}</div>
           </div>
-          {/* 시트 이름은 맨 아래 시트 줄에 적는다. */}
+          {isSheet && (
+            <div
+              className='eventItem-file eventItem-file--sheet'
+              title={SHEET_PREVIEW_COPY.source(event.fileName, event.sheetTabName)}
+            >
+              <span className='eventItem-file__sheetName'>{event.fileName}</span>
+              <span className='eventItem-file__slash'>/</span>
+              <span className='eventItem-file__tabName'>{event.sheetTabName}</span>
+            </div>
+          )}
           {event.eventType === 'FILE' && !isSheet && (
             <div className='eventItem-file' title={fileNameLabel ?? UNKNOWN_FILE_NAME}>
               {fileNameLabel ?? UNKNOWN_FILE_NAME}
