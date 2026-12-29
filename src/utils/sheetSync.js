@@ -24,6 +24,19 @@ export const getRemainingCooldownMs = (cooldownUntil, now) => {
   return remaining > 0 && remaining <= SYNC_COOLDOWN_MS ? remaining : 0
 }
 
+/** 안내가 남은 시간을 적고 있는 잠금이 끝나는 때(ms). 적지 않는 상태면 null 이다. */
+export const getCountdownEnd = ({ status, startedAt, cooldownUntil }) =>
+  status === 'unchanged' ? startedAt + SYNC_LOCK_MS : (cooldownUntil ?? null)
+
+/**
+ * 화면이 남은 시간을 셀 때 쓰는 지금 시각. 잠금이 끝나는 때(endsAt)에서 남은 초를 올림한 만큼 뺀다.
+ * 같은 초 안에서는 같은 값이어야 useSyncExternalStore 가 바뀌지 않은 것으로 본다.
+ * 실제 시각을 앞서면 스토어가 아직 막는 동안 버튼과 닫기가 먼저 켜져 눌러도 아무 일이 없으므로 앞서지 않게 하고,
+ * 잠금이 시작하는 때와 끝나는 때는 실제 시각과 함께 지나 화면과 스토어의 판단이 어긋나지 않게 한다.
+ */
+export const getCountdownTime = (endsAt, now) =>
+  endsAt === null ? null : endsAt - Math.ceil((endsAt - now) / 1000) * 1000
+
 const STARTABLE_STATUSES = [
   'idle',
   'success',

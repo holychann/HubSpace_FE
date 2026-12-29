@@ -6,6 +6,8 @@ import {
   SYNC_LOCK_MS,
   canStartSave,
   canStartSync,
+  getCountdownEnd,
+  getCountdownTime,
   getIssueTexts,
   getRemainingCooldownMs,
   getSyncAnnouncement,
@@ -700,4 +702,55 @@ test('끝나는_때가_30초보다_멀면_잠그지_않는다', () => {
     assert.equal(getRemainingCooldownMs(cooldownUntil, NOW), remaining, String(cooldownUntil))
   }
   assert.equal(canStartSync({ status: 'success', cooldownUntil: NOW + 31_000 }, NOW), true)
+})
+
+test('남은_시간을_적는_상태에서만_잠금이_끝나는_때를_준다', () => {
+  assert.equal(getCountdownEnd({ status: 'unchanged', startedAt: NOW }), NOW + SYNC_LOCK_MS)
+  for (const status of ['success', 'warning', 'cooldown']) {
+    assert.equal(getCountdownEnd({ status, cooldownUntil: NOW + 5000 }), NOW + 5000, status)
+  }
+  // 그 밖에는 매초 다시 그리지 않는다.
+  for (const state of [
+    { status: 'idle' },
+    { status: 'syncing', startedAt: NOW },
+    { status: 'unknown', startedAt: NOW },
+    { status: 'success', sheet: SHEET },
+  ]) {
+    assert.equal(getCountdownEnd(state), null, state.status)
+  }
+  assert.equal(getCountdownTime(null, NOW), null)
+})
+
+// 시각이 실제보다 앞서면 스토어가 아직 막는 동안 버튼과 닫기가 먼저 켜지고, 늦으면 풀린 뒤에도 꺼져 있다.
+test('화면이_세는_시각으로_정한_안내와_버튼은_실제_시각으로_정한_것과_늘_같다', () => {
+  const cases = [
+    [lockFor(toSyncOutcome(SYNCED), 30_000), 30_000],
+    [lockFor(toSyncOutcome({ ...SYNCED, changed: false }), 30_000), 30_000],
+    [lockFor({ status: 'cooldown' }, 12_000), 12_000],
+    // 서버가 정수가 아닌 초를 주어도 같다.
+    [lockFor({ status: 'cooldown' }, 1500), 1500],
+    [{ status: 'unchanged', startedAt: NOW }, SYNC_LOCK_MS],
+  ]
+  for (const [state, lockMs] of cases) {
+    const endsAt = getCountdownEnd(state)
+    // 시작하기 전(시계가 뒤로 간 기기)부터 끝난 뒤까지. 초의 경계 앞뒤를 1ms 씩 본다.
+    for (let second = -2000; second <= lockMs + 2000; second += 500) {
+      for (const ms of [second - 1, second, second + 1]) {
+        const now = NOW + ms
+        const time = getCountdownTime(endsAt, now)
+        const label = `${state.status} ${ms}ms`
+        assert.ok(time <= now && now - time < 1000, label)
+        assert.equal(canStartSync(state, time), canStartSync(state, now), label)
+        assert.deepEqual(getSyncNotice(state, EVENT, time), getSyncNotice(state, EVENT, now), label)
+      }
+    }
+  }
+})
+
+test('화면이_세는_시각은_같은_초_안에서는_바뀌지_않는다', () => {
+  const getTimeAfter = (ms) => getCountdownTime(NOW + 30_000, NOW + ms)
+  assert.deepEqual([0, 1, 999].map(getTimeAfter), [NOW, NOW, NOW])
+  assert.deepEqual([1000, 1999].map(getTimeAfter), [NOW + 1000, NOW + 1000])
+  assert.equal(getTimeAfter(29_999), NOW + 29_000)
+  assert.equal(getTimeAfter(30_000), NOW + 30_000)
 })

@@ -58,7 +58,7 @@ const getSavedTitle = (path, eventTitle) => {
 export default function SheetEventEditor({ event, onEventChange }) {
   const navigate = useNavigate()
   const path = `/editsheet/${event.id}`
-  const { isSyncing, canSync, sheet, isIssuesUnknown, isConflict, buttonId, relink, dismiss } =
+  const { isSyncing, canSave, sheet, isIssuesUnknown, isConflict, buttonId, relink, dismiss } =
     useSheetSync(event)
 
   // 이름을 고치는 상태는 파일 상세정보와 같다. editedTitle 이 null 이면 서버의 이름을 따른다.
@@ -101,7 +101,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
     event,
     picked,
     selection,
-    canSync,
+    canSave,
     isSyncing,
     editedTitle,
     isEditingTitle,
@@ -372,7 +372,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
         {/* 저장의 결과나 저장할 수 없는 까닭. 안내의 버튼이 사라질 때 포커스를 받을 자리로도 쓴다. */}
         {picked !== null && (
           <div id={buttonId} className='sheetDetail-saveNotice' tabIndex={-1}>
-            {(isSaveResult || !canSync) && syncNotice}
+            {(isSaveResult || !canSave) && syncNotice}
           </div>
         )}
         {submitError && (

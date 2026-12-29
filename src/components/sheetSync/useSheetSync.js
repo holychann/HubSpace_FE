@@ -4,7 +4,14 @@ import { fetchSheetEventDetail } from '../../pages/csvDetailPage/apis/fetchAdmin
 import { refreshEventList } from '../../pages/dashBoardPage/apis/fetchEvents'
 import { getAuthSessionId } from '../../utils/authStorage'
 import { invalidateEventListCache } from '../../utils/eventListCache'
-import { canStartSync, getSyncAnnouncement, getSyncNotice } from '../../utils/sheetSync'
+import {
+  canStartSave,
+  canStartSync,
+  getCountdownEnd,
+  getCountdownTime,
+  getSyncAnnouncement,
+  getSyncNotice,
+} from '../../utils/sheetSync'
 import { createSheetSyncStore } from '../../utils/sheetSyncStore'
 
 // 저장소를 막아 둔 브라우저에서는 읽는 것만으로 오류가 난다.
@@ -35,8 +42,6 @@ const subscribeSecond = (onSecond) => {
   return () => clearInterval(timer)
 }
 const subscribeNothing = () => () => {}
-// 같은 초 안에서는 같은 값이어야 useSyncExternalStore 가 바뀌지 않은 것으로 본다. 누른 때보다 앞서지 않게 올림한다.
-const getNow = () => Math.ceil(Date.now() / 1000) * 1000
 
 // 다른 반영이 먼저 끝났을 때. 새 명단이 화면에 보이면 안내를 닫고, 읽지 못했으면 다시 누를 수 있게 둔다.
 const refresh = async (eventId, reload) => {
@@ -49,16 +54,17 @@ const refresh = async (eventId, reload) => {
  * @param {{ isRelinking?: boolean }} options isRelinking 은 상세정보에서 다시 고르는 중인지. 안내가 가리키는 버튼이 다르다
  * @returns sheet 는 마지막으로 반영한 인원, 시트 이름, 탭 이름, 시각이다. 반영한 적이 없으면 undefined.
  *   isIssuesUnknown 은 답을 받지 못하고 시각이 바뀐 것만 보았는지다. 그때는 sheet 에 시트와 탭의 ID 도 있다.
- *   isConflict 는 다른 반영이 먼저 끝났는지다. notice 는 getSyncNotice 의 안내(없으면 null), announcement 는 화면 낭독기가 한 번 읽을 글,
+ *   isConflict 는 다른 반영이 먼저 끝났는지다. canSync 는 '시트 내용 반영' 버튼을 켜 둘지, canSave 는 다시 고른 시트를 저장할 수 있는지다.
+ *   반영이 끝난 뒤의 30초 잠금은 canSync 만 끈다. notice 는 getSyncNotice 의 안내(없으면 null), announcement 는 화면 낭독기가 한 번 읽을 글,
  *   announcementId 는 그 글을 담은 요소의 id, buttonId 는 '시트 내용 반영' 버튼의 id 다. 나머지는 상태와 누르는 함수다
  */
 export const useSheetSync = (event, { isRelinking = false } = {}) => {
   const { id, sheetSyncedAt } = event
   const state = useSyncExternalStore(subscribe, () => getState(id))
-  // 남은 시간을 적는 동안만 매초 다시 그린다.
-  const now = useSyncExternalStore(
-    state.status === 'unchanged' ? subscribeSecond : subscribeNothing,
-    getNow,
+  // 남은 시간을 적는 동안만 매초 다시 그린다. 끝나는 때는 스토어가 상태를 바꿔 알린다.
+  const countdownEnd = getCountdownEnd(state)
+  const now = useSyncExternalStore(countdownEnd === null ? subscribeNothing : subscribeSecond, () =>
+    getCountdownTime(countdownEnd, Date.now()),
   )
 
   // 결과를 모르는 채 화면을 새로 열었으면 반영 시각을 한 번 읽는다. 상태를 보고 부르면 읽지 못할 때마다 되풀이하고,
@@ -70,7 +76,8 @@ export const useSheetSync = (event, { isRelinking = false } = {}) => {
   return {
     isSyncing: state.status === 'syncing',
     isConflict: state.status === 'conflict',
-    canSync: canStartSync(state),
+    canSync: canStartSync(state, now),
+    canSave: canStartSave(state),
     sheet: state.sheet,
     isIssuesUnknown: state.isIssuesUnknown === true,
     notice: getSyncNotice(state, event, now, isRelinking),

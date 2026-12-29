@@ -106,6 +106,8 @@ test('주소에 sheetPreview=all 이 있을 때만 나머지 경우의 시트 �
     [
       'preview-sheet-success',
       'preview-sheet-issues',
+      'preview-sheet-same-content',
+      'preview-sheet-too-soon',
       'preview-sheet-many-issues',
       'preview-sheet-large-group',
       'preview-sheet-long-names',
@@ -179,6 +181,7 @@ test('반영에 성공하면 결과를 돌려주고 목록과 상세의 인원�
     missingRows: [],
     duplicateGroupCount: 0,
     duplicateGroups: [],
+    changed: true,
   })
   assert.ok(data.sheetSyncedAt > before.sheetSyncedAt)
 
@@ -188,6 +191,47 @@ test('반영에 성공하면 결과를 돌려주고 목록과 상세의 인원�
     assert.equal(event.count, 250)
     assert.equal(event.sheetSyncedAt, data.sheetSyncedAt)
   }
+})
+
+test('same-content 는 changed: false 로 답하고 인원은 그대로, 반영 시각만 바뀐다', async () => {
+  const before = await getDetail('preview-sheet-same-content')
+  const { success, data } = await sync('same-content')
+  assert.deepEqual([success, data.changed, data.rowCount], [true, false, before.count])
+
+  const { count, sheetSyncedAt } = await getDetail('preview-sheet-same-content')
+  assert.equal(count, before.count)
+  assert.equal(sheetSyncedAt, data.sheetSyncedAt)
+  assert.ok(sheetSyncedAt > before.sheetSyncedAt)
+})
+
+test('그 밖의 성공은 changed: true 다', async () => {
+  for (const name of ['success', 'issues', 'many-issues', 'large-group', 'long-names']) {
+    assert.equal((await sync(name)).data.changed, true, name)
+  }
+})
+
+test('too-soon 은 429 와 남은 초를 주고 다시 고르기의 저장은 받는다', async () => {
+  const before = await getDetail('preview-sheet-too-soon')
+  const { message, response } = await catchError(sync('too-soon'))
+  assert.equal(response.status, 429)
+  assert.deepEqual(response.data, {
+    success: false,
+    error: {
+      errorCode: 'SHEET-429',
+      errorMessage: '방금 반영했습니다. 30초가 지난 뒤에 다시 눌러 주세요.',
+      retryAfterSeconds: 12,
+    },
+  })
+  assert.equal(message, response.data.error.errorMessage)
+  assert.deepEqual(await getDetail('preview-sheet-too-soon'), before)
+
+  const { success, data } = await relink('too-soon', {
+    spreadsheetId: 'preview-spreadsheet-too-soon',
+    sheetId: 0,
+    searchColumns: ['이름'],
+    displayColumns: null,
+  })
+  assert.deepEqual([success, data.changed], [true, true])
 })
 
 test('확인할 행은 개수와 함께 10개까지만 돌려준다', async () => {

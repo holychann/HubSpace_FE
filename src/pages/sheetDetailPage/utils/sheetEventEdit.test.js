@@ -170,7 +170,7 @@ const getState = (patch) =>
     event: EVENT,
     picked: pick(),
     selection: keepSelection(toColumnSelection(EVENT), DATASET),
-    canSync: true,
+    canSave: true,
     isSyncing: false,
     ...patch,
   })
@@ -194,13 +194,13 @@ test('고른_것이_온전할_때만_저장할_수_있다', () => {
 })
 
 test('반영_중이거나_결과를_모르면_시트를_저장할_수_없다', () => {
-  assert.equal(getState({ ...OTHER_TAB, canSync: false }).canSubmit, false)
-  assert.equal(getState({ ...OTHER_TAB, canSync: false, isSyncing: true }).canSubmit, false)
+  assert.equal(getState({ ...OTHER_TAB, canSave: false }).canSubmit, false)
+  assert.equal(getState({ ...OTHER_TAB, canSave: false, isSyncing: true }).canSubmit, false)
 
   // 이름만 바꾸는 저장은 반영하는 동안에만 막는다.
   const title = { picked: null, editedTitle: '새 이름' }
-  assert.equal(getState({ ...title, canSync: false }).canSubmit, true)
-  assert.equal(getState({ ...title, canSync: false, isSyncing: true }).canSubmit, false)
+  assert.equal(getState({ ...title, canSave: false }).canSubmit, true)
+  assert.equal(getState({ ...title, canSave: false, isSyncing: true }).canSubmit, false)
 })
 
 test('바로_반영된다는_안내는_시트와_탭이_그대로일_때만_보인다', () => {

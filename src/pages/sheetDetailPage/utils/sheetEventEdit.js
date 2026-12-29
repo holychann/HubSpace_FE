@@ -119,14 +119,15 @@ export const getSheetEditPlan = ({ event, picked, selection }) => {
 /**
  * 이름과 시트를 함께 본 저장 가능 여부와 버튼 옆 안내
  * @param {{ dataset, searchValue: string[], displayValue: string[] }} selection keepSelection 을 거친 고른 항목
- * @param {boolean} canSync 시트 내용 반영을 시작할 수 있는지. 저장도 같은 잠금을 쓴다
+ * @param {boolean} canSave 다시 고른 시트를 저장할 수 있는지. 반영 중이거나 결과를 모르는 동안에는 못 한다.
+ *   반영이 끝난 뒤의 30초 잠금은 저장을 막지 않는다
  * @param {boolean} isSyncing 반영하는 중인지
  */
 export const getSheetEditState = ({
   event,
   picked,
   selection,
-  canSync,
+  canSave,
   isSyncing,
   ...titleAndProgress
 }) => {
@@ -139,7 +140,7 @@ export const getSheetEditState = ({
     displayValue: selection.displayValue,
     isReading: picked !== null && (picked.isPicking || picked.status !== 'idle'),
   })
-  const isBlocked = isSyncing || (plan.isChanged && (plan.payload === null || !canSync))
+  const isBlocked = isSyncing || (plan.isChanged && (plan.payload === null || !canSave))
 
   let { submitHint } = edit
   if (edit.isTitleValid) {
