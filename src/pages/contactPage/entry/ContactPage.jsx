@@ -145,7 +145,7 @@ export default function ContactPage() {
                 해결되지 않았나요?
               </h2>
               <p className='contact-email__description'>
-                <span className='contact__mobile-line'>서비스 이용 중 발생한 오류나</span>{' '}
+                <span className='contact__mobile-line'>ListToFind(리스트투파인드)의 오류나</span>{' '}
                 <span className='contact__mobile-line'>개선 의견을 이메일로 보내주세요.</span>
               </p>
             </div>

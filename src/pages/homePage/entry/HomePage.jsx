@@ -166,7 +166,7 @@ export default function HomePage() {
                 이용약관
               </Link>
             </nav>
-            <p className='home-footer__copyright'>© {new Date().getFullYear()} ListToFind</p>
+            <p className='home-footer__copyright'>© {new Date().getFullYear()} ListToFind(리스트투파인드)</p>
           </div>
         </div>
       </footer>

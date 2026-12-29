@@ -9,7 +9,7 @@ export const PUBLIC_PAGES = [
     path: '/',
     url: `${SITE_URL}/`,
     file: 'index.html',
-    title: 'ListToFind - 명단 조회 서비스',
+    title: 'ListToFind | 반복되는 조회 문의, 링크 하나로 끝내요',
   },
   {
     path: '/guide',
