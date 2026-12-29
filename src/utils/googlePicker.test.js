@@ -92,12 +92,17 @@ const createPickerApi = () => {
     ['setAppId', 'appId'],
     ['setDeveloperKey', 'apiKey'],
     ['setLocale', 'locale'],
+    ['setTitle', 'title'],
     ['setCallback', 'callback'],
   ]) {
     PickerBuilder.prototype[method] = function (value) {
       this.opened[key] = value
       return this
     }
+  }
+  PickerBuilder.prototype.setSize = function (width, height) {
+    this.opened.size = { width, height }
+    return this
   }
   return {
     DocsView,
@@ -157,6 +162,8 @@ test('시트만 보이는 목록 보기 두 개와 받은 토큰으로 선택 �
       },
     ],
     locale: 'ko',
+    title: '시트 고르기',
+    size: { width: 720, height: 560 },
     accessToken: 'token',
     appId: '123456789012',
     apiKey: 'key',

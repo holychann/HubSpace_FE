@@ -1,0 +1,65 @@
+/* 구글 파일 선택 창(Google Picker)의 바깥 틀. 창은 src/utils/googlePicker.js 가 연다.
+   안쪽은 docs.google.com 의 iframe 이라 CSS 가 닿지 않고, 구글이 body 에 그리는 상자와 막만 꾸밀 수 있다.
+   클래스 이름은 구글 문서에 없다. 구글이 바꾸면 모양만 구글의 기본으로 돌아가고 고르는 일은 그대로 된다. */
+
+@keyframes googlePickerIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* 막. 구글은 같은 이름의 투명한 iframe 도 함께 깔므로 div 만 고른다. 투명도는 구글이 style 속성으로 준다. */
+div.picker.picker-dialog-bg {
+  background: rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(3px);
+  opacity: 1 !important;
+}
+
+.picker.picker-dialog {
+  overflow: hidden;
+  border: 1px solid rgba(206, 213, 236, 0.72);
+  border-radius: 16px;
+  background: var(--color-white);
+  box-shadow:
+    0 16px 40px -4px rgba(15, 23, 42, 0.16),
+    0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picker.picker-dialog {
+    animation: googlePickerIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* 다크 테마. 구글 창에는 다크가 없어 iframe 을 통째로 반전하고(hue-rotate 가 색조를 되돌린다),
+   그 위에 서비스의 면 색을 screen 으로 덮어 검은 바탕만 남색으로 바꾼다. */
+body:has([data-theme='dark']) div.picker.picker-dialog-bg {
+  background: rgba(0, 0, 0, 0.52);
+}
+
+body:has([data-theme='dark']) .picker.picker-dialog {
+  border-color: var(--home-dark-border-soft);
+  background: var(--home-dark-surface);
+  box-shadow:
+    0 16px 40px -4px rgb(0 0 0 / 0.5),
+    0 2px 8px rgb(0 0 0 / 0.28);
+}
+
+body:has([data-theme='dark']) .picker-dialog .picker-frame {
+  position: relative;
+  isolation: isolate;
+}
+
+body:has([data-theme='dark']) .picker-dialog .picker-dialog-frame {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+body:has([data-theme='dark']) .picker-dialog .picker-frame::after {
+  position: absolute;
+  inset: 0;
+  background: var(--home-dark-surface);
+  content: '';
+  mix-blend-mode: screen;
+  pointer-events: none;
+}

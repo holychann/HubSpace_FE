@@ -6,6 +6,9 @@ import { SHEET_PICKER_COPY } from './sheetCopy.js'
 
 const SCRIPT_URL = 'https://apis.google.com/js/api.js'
 const SHEET_MIME_TYPE = 'application/vnd.google-apps.spreadsheet'
+// 창의 폭과 높이(px). 정하지 않으면 넓은 화면에서 1051x650 으로 뜬다. 화면이 이보다 작으면 구글이 줄인다(높이는 480 까지).
+// 창의 모양은 GooglePicker.css 가 정한다.
+const PICKER_SIZE = [720, 560]
 
 let pickerApi = null
 
@@ -86,6 +89,8 @@ const openPicker = async (picker, { accessToken, appId, apiKey }, signal) => {
     builder.addView(createSheetView(picker, SHEET_PICKER_COPY.allSheets))
     builder.addView(sharedView)
     builder.setLocale('ko')
+    builder.setTitle(SHEET_PICKER_COPY.title)
+    builder.setSize(...PICKER_SIZE)
     builder.setOAuthToken(accessToken)
     builder.setAppId(appId)
     if (apiKey) builder.setDeveloperKey(apiKey)
