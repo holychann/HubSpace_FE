@@ -260,7 +260,13 @@
 }
 
 @media (hover: hover) {
-  .sheetSyncRow__open:hover,
+  /* 바탕을 칠하면 옆의 반영 버튼과 나란한 버튼처럼 보여서, 조회 링크처럼 밑줄만 긋는다. */
+  .sheetSyncRow__open:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
   .sheetSyncRow__button:hover:not([aria-disabled='true']),
   .sheetSyncNotice__link:hover:not([aria-disabled='true']),
   .sheetSyncNotice__close:hover {
@@ -452,7 +458,6 @@
 }
 
 @media (hover: hover) {
-  [data-theme='dark'] .sheetSyncRow__open:hover,
   [data-theme='dark'] .sheetSyncRow__button:hover:not([aria-disabled='true']),
   [data-theme='dark'] .sheetSyncNotice__link:hover:not([aria-disabled='true']),
   [data-theme='dark'] .sheetSyncNotice__close:hover {
