@@ -69,9 +69,15 @@ const catchError = (promise) =>
 test('평소 목록의 시트 카드는 평소와 확인할 행 2개뿐이고 엑셀과 폼 카드는 그대로 있다', async () => {
   const { count, events } = await getLocalPreviewPrivateGet('/v1/events')
   assert.equal(count, events.length)
+  // 처음에는 반영 버튼을 눌러 볼 수 있게 잠그지 않는다.
   assert.deepEqual(
-    events.filter(isSheetEvent).map(({ id }) => id),
-    ['preview-sheet-success', 'preview-sheet-issues'],
+    events
+      .filter(isSheetEvent)
+      .map(({ id, sheetSyncRetryAfterSeconds }) => [id, sheetSyncRetryAfterSeconds]),
+    [
+      ['preview-sheet-success', null],
+      ['preview-sheet-issues', null],
+    ],
   )
   assert.deepEqual(
     events.filter((event) => !isSheetEvent(event)).map(({ id }) => id),
@@ -108,6 +114,7 @@ test('주소에 sheetPreview=all 이 있을 때만 나머지 경우의 시트 �
       'preview-sheet-issues',
       'preview-sheet-same-content',
       'preview-sheet-too-soon',
+      'preview-sheet-locked',
       'preview-sheet-many-issues',
       'preview-sheet-large-group',
       'preview-sheet-long-names',
@@ -136,8 +143,10 @@ test('시트 페이지는 목록에 없는 경우까지 모두 상세와 공개 
     assert.ok(listed.sheetTabName && listed.fileName, listed.id)
     assert.match(listed.sheetSyncedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, listed.id)
 
+    // 남은 초는 목록과 상세를 읽는 사이에 줄 수 있어 따로 본다.
+    const { sheetSyncRetryAfterSeconds: _seconds, ...fields } = listed
     const detail = await getDetail(listed.id)
-    for (const [key, value] of Object.entries(listed))
+    for (const [key, value] of Object.entries(fields))
       assert.deepEqual(detail[key], value, `${listed.id} ${key}`)
     assert.ok(detail.searchColumns.length > 0 && detail.displayColumns.length > 0, listed.id)
 
@@ -232,6 +241,45 @@ test('too-soon 은 429 와 남은 초를 주고 다시 고르기의 저장은 �
     displayColumns: null,
   })
   assert.deepEqual([success, data.changed], [true, true])
+})
+
+// 새로고침한 때의 24초부터 줄어든다. 시계를 직접 돌려 그 앞뒤를 본다.
+test('locked 는 목록과 상세가 서버처럼 남은 초를 주고 30초가 지나면 주지 않는다', async (t) => {
+  const { sheetSyncedAt } = await getDetail('preview-sheet-locked')
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(sheetSyncedAt).getTime() + 6000 })
+  const getSeconds = async () => {
+    const listed = (await getEvents('?sheetPreview=all')).find(
+      ({ id }) => id === 'preview-sheet-locked',
+    )
+    const detail = await getDetail('preview-sheet-locked')
+    assert.equal(detail.sheetSyncRetryAfterSeconds, listed.sheetSyncRetryAfterSeconds)
+    return detail.sheetSyncRetryAfterSeconds
+  }
+  assert.equal(await getSeconds(), 24)
+  t.mock.timers.tick(1)
+  assert.equal(await getSeconds(), 24)
+  t.mock.timers.tick(23_998)
+  assert.equal(await getSeconds(), 1)
+  t.mock.timers.tick(1)
+  assert.equal(await getSeconds(), null)
+
+  // 공개 조회에는 없는 값이다.
+  const { data } = await getLocalPreviewPublicGet('/v1/events/preview-sheet-locked/summary')
+  assert.equal('sheetSyncRetryAfterSeconds' in data, false)
+})
+
+test('반영하고 나면 목록과 상세가 남은 초를 준다', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 60_000 })
+  for (const name of ['success', 'issues']) {
+    const id = `preview-sheet-${name}`
+    const getSeconds = async () => {
+      const listed = (await getEvents()).find((event) => event.id === id)
+      return [listed, await getDetail(id)].map((event) => event.sheetSyncRetryAfterSeconds)
+    }
+    assert.deepEqual(await getSeconds(), [null, null], name)
+    await sync(name)
+    for (const seconds of await getSeconds()) assert.ok(seconds >= 29 && seconds <= 30, name)
+  }
 })
 
 test('확인할 행은 개수와 함께 10개까지만 돌려준다', async () => {

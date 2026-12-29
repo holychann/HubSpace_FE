@@ -6,14 +6,18 @@ import {
   SYNC_LOCK_MS,
   canStartSave,
   canStartSync,
+  getActiveCooldownUntil,
+  getCooldownText,
   getCountdownEnd,
   getCountdownTime,
   getIssueTexts,
   getRemainingCooldownMs,
   getSyncAnnouncement,
   getSyncNotice,
+  toSheetSyncCooldownUntil,
   toSyncOutcome,
 } from './sheetSync.js'
+import { SHEET_ROW_COPY } from './sheetCopy.js'
 
 const SYNCED = {
   eventId: '812345678901234567',
@@ -429,30 +433,114 @@ test('시각이_바뀌어_성공이면_확인할_행은_모른다고_알린다',
   assert.deepEqual(getTexts(lines), ['확인할 행이 있는지는 다시 반영하면 볼 수 있어요.'])
 })
 
-test('성공_뒤_잠긴_동안에는_남은_시간을_알리고_닫지_못한다', () => {
+// 남은 시간은 버튼에 적는다. 안내는 버튼이 꺼진 까닭을 설명하지 않으므로 잠긴 동안에도 닫을 수 있다.
+test('성공_뒤_잠긴_동안의_안내는_결과만_알리고_닫을_수_있다', () => {
   assert.deepEqual(getSyncNotice(lockFor(toSyncOutcome(SYNCED), 30_000), EVENT, NOW), {
     tone: 'success',
     title: '250명 반영했어요',
-    lines: [{ text: '30초 뒤부터 다시 반영할 수 있어요.', strong: '30초 뒤' }],
+    lines: [],
     issues: null,
     link: null,
-    canDismiss: false,
+    canDismiss: true,
   })
-  // 확인할 행이 있어도 같다.
-  const warning = getSyncNotice(lockFor(toSyncOutcome(withMissing([17])), 12_000), EVENT, NOW)
-  assert.deepEqual(getTexts(warning.lines), ['12초 뒤부터 다시 반영할 수 있어요.'])
-  assert.deepEqual(getTexts(warning.issues.lines), ['17행은 학번이 비어 있어 조회할 수 없어요.'])
-  assert.equal(warning.canDismiss, false)
+  for (const result of [
+    SYNCED,
+    withMissing([17]),
+    { ...SYNCED, changed: false },
+    { ...withDuplicates([[8, 31]]), changed: false },
+  ]) {
+    const outcome = toSyncOutcome(result)
+    const unlocked = getSyncNotice(outcome, EVENT, NOW)
+    for (const ms of [30_000, 12_000, 1, 0, -1]) {
+      assert.deepEqual(getSyncNotice(lockFor(outcome, ms), EVENT, NOW), unlocked, `${ms}ms`)
+    }
+  }
 })
 
-test('잠금이_끝나면_남은_시간_줄이_없고_닫을_수_있다', () => {
-  for (const ms of [0, -1]) {
-    const notice = getSyncNotice(lockFor(toSyncOutcome(SYNCED), ms), EVENT, NOW)
-    assert.deepEqual([notice.lines, notice.canDismiss], [[], true], `${ms}ms`)
+test('잠긴_동안_버튼에_남은_초를_올림해_적고_끝나면_적지_않는다', () => {
+  const cases = [
+    [30_000, '30초 뒤 다시 반영'],
+    [29_001, '30초 뒤 다시 반영'],
+    [29_000, '29초 뒤 다시 반영'],
+    [5000, '5초 뒤 다시 반영'],
+    [1000, '1초 뒤 다시 반영'],
+    // 끝나기 직전까지는 0초라고 적지 않는다.
+    [1, '1초 뒤 다시 반영'],
+  ]
+  for (const [ms, text] of cases) {
+    // 안내를 닫았거나(idle) 서버가 거절했어도(cooldown) 같다.
+    for (const status of ['idle', 'success', 'warning', 'failed', 'conflict', 'cooldown']) {
+      const state = lockFor({ status }, ms)
+      assert.equal(SHEET_ROW_COPY.syncCooldown(getCooldownText(state, NOW)), text, status)
+      assert.equal(canStartSync(state, NOW), false, status)
+    }
   }
-  // 끝나기 직전까지는 0초라고 적지 않는다.
-  const last = getSyncNotice(lockFor(toSyncOutcome(SYNCED), 1), EVENT, NOW)
-  assert.deepEqual([last.lines[0].strong, last.canDismiss], ['1초 뒤', false])
+  for (const ms of [0, -1]) {
+    const state = lockFor(toSyncOutcome(SYNCED), ms)
+    assert.deepEqual([getCooldownText(state, NOW), canStartSync(state, NOW)], [null, true])
+  }
+})
+
+test('잠그지_않았거나_2분_잠금이면_버튼에_남은_초를_적지_않는다', () => {
+  for (const state of [
+    { status: 'idle' },
+    toSyncOutcome(SYNCED),
+    { status: 'syncing', startedAt: NOW },
+    { status: 'unknown', startedAt: NOW },
+    { status: 'checking', startedAt: NOW },
+    { status: 'unchanged', startedAt: NOW },
+    { status: 'reenabled' },
+  ]) {
+    assert.equal(getCooldownText(state, NOW), null, state.status)
+  }
+})
+
+test('서버가_준_남은_초를_받은_때를_기준으로_끝나는_때로_바꾼다', () => {
+  for (const [seconds, until] of [
+    [24, NOW + 24_000],
+    [1, NOW + 1000],
+    [30, NOW + 30_000],
+    // 약속보다 큰 값을 받아도 30초보다 오래 잠그지 않는다.
+    [31, NOW + 30_000],
+  ]) {
+    assert.equal(toSheetSyncCooldownUntil(seconds, NOW), until, String(seconds))
+  }
+  // null 은 잠기지 않은 페이지, undefined 는 이 값을 주지 않는 이전 서버다.
+  for (const seconds of [null, undefined, 0, -1, NaN, Infinity, '24', {}]) {
+    assert.equal(toSheetSyncCooldownUntil(seconds, NOW), null, String(seconds))
+  }
+})
+
+test('스토어의_잠금과_목록이_준_잠금_가운데_남아_있는_더_늦은_것을_쓴다', () => {
+  const [early, late] = [NOW + 5000, NOW + 24_000]
+  const cases = [
+    [undefined, late, late],
+    [late, undefined, late],
+    [early, late, late],
+    [late, early, late],
+    [late, late, late],
+    // 끝났거나 기기 시계를 뒤로 돌려 30초보다 멀어진 것은 보지 않는다.
+    [NOW, early, early],
+    [early, NOW - 1, early],
+    [NOW + 31_000, early, early],
+    [early, NOW + 31_000, early],
+    [undefined, null, null],
+    [NOW - 1, NOW, null],
+    [undefined, NOW + 31_000, null],
+  ]
+  for (const [stored, given, expected] of cases) {
+    const label = `${stored} ${given}`
+    for (const status of ['idle', 'success', 'warning', 'failed', 'conflict', 'cooldown']) {
+      const state = { status, cooldownUntil: stored }
+      assert.equal(getActiveCooldownUntil(state, given, NOW), expected, `${status} ${label}`)
+      assert.deepEqual(state, { status, cooldownUntil: stored })
+    }
+    // 2분 잠금이 따로 있다.
+    for (const status of ['syncing', 'unknown', 'checking', 'unchanged']) {
+      const state = { status, startedAt: NOW, cooldownUntil: stored }
+      assert.equal(getActiveCooldownUntil(state, given, NOW), null, `${status} ${label}`)
+    }
+  }
 })
 
 test('바뀐_내용이_없으면_그대로라고_알리고_확인할_행은_지금처럼_묶는다', () => {
@@ -469,26 +557,25 @@ test('바뀐_내용이_없으면_그대로라고_알리고_확인할_행은_지�
   const result = { ...withMissing([17, 42]), rowCount: 29998, changed: false }
   const locked = getSyncNotice(lockFor(toSyncOutcome(result), 30_000), EVENT, NOW)
   assert.equal(locked.title, '시트에 바뀐 내용이 없어요')
-  assert.deepEqual(locked.lines, [
-    { text: '명단은 29,998명 그대로예요.', strong: null },
-    { text: '30초 뒤부터 다시 반영할 수 있어요.', strong: '30초 뒤' },
-  ])
+  assert.deepEqual(locked.lines, [{ text: '명단은 29,998명 그대로예요.', strong: null }])
   assert.deepEqual(locked.issues, {
     title: '확인할 행이 있어요',
     lines: [{ text: '17행, 42행은 학번이 비어 있어 조회할 수 없어요.', strong: '17행, 42행' }],
   })
 })
 
-test('서버가_거절했으면_방금_반영했다고_알린다', () => {
+test('서버가_거절했으면_방금_반영했다고만_알리고_남은_초는_버튼에_적는다', () => {
   const outcome = toSyncOutcome(tooSoonError({ retryAfterSeconds: 12 }))
-  assert.deepEqual(getSyncNotice(lockFor(outcome, outcome.retryAfterMs), EVENT, NOW), {
+  const state = lockFor(outcome, outcome.retryAfterMs)
+  assert.deepEqual(getSyncNotice(state, EVENT, NOW), {
     tone: 'unknown',
     title: '방금 반영했어요',
-    lines: [{ text: '12초 뒤부터 다시 반영할 수 있어요.', strong: '12초 뒤' }],
+    lines: [],
     issues: null,
     link: null,
-    canDismiss: false,
+    canDismiss: true,
   })
+  assert.equal(getCooldownText(state, NOW), '12초')
 })
 
 test('다른_반영이_먼저_끝났으면_최신_정보를_불러오게_한다', () => {
@@ -629,7 +716,6 @@ test('낭독기에_알리는_글에는_초마다_바뀌는_남은_시간을_넣�
   )
 })
 
-// 낭독기의 글은 지금 시각 없이 만든다. 남은 시간을 모른다고 '1초 뒤'라고 읽으면 안 된다.
 test('낭독기에_알리는_글에는_잠금의_남은_시간도_넣지_않는다', () => {
   const tooSoon = toSyncOutcome(tooSoonError({ retryAfterSeconds: 12 }))
   const cases = [
@@ -706,7 +792,7 @@ test('끝나는_때가_30초보다_멀면_잠그지_않는다', () => {
 
 test('남은_시간을_적는_상태에서만_잠금이_끝나는_때를_준다', () => {
   assert.equal(getCountdownEnd({ status: 'unchanged', startedAt: NOW }), NOW + SYNC_LOCK_MS)
-  for (const status of ['success', 'warning', 'cooldown']) {
+  for (const status of ['idle', 'success', 'warning', 'cooldown']) {
     assert.equal(getCountdownEnd({ status, cooldownUntil: NOW + 5000 }), NOW + 5000, status)
   }
   // 그 밖에는 매초 다시 그리지 않는다.
@@ -721,7 +807,7 @@ test('남은_시간을_적는_상태에서만_잠금이_끝나는_때를_준다'
   assert.equal(getCountdownTime(null, NOW), null)
 })
 
-// 시각이 실제보다 앞서면 스토어가 아직 막는 동안 버튼과 닫기가 먼저 켜지고, 늦으면 풀린 뒤에도 꺼져 있다.
+// 시각이 실제보다 앞서면 스토어가 아직 막는 동안 버튼이 먼저 켜지고, 늦으면 풀린 뒤에도 꺼져 있다.
 test('화면이_세는_시각으로_정한_안내와_버튼은_실제_시각으로_정한_것과_늘_같다', () => {
   const cases = [
     [lockFor(toSyncOutcome(SYNCED), 30_000), 30_000],
@@ -729,6 +815,8 @@ test('화면이_세는_시각으로_정한_안내와_버튼은_실제_시각으�
     [lockFor({ status: 'cooldown' }, 12_000), 12_000],
     // 서버가 정수가 아닌 초를 주어도 같다.
     [lockFor({ status: 'cooldown' }, 1500), 1500],
+    // 안내를 닫았거나 화면을 열 때부터 잠긴 것
+    [lockFor({ status: 'idle' }, 24_000), 24_000],
     [{ status: 'unchanged', startedAt: NOW }, SYNC_LOCK_MS],
   ]
   for (const [state, lockMs] of cases) {
@@ -741,6 +829,7 @@ test('화면이_세는_시각으로_정한_안내와_버튼은_실제_시각으�
         const label = `${state.status} ${ms}ms`
         assert.ok(time <= now && now - time < 1000, label)
         assert.equal(canStartSync(state, time), canStartSync(state, now), label)
+        assert.equal(getCooldownText(state, time), getCooldownText(state, now), label)
         assert.deepEqual(getSyncNotice(state, EVENT, time), getSyncNotice(state, EVENT, now), label)
       }
     }

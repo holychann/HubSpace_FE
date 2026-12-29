@@ -8,6 +8,7 @@
 // issues             | 250명 반영, 빈 행 2개와 겹친 묶음 1개                  | 1-03
 // same-content       | 248명 그대로(changed: false), 반영 시각만 바뀜         | 없음
 // too-soon           | 429 SHEET-429, 12초 뒤에 다시 받음                     | 없음
+// locked             | 250명 반영. 새로고침한 때부터 24초 동안 잠겨 있음      | 없음
 // many-issues        | 214명 반영, 빈 행 36개와 겹친 묶음 6개                 | 1-16
 // large-group        | 250명 반영, 겹친 묶음 1개에 15행                       | 없음
 // long-names         | many-issues 와 같음. 시트 이름과 탭 이름이 김          | 1-15, 1-25
@@ -27,7 +28,8 @@
 // too-large          | 400 SHEET-400-LARGE                                    | 없음
 //
 // 성공한 답의 changed 는 same-content 만 false 다. 그 페이지는 다시 골라 저장해도 false 로 답한다.
-// 서버의 30초 간격은 흉내 내지 않는다. too-soon 만 누를 때마다 거절하고, 다시 고르기의 저장은 서버처럼 받는다.
+// 목록과 상세는 서버처럼 마지막 반영에서 30초가 지나지 않은 페이지에 남은 초(sheetSyncRetryAfterSeconds)를 준다.
+// 반영은 30초 간격으로 거절하지 않는다. too-soon 만 누를 때마다 거절하고, 다시 고르기의 저장은 서버처럼 받는다.
 //
 // 만들기와 다시 고르기에서는 같은 이름의 시트를 읽는다. 구글 파일 선택 창 대신 화면 주소의 sheetPreview 로 시트를 고른다
 // (/newsheet?sheetPreview=issues). 없거나 all 이면 success 다. 시트를 읽은 답은 이렇다.
@@ -172,6 +174,7 @@ const getDefaultTabs = (rosterTab) => [
 // isSaveFailure: 시트와 관계없이 저장에서 난 실패. 다른 시트로 다시 골라도 같은 답을 준다.
 // isSavedAnyway: 답은 못 받았지만 저장은 끝났다.
 // isSameContent: 시트의 내용이 저장된 명단과 같다. 서버는 명단을 다시 저장하지 않고 반영 시각만 바꾼다.
+// syncedSecondsAgo: 새로고침한 때에서 몇 초 전에 반영한 페이지인지. 없으면 4일 전이다.
 // getTabs      : 시트의 지금 탭. 없으면 getDefaultTabs() 다.
 const SHEET_CASES = [
   { name: 'success', eventTitle: '학생회비 납부 여부 조회' },
@@ -201,6 +204,7 @@ const SHEET_CASES = [
       { retryAfterSeconds: 12 },
     ),
   },
+  { name: 'locked', eventTitle: '화면을 열 때부터 반영이 잠김', syncedSecondsAgo: 6 },
   {
     name: 'many-issues',
     eventTitle: '1-16 확인할 행이 많음',
@@ -393,11 +397,14 @@ const parsePageUrl = (url) => {
   return { sheetCase: SHEET_CASES.find((item) => item.name === name), action, searchParams }
 }
 
+// 이 파일은 새로고침할 때마다 한 번 불러온다.
+const LOADED_AT = Date.now()
+
 // 반영하거나 다시 골라서 바뀐 값
 const changedEvents = new Map()
 const changedColumns = new Map()
 
-const getEvent = ({ name, eventTitle, spreadsheetName, tabTitle }) => ({
+const getEvent = ({ name, eventTitle, spreadsheetName, tabTitle, syncedSecondsAgo }) => ({
   id: `preview-sheet-${name}`,
   eventTitle,
   eventType: 'FILE',
@@ -410,9 +417,18 @@ const getEvent = ({ name, eventTitle, spreadsheetName, tabTitle }) => ({
   sheetSpreadsheetId: `preview-spreadsheet-${name}`,
   sheetTabId: 0,
   sheetTabName: tabTitle ?? '납부 확인',
-  sheetSyncedAt: daysFromToday(-4, 18, 5),
+  sheetSyncedAt: syncedSecondsAgo
+    ? toServerTime(new Date(LOADED_AT - syncedSecondsAgo * 1000))
+    : daysFromToday(-4, 18, 5),
   ...changedEvents.get(name),
 })
+
+// 로그인해서 읽는 목록과 상세에만 있는 값을 더한다. 30초가 지났으면 null 이다.
+const getPrivateEvent = (sheetCase) => {
+  const event = getEvent(sheetCase)
+  const remaining = 30 - (Date.now() - new Date(event.sheetSyncedAt)) / 1000
+  return { ...event, sheetSyncRetryAfterSeconds: remaining > 0 ? Math.ceil(remaining) : null }
+}
 
 const getColumns = ({ name }) =>
   changedColumns.get(name) ?? {
@@ -534,7 +550,7 @@ export const pickSheetPreview = (search) => {
 // 진행 중 목록에 더할 카드. search 는 화면 주소의 쿼리 문자열이다.
 export const getSheetPreviewEvents = (search) => {
   const isAll = new URLSearchParams(search).get('sheetPreview') === 'all'
-  return (isAll ? SHEET_CASES : SHEET_CASES.slice(0, 2)).map(getEvent)
+  return (isAll ? SHEET_CASES : SHEET_CASES.slice(0, 2)).map(getPrivateEvent)
 }
 
 export const getSheetPreview = (url) => {
@@ -542,7 +558,7 @@ export const getSheetPreview = (url) => {
   if (!sheetCase || action !== '') return notFound(url)
   return Promise.resolve({
     success: true,
-    data: structuredClone({ ...getEvent(sheetCase), ...getColumns(sheetCase) }),
+    data: structuredClone({ ...getPrivateEvent(sheetCase), ...getColumns(sheetCase) }),
   })
 }
 

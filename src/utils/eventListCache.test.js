@@ -58,6 +58,9 @@ const sheetSync = {
   sheetSyncedAt: '2026-12-28T14:20:12',
 }
 
+// 반영한 뒤의 잠금은 sheetSyncStore 가 새로 건다. 목록에 있던 값은 앞선 반영의 것이라 비운다.
+const syncedEvent = { ...sheetSync, sheetSyncCooldownUntil: null }
+
 test('시트를 반영하면 목록 캐시에서 그 페이지의 인원, 시트 이름, 탭 이름, 반영 시각만 맞춘다', async () => {
   await fillCache()
   const { fetchedAt } = getEventListCache()
@@ -66,9 +69,16 @@ test('시트를 반영하면 목록 캐시에서 그 페이지의 인원, 시트
   updateCachedSheetSync('file-2', { ...sheetSync, missingRowCount: 2 })
 
   const cache = getEventListCache()
-  assert.deepEqual(cache.events, [events[0], { ...events[1], ...sheetSync }])
+  assert.deepEqual(cache.events, [events[0], { ...events[1], ...syncedEvent }])
   assert.equal(cache.count, 2)
   assert.equal(cache.fetchedAt, fetchedAt)
+})
+
+test('시트를 반영하면 앞서 읽은 목록의 잠금은 비운다', async () => {
+  const locked = { ...events[1], sheetSyncCooldownUntil: Date.now() + 5000 }
+  await loadEventList(async () => ({ events: [locked], count: 1 }))
+  updateCachedSheetSync('file-2', sheetSync)
+  assert.equal(getEventListCache().events[0].sheetSyncCooldownUntil, null)
 })
 
 test('반영한 결과에 시트와 탭의 ID 가 있을 때만 시트 링크를 바꾼다', async () => {
@@ -76,12 +86,14 @@ test('반영한 결과에 시트와 탭의 ID 가 있을 때만 시트 링크를
   await loadEventList(async () => ({ events: [connected], count: 1 }))
 
   updateCachedSheetSync('file-2', sheetSync)
-  assert.deepEqual(getEventListCache().events, [{ ...connected, ...sheetSync }])
+  assert.deepEqual(getEventListCache().events, [{ ...connected, ...syncedEvent }])
 
   // 첫 탭의 ID 는 0 이다.
   const relinked = { ...sheetSync, sheetSpreadsheetId: 'sheet-b', sheetTabId: 0 }
   updateCachedSheetSync('file-2', relinked)
-  assert.deepEqual(getEventListCache().events, [{ ...connected, ...relinked }])
+  assert.deepEqual(getEventListCache().events, [
+    { ...connected, ...relinked, sheetSyncCooldownUntil: null },
+  ])
 })
 
 test('목록 캐시가 없거나 그 페이지가 없으면 시트를 반영해도 아무것도 바꾸지 않는다', async () => {
@@ -105,7 +117,7 @@ test('목록을 조회하는 중에 시트를 반영하면 반영하기 전에 �
   release()
   await loading
 
-  assert.deepEqual(getEventListCache().events[1], { ...events[1], ...sheetSync })
+  assert.deepEqual(getEventListCache().events[1], { ...events[1], ...syncedEvent })
 })
 
 // 대시보드의 '다시 시도'와 인증 복구 뒤 자동 재조회(useFetchEvents)가 기대는 동작.
@@ -196,7 +208,7 @@ test('최신 정보를 읽는 사이에 다른 카드의 반영이 끝나면 새
   slow.answerWith([events[0]])
 
   assert.equal(await reloading, false)
-  assert.deepEqual(getEventListCache().events, [events[0], { ...events[1], ...sheetSync }])
+  assert.deepEqual(getEventListCache().events, [events[0], { ...events[1], ...syncedEvent }])
 })
 
 test('최신 정보를 읽지 못하면 오류를 그대로 넘기고 보던 목록을 둔다', async () => {

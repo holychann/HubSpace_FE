@@ -53,6 +53,7 @@ test('FILE 상세 응답에서 화면이 쓰는 값만 꺼낸다', () => {
     sheetTabId: null,
     sheetTabName: null,
     sheetSyncedAt: null,
+    sheetSyncCooldownUntil: null,
   })
 })
 
@@ -69,6 +70,26 @@ test('시트로 만든 페이지는 네 필드를 그대로 돌려주고, 없으
 
   assert.equal(toAdminEventDetail(respond(fileData)).sheetSpreadsheetId, null)
   assert.equal(toAdminEventDetail(respond(formData)).sheetSpreadsheetId, null)
+})
+
+test('반영이 잠긴 남은 초는 답을 받은 때를 기준으로 끝나는 때로 바꾼다', () => {
+  const receivedAt = NOW.getTime()
+  const getCooldownUntil = (sheetSyncRetryAfterSeconds) =>
+    toAdminEventDetail(respond({ ...fileData, sheetSyncRetryAfterSeconds }), receivedAt)
+      .sheetSyncCooldownUntil
+  assert.equal(getCooldownUntil(24), receivedAt + 24_000)
+  // null 은 잠기지 않은 페이지, undefined 는 이 값을 주지 않는 이전 서버다.
+  for (const seconds of [null, undefined, 0]) {
+    assert.equal(getCooldownUntil(seconds), null, String(seconds))
+  }
+
+  // 시각을 넘기지 않으면 지금부터 센다.
+  const before = Date.now()
+  const { sheetSyncCooldownUntil } = toAdminEventDetail(
+    respond({ ...fileData, sheetSyncRetryAfterSeconds: 10 }),
+  )
+  assert.ok(sheetSyncCooldownUntil >= before + 10_000)
+  assert.ok(sheetSyncCooldownUntil <= Date.now() + 10_000)
 })
 
 test('FORM 상세 응답은 폼 주소를 담고 표시 항목이 없으면 빈 배열로 둔다', () => {

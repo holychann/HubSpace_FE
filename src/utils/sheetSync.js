@@ -24,14 +24,30 @@ export const getRemainingCooldownMs = (cooldownUntil, now) => {
   return remaining > 0 && remaining <= SYNC_COOLDOWN_MS ? remaining : 0
 }
 
-/** 안내가 남은 시간을 적고 있는 잠금이 끝나는 때(ms). 적지 않는 상태면 null 이다. */
+// 서버가 알려 준 남은 초. 얼마나 남았는지 알 수 없으면 가장 길게 본다.
+const toRetryAfterMs = (seconds) =>
+  Number.isFinite(seconds)
+    ? Math.min(Math.max(seconds * 1000, 1000), SYNC_COOLDOWN_MS)
+    : SYNC_COOLDOWN_MS
+
+/**
+ * 목록과 상세의 답에 있는 남은 초(sheetSyncRetryAfterSeconds)를 잠금이 끝나는 때(ms)로 바꾼다.
+ * 잠기지 않았거나(null) 이 값을 주지 않는 이전 서버면(undefined) null 이다.
+ * 답을 받자마자 바꿔야 한다. 목록은 60초 동안 메모리에 남아, 초를 그대로 두면 화면에 돌아올 때마다 처음부터 다시 센다.
+ */
+export const toSheetSyncCooldownUntil = (retryAfterSeconds, now = Date.now()) =>
+  Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+    ? now + toRetryAfterMs(retryAfterSeconds)
+    : null
+
+/** 안내나 버튼이 남은 시간을 적고 있는 잠금이 끝나는 때(ms). 적지 않는 상태면 null 이다. */
 export const getCountdownEnd = ({ status, startedAt, cooldownUntil }) =>
   status === 'unchanged' ? startedAt + SYNC_LOCK_MS : (cooldownUntil ?? null)
 
 /**
  * 화면이 남은 시간을 셀 때 쓰는 지금 시각. 잠금이 끝나는 때(endsAt)에서 남은 초를 올림한 만큼 뺀다.
  * 같은 초 안에서는 같은 값이어야 useSyncExternalStore 가 바뀌지 않은 것으로 본다.
- * 실제 시각을 앞서면 스토어가 아직 막는 동안 버튼과 닫기가 먼저 켜져 눌러도 아무 일이 없으므로 앞서지 않게 하고,
+ * 실제 시각을 앞서면 스토어가 아직 막는 동안 버튼이 먼저 켜져 눌러도 아무 일이 없으므로 앞서지 않게 하고,
  * 잠금이 시작하는 때와 끝나는 때는 실제 시각과 함께 지나 화면과 스토어의 판단이 어긋나지 않게 한다.
  */
 export const getCountdownTime = (endsAt, now) =>
@@ -49,11 +65,24 @@ const STARTABLE_STATUSES = [
 
 // 다시 고른 시트를 저장할 수 있는지. 반영 중이거나 결과를 모르는 동안에는 못 한다.
 // 시트나 탭, 항목을 바꾸는 일이라 되풀이가 아니므로 반영이 끝난 뒤의 잠금은 보지 않는다.
+// 안내를 닫을 수 있는지도 같다. 반영이 끝난 뒤의 잠금은 버튼이 스스로 알리므로 그동안에도 닫는다.
 export const canStartSave = ({ status }) => STARTABLE_STATUSES.includes(status)
 
 // '시트 내용 반영' 버튼을 켜 둘지. 반영이 끝난 뒤 잠긴 동안에도 끈다.
 export const canStartSync = (state, now) =>
   canStartSave(state) && getRemainingCooldownMs(state.cooldownUntil, now) === 0
+
+/**
+ * 지금 '시트 내용 반영'을 잠그고 있는 때(ms). 상태의 잠금과 목록이나 상세가 준 잠금(cooldownUntil) 가운데 남아 있는 더 늦은 것이고,
+ * 남은 것이 없으면 null 이다. 반영 중이거나 결과를 모르면 2분 잠금이 따로 있어 null 이다.
+ * 화면이 그리는 중에도 부르므로 계산만 한다.
+ */
+export const getActiveCooldownUntil = (state, cooldownUntil, now) => {
+  if (!canStartSave(state)) return null
+  const remaining = getRemainingCooldownMs(state.cooldownUntil, now)
+  if (getRemainingCooldownMs(cooldownUntil, now) > remaining) return cooldownUntil
+  return remaining > 0 ? state.cooldownUntil : null
+}
 
 // 사유를 아는 실패. reason 은 SHEET_SYNC_COPY.failed 의 이름이다.
 const KNOWN_FAILURES = new Map([
@@ -77,12 +106,6 @@ const getServerError = (error) => {
     retryAfterSeconds: detail?.retryAfterSeconds,
   }
 }
-
-// 서버가 알려 준 남은 초. 얼마나 남았는지 알 수 없으면 가장 길게 본다.
-const toRetryAfterMs = (seconds) =>
-  Number.isFinite(seconds)
-    ? Math.min(Math.max(seconds * 1000, 1000), SYNC_COOLDOWN_MS)
-    : SYNC_COOLDOWN_MS
 
 const isResultUnknown = (error) =>
   isResultUnknownError(error) ||
@@ -201,15 +224,13 @@ const getRetryLine = (startedAt, now, isRelinking) => {
   return { text: retryAfter(remaining), strong: `${remaining} 뒤` }
 }
 
-// 반영이 끝난 뒤 잠긴 동안의 남은 시간. 잠겨 있지 않거나 지금 시각을 모르면 null 이다.
-const getCooldownLine = ({ cooldownUntil }, now) => {
+/** 반영이 끝난 뒤 잠긴 동안 '시트 내용 반영' 버튼에 적을 남은 시간('30초'). 잠겨 있지 않으면 null 이다. */
+export const getCooldownText = ({ cooldownUntil }, now) => {
   const ms = getRemainingCooldownMs(cooldownUntil, now)
-  if (ms === 0) return null
-  const remaining = formatRemaining(ms)
-  return { text: COPY.cooldown.retryAfter(remaining), strong: `${remaining} 뒤` }
+  return ms > 0 ? formatRemaining(ms) : null
 }
 
-const getResultContent = (state, now) => {
+const getResultContent = (state) => {
   const count = formatCount(state.sheet.count)
   return {
     tone: 'success',
@@ -217,7 +238,6 @@ const getResultContent = (state, now) => {
     lines: [
       state.isSameContent && COPY.sameContent.description(count),
       state.isIssuesUnknown && COPY.issuesUnknown,
-      getCooldownLine(state, now),
     ].filter(Boolean),
     issues: state.issues ? { title: COPY.issues.title, lines: state.issues } : null,
   }
@@ -229,13 +249,9 @@ const getNoticeContent = (state, event, now, isRelinking) => {
       return { tone: 'progress', title: COPY.syncing.title, lines: [COPY.syncing.description] }
     case 'success':
     case 'warning':
-      return getResultContent(state, now)
+      return getResultContent(state)
     case 'cooldown':
-      return {
-        tone: 'unknown',
-        title: COPY.cooldown.title,
-        lines: [getCooldownLine(state, now)].filter(Boolean),
-      }
+      return { tone: 'unknown', title: COPY.cooldown.title, lines: [] }
     case 'failed':
       return {
         tone: 'error',
@@ -289,7 +305,7 @@ const toLine = (line) => (typeof line === 'string' ? { text: line, strong: null 
  * 상태에 맞는 안내. 보일 것이 없으면(idle) null 이다.
  * @param state sheetSyncStore 의 상태
  * @param event 지금 카드가 보여 주는 페이지. 탭 이름과 반영 시각을 쓴다
- * @param now   지금 시각(ms). 남은 시간을 셀 때만 쓴다. 없으면 반영이 끝난 뒤의 잠금은 풀린 것으로 본다
+ * @param now   지금 시각(ms). 결과를 모를 때(unchanged)의 남은 시간을 셀 때만 쓴다
  * @param isRelinking 상세정보에서 다시 고르는 중인지. 그때는 '시트 내용 반영' 버튼이 없어 '저장'을 가리킨다
  * @returns {{
  *   tone: 'progress' | 'success' | 'error' | 'unknown',
@@ -310,8 +326,8 @@ export const getSyncNotice = (state, event, now, isRelinking = false) => {
     link: null,
     ...content,
     lines: content.lines.map(toLine),
-    // 버튼이 꺼진 까닭을 알리는 안내는 버튼이 다시 켜질 때까지 닫지 못한다.
-    canDismiss: canStartSync(state, now),
+    // 반영 중이거나 결과를 모르는 동안의 안내는 버튼이 꺼진 까닭을 알리므로 닫지 못한다.
+    canDismiss: canStartSave(state),
   }
 }
 
@@ -322,12 +338,11 @@ export const getSyncNotice = (state, event, now, isRelinking = false) => {
 export const getSyncAnnouncement = (state, event, isRelinking = false) => {
   if (state.status === 'checking') return COPY.unknown.checking
 
-  // 지금 시각을 넘기지 않아 반영이 끝난 뒤의 잠금은 남은 시간의 줄이 없다.
   const notice = getSyncNotice(state, event, undefined, isRelinking)
   if (!notice || notice.tone === 'error') return ''
 
   const { title, lines, issues } = notice
-  // unchanged 는 시각이 없어도 둘째 줄에 남은 시간을 적으므로 뺀다.
+  // unchanged 는 둘째 줄에 남은 시간을 적으므로 뺀다.
   const steadyLines = state.status === 'unchanged' ? lines.slice(0, 1) : lines
   return [title, ...steadyLines, issues?.title, ...(issues?.lines ?? [])]
     .filter(Boolean)

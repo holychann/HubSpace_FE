@@ -15,6 +15,11 @@ export const SHEET_ROW_COPY = {
   sync: '시트 내용 반영',
   // 1-18
   syncing: '반영 중',
+  // 시안에 없다. 확정(2026-12-29). 반영이 끝난 뒤 30초 동안 꺼진 버튼에 적는다. remaining 은 '30초'
+  syncCooldown: (remaining) => `${remaining} 뒤 다시 반영`,
+  // 시안에 없다. 화면 낭독기만 읽는 그동안의 버튼 이름이다. 초마다 바뀌는 글자를 이름으로 두면
+  // 버튼에 포커스가 있는 동안 매초 읽는 낭독기가 있다
+  syncCooldownLabel: '잠시 뒤 다시 반영',
   open: '시트 열기',
   // 시안에 없다. 화면 낭독기만 읽는 시트 링크의 이름이다. 보이는 글자(open)를 그대로 담는다
   openLabel: (name) => `'${name}' 시트 열기 (새 탭)`,
@@ -42,13 +47,9 @@ export const SHEET_SYNC_COPY = {
     title: '시트에 바뀐 내용이 없어요',
     description: (count) => `명단은 ${count}명 그대로예요.`,
   },
-  // 시안에 없다. 확정(2026-12-29). 반영이 끝난 뒤 30초 동안 버튼이 꺼져 있을 때
-  cooldown: {
-    // 이 화면이 모르는 사이에 반영돼 서버가 받지 않았을 때의 제목. 실패가 아니다
-    title: '방금 반영했어요',
-    // 성공과 '바뀐 내용 없음' 아래에도 붙는다. remaining 은 '12초'
-    retryAfter: (remaining) => `${remaining} 뒤부터 다시 반영할 수 있어요.`,
-  },
+  // 시안에 없다. 확정(2026-12-29). 이 화면이 모르는 사이에 반영돼 서버가 받지 않았을 때. 실패가 아니다.
+  // 남은 시간은 버튼(SHEET_ROW_COPY.syncCooldown)에만 적는다
+  cooldown: { title: '방금 반영했어요' },
   // 1-12. 답을 받지 못해 확인할 행이 있는지 모를 때
   issuesUnknown: '확인할 행이 있는지는 다시 반영하면 볼 수 있어요.',
   // 1-03, 1-16

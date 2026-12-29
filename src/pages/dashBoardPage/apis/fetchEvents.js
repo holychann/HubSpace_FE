@@ -11,14 +11,9 @@ import {
   subscribeEventListCache,
 } from '../../../utils/eventListCache'
 import { createSingleFlight } from '../../../utils/singleFlight'
+import { toEventList } from '../utils/eventList'
 
-const fetchEventList = async () => {
-  const res = await apiGetPrivate('/v1/events')
-  const payload = res?.data ?? res
-  const eventList = Array.isArray(payload?.events) ? payload.events : []
-  const totalCount = typeof payload?.count === 'number' ? payload.count : eventList.length
-  return { events: eventList, count: totalCount }
-}
+const fetchEventList = async () => toEventList(await apiGetPrivate('/v1/events'))
 
 const notifyRefreshFailure = () =>
   toast.error('조회 페이지 목록을 갱신하지 못했습니다.', { duration: 2000 })

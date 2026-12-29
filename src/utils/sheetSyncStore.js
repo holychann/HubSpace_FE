@@ -1,13 +1,16 @@
 // 페이지마다 시트 내용 반영이 어디까지 됐는지. 상세정보에서 시트를 다시 골라 저장하는 것도 서버가 시트를 읽어 반영하므로 함께 다룬다.
 // 최대 65초가 걸려 그사이 화면을 나갔다 돌아올 수 있으므로 화면 밖에 둔다.
 // 안내와 반영이 끝난 뒤의 30초 잠금은 메모리에만 두고, 누른 시각만 브라우저에 적는다(sheetSyncLock.js).
-// 30초 잠금은 서버가 기준이라, 새로 연 화면은 눌렀을 때 서버의 거절(SHEET-429)로 잠근다.
+// 30초 잠금은 서버가 기준이라, 새로 연 화면은 목록과 상세가 준 남은 시간(sheetSyncCooldownUntil)으로 처음부터 잠그고,
+// 그 뒤에 다른 기기가 반영했으면 눌렀을 때 서버의 거절(SHEET-429)로 잠근다.
 // 브라우저 전역에 기대지 않아 node --test 로 검사한다.
 import { updateCachedSheetSync } from './eventListCache.js'
 import {
   SYNC_COOLDOWN_MS,
   canStartSave,
   canStartSync,
+  getActiveCooldownUntil,
+  getRemainingCooldownMs,
   getRemainingLockMs,
   toSyncOutcome,
 } from './sheetSync.js'
@@ -95,10 +98,25 @@ export const createSheetSyncStore = ({
     return states.get(eventId)
   }
 
-  // 버튼을 다시 켠다. 새 명단이 저장됐으면(sheet) 대시보드의 카드도 맞춘다.
-  const finish = (eventId, outcome) => {
+  // 상태에 cooldownUntil 까지의 잠금을 더하고 그때 풀리게 한다. 이미 더 늦게까지 잠겼거나 지난 때면 상태를 그대로 돌려준다.
+  const withCooldown = (eventId, state, cooldownUntil) => {
+    const until = getActiveCooldownUntil(state, cooldownUntil, now())
+    if (until === null || until === state.cooldownUntil) return state
+    schedule(eventId, endCooldown, until - now())
+    return { ...state, cooldownUntil: until }
+  }
+
+  // 목록이나 상세가 준 잠금을 적는다. 반영 중이거나 결과를 모르면 2분 잠금과 그 타이머를 그대로 둔다.
+  const seedCooldown = (eventId, cooldownUntil) => {
+    const state = getState(eventId)
+    const lockedState = withCooldown(eventId, state, cooldownUntil)
+    if (lockedState !== state) setState(eventId, lockedState)
+  }
+
+  // 받은 답을 보여 주고 cooldownUntil 까지 반영을 잠근다. 새 명단이 저장됐으면(sheet) 대시보드의 카드도 맞춘다.
+  const finish = (eventId, outcome, cooldownUntil) => {
     if (outcome.sheet) updateCachedSheetSync(eventId, outcome.sheet)
-    setState(eventId, outcome)
+    setState(eventId, withCooldown(eventId, outcome, cooldownUntil))
   }
 
   const waitForResult = (eventId, status, lock) => {
@@ -109,23 +127,19 @@ export const createSheetSyncStore = ({
   // 반영이 끝난 뒤의 잠금을 푼다. 성공 안내는 남기고, 잠금만 알리던 안내는 치운다.
   const endCooldown = (eventId) => {
     const state = { ...getState(eventId) }
+    // 브라우저가 타이머를 조금 일찍 불렀다. 지금 풀면 서버가 아직 받지 않는다.
+    const remaining = getRemainingCooldownMs(state.cooldownUntil, now())
+    if (remaining > 0) {
+      schedule(eventId, endCooldown, remaining)
+      return
+    }
     delete state.cooldownUntil
     setState(eventId, state.status === 'cooldown' ? IDLE : state)
   }
 
-  // 받은 답을 보여 주고, 반영이 끝난 것이면 다음 반영을 잠근다.
-  const finishRun = (eventId, outcome) => {
-    const cooldownMs = getCooldownMs(outcome)
-    if (cooldownMs === 0) {
-      finish(eventId, outcome)
-      return
-    }
-    finish(eventId, { ...outcome, cooldownUntil: now() + cooldownMs })
-    schedule(eventId, endCooldown, cooldownMs)
-  }
-
   // send 를 불러 반영하고 결과를 돌려준다. 그사이 세션이 바뀌었으면 null 이다. 시작할 수 있는지는 부르는 쪽이 본다.
   const run = async (eventId, syncedAtBefore, send) => {
+    const { cooldownUntil } = getState(eventId)
     // 잠긴 동안 시작한 저장을 앞선 잠금의 타이머가 끝난 것으로 덮지 않게 한다.
     getSession().timers.delete(eventId)
 
@@ -147,12 +161,18 @@ export const createSheetSyncStore = ({
     if (outcome.status !== 'unknown') clearSyncLock(storage, eventId, lock.startedAt)
     if (getSession() !== startedSession) return null
 
-    if (outcome.status === 'unknown') waitForResult(eventId, 'unknown', lock)
-    else finishRun(eventId, outcome)
+    if (outcome.status === 'unknown') {
+      waitForResult(eventId, 'unknown', lock)
+      return outcome
+    }
+    const cooldownMs = getCooldownMs(outcome)
+    // 저장하지 못했으면 서버의 반영 시각은 그대로라 앞선 반영의 잠금이 이어진다.
+    finish(eventId, outcome, cooldownMs > 0 ? now() + cooldownMs : cooldownUntil)
     return outcome
   }
 
-  const sync = async (eventId, syncedAtBefore) => {
+  const sync = async (eventId, syncedAtBefore, cooldownUntil) => {
+    seedCooldown(eventId, cooldownUntil)
     if (!canStartSync(getState(eventId), now())) return null
     return run(eventId, syncedAtBefore, () => syncSheet(eventId).then(toSyncOutcome, toSyncOutcome))
   }
@@ -177,15 +197,15 @@ export const createSheetSyncStore = ({
     setState(eventId, { status: 'checking', ...lock })
 
     const startedSession = getSession()
-    const sheet = await fetchEvent(eventId)
-      .then(toSheet)
-      .catch(() => null)
+    const event = await fetchEvent(eventId).catch(() => null)
     if (getSession() !== startedSession) return
+    const sheet = event && toSheet(event)
 
     if (sheet && sheet.sheetSyncedAt !== syncedAtBefore) {
       clearSyncLock(storage, eventId, startedAt)
-      // 시각만으로는 확인할 행이 있었는지 알 수 없다.
-      finish(eventId, { status: 'success', sheet, isIssuesUnknown: true })
+      // 시각만으로는 확인할 행이 있었는지 알 수 없다. 언제 끝났는지는 모르므로 서버가 준 남은 시간만큼만 잠근다.
+      const outcome = { status: 'success', sheet, isIssuesUnknown: true }
+      finish(eventId, outcome, event.sheetSyncCooldownUntil)
     } else if (isLocked) {
       // 2분이 지나기 전에 읽은 것이다. 답이 늦어 그사이 2분이 지났으면 바로 한 번 더 읽는다.
       waitForResult(eventId, sheet ? 'unchanged' : 'unknown', lock)
@@ -200,6 +220,7 @@ export const createSheetSyncStore = ({
   return {
     /**
      * 반영한다. syncedAtBefore 는 누를 때 화면이 보여 주던 반영 시각이다. 버튼이 꺼져 있을 상태면 아무 일도 하지 않는다.
+     * cooldownUntil 은 그때 화면이 보여 주던 페이지의 sheetSyncCooldownUntil 이다. 화면이 seedCooldown 을 부르기 전에 눌러도 막는다.
      * 반영이 끝나면 30초 동안, 서버가 간격 때문에 받지 않았으면 서버가 알려 준 시간만큼 상태에 cooldownUntil(ms)을 두고 잠근다
      */
     sync,
@@ -211,10 +232,16 @@ export const createSheetSyncStore = ({
     relink,
     /** 결과를 모를 때 반영 시각을 읽어 끝났는지 확인한다 */
     check,
-    /** 안내를 닫는다. 버튼이 꺼진 동안의 안내는 닫히지 않는다 */
+    /** 안내를 닫는다. 반영이 끝난 뒤의 잠금은 남고, 반영 중이거나 결과를 모르는 동안의 안내는 닫히지 않는다 */
     dismiss: (eventId) => {
-      if (canStartSync(getState(eventId), now())) setState(eventId, IDLE)
+      const state = getState(eventId)
+      if (canStartSave(state)) setState(eventId, withCooldown(eventId, IDLE, state.cooldownUntil))
     },
+    /**
+     * 목록이나 상세의 sheetSyncCooldownUntil 까지 반영을 잠그고 화면에 알린다. 이미 더 늦게까지 잠겼거나 2분 잠금이면 그대로 둔다.
+     * 그리는 중에는 부르지 않는다. 그때는 getActiveCooldownUntil 로 계산만 한다
+     */
+    seedCooldown,
     /** 이 페이지의 상태. 바뀌지 않았으면 같은 객체다. 보일 안내는 getSyncNotice 로 만든다 */
     getState,
     /** 상태가 바뀔 때마다 부른다 */

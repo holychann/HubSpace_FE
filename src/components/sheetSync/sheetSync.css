@@ -101,6 +101,12 @@
   cursor: default;
 }
 
+/* 남은 초를 적는 동안. 숫자의 폭을 맞추고, 한 자리가 되거나 다시 켜질 때도 옆의 링크가 밀리지 않게 평소의 폭(127px)을 지킨다. */
+.sheetSyncRow__button--cooldown {
+  min-width: 127px;
+  font-variant-numeric: tabular-nums;
+}
+
 .sheetSyncRow__buttonIcon {
   flex: none;
   width: 15px;

@@ -74,6 +74,7 @@ export const updateCachedEventTitle = (eventId, eventTitle) => {
 
 // 시트를 반영한 뒤 카드가 보여 주는 값만 맞춘다. 제목 수정처럼 fetchedAt 은 그대로 둔다.
 // 시트와 탭의 ID 는 상세를 다시 읽어 안 결과에만 있다. 없으면 카드의 시트 링크를 그대로 둔다.
+// 목록을 읽을 때의 잠금(sheetSyncCooldownUntil)은 앞선 반영의 것이라 비운다. 새 잠금은 sheetSyncStore 가 쥔다.
 export const updateCachedSheetSync = (
   eventId,
   { count, fileName, sheetSpreadsheetId, sheetTabId, sheetTabName, sheetSyncedAt },
@@ -85,6 +86,7 @@ export const updateCachedSheetSync = (
     fileName,
     sheetTabName,
     sheetSyncedAt,
+    sheetSyncCooldownUntil: null,
     ...(sheetSpreadsheetId && { sheetSpreadsheetId, sheetTabId }),
   }
   setSnapshot({

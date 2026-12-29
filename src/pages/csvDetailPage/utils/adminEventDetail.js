@@ -1,11 +1,13 @@
 import { formatDate, isCount, toCountText } from '../../dashBoardPage/utils/formatStrings.js'
 import { getExpiration } from '../../../utils/eventExpiration.js'
 import { toFileNameLabel } from '../../../utils/fileNameLabel.js'
+import { toSheetSyncCooldownUntil } from '../../../utils/sheetSync.js'
 
 const LOAD_ERROR_MESSAGE = '페이지 정보를 불러오지 못했습니다.'
 
 // 이벤트 상세 응답에서 상세정보 화면(FILE·FORM)이 쓰는 값만 꺼낸다. 이 API 는 실패해도 HTTP 200 에 success: false 로 응답할 수 있다.
-export const toAdminEventDetail = (res) => {
+// now 는 응답을 받은 때(ms)다.
+export const toAdminEventDetail = (res, now = Date.now()) => {
   if (res?.success !== true || !res.data) {
     throw new Error(res?.error?.errorMessage || LOAD_ERROR_MESSAGE)
   }
@@ -27,6 +29,7 @@ export const toAdminEventDetail = (res) => {
     sheetTabId,
     sheetTabName,
     sheetSyncedAt,
+    sheetSyncRetryAfterSeconds,
   } = res.data
   if (!Array.isArray(searchColumns)) throw new Error(LOAD_ERROR_MESSAGE)
 
@@ -54,6 +57,8 @@ export const toAdminEventDetail = (res) => {
     sheetTabName: sheetTabName ?? null,
     // 마지막으로 시트 내용을 반영한 시각(시간대 없는 'YYYY-MM-DDTHH:mm:ss')
     sheetSyncedAt: sheetSyncedAt ?? null,
+    // 마지막 반영에서 30초가 지나지 않아 다시 반영할 수 없으면 그 잠금이 끝나는 때(ms)
+    sheetSyncCooldownUntil: toSheetSyncCooldownUntil(sheetSyncRetryAfterSeconds, now),
   }
 }
 

@@ -2,7 +2,14 @@
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { clearEventListCache, getEventListCache, loadEventList } from './eventListCache.js'
-import { SYNC_COOLDOWN_MS, SYNC_LOCK_MS, getSyncNotice } from './sheetSync.js'
+import { toEventList } from '../pages/dashBoardPage/utils/eventList.js'
+import {
+  SYNC_COOLDOWN_MS,
+  SYNC_LOCK_MS,
+  getActiveCooldownUntil,
+  getCooldownText,
+  getSyncNotice,
+} from './sheetSync.js'
 import { createSheetSyncStore } from './sheetSyncStore.js'
 
 const ID = '812345678901234567'
@@ -104,6 +111,11 @@ const setup = ({ storage = createStorage() } = {}) => {
     }
     await flush()
   }
+  // 걸어 둔 타이머를 제때보다 일찍 부른다.
+  const fireTimersEarly = async () => {
+    for (const timer of timers.splice(0)) timer.callback()
+    await flush()
+  }
   // 마지막으로 보낸 요청의 답
   const answer = async ({ calls }, method, value) => {
     calls.at(-1)[method](value)
@@ -115,6 +127,7 @@ const setup = ({ storage = createStorage() } = {}) => {
     clock,
     session,
     advance,
+    fireTimersEarly,
     syncCalls: sync.calls,
     relinkCalls: relink.calls,
     readCalls: read.calls,
@@ -247,7 +260,9 @@ test('시각이_바뀌었으면_성공으로_바꾸고_기록을_지운다', asy
     isIssuesUnknown: true,
   })
   assert.equal(storage.store.size, 0)
-  assert.deepEqual(getEventListCache().events, [{ ...EVENT, ...SHEET }])
+  assert.deepEqual(getEventListCache().events, [
+    { ...EVENT, ...SHEET, sheetSyncCooldownUntil: null },
+  ])
 
   // 앞서 걸어 둔 타이머가 끝나도 다시 읽지 않는다.
   await advance(SYNC_LOCK_MS)
@@ -368,7 +383,10 @@ test('성공하면_목록_캐시를_고친다', async () => {
   store.sync(ID, BEFORE)
   await answerSync('resolve', ISSUES_RESULT)
   assert.equal(store.getState(ID).status, 'warning')
-  assert.deepEqual(getEventListCache().events, [{ ...EVENT, ...SHEET }, other])
+  assert.deepEqual(getEventListCache().events, [
+    { ...EVENT, ...SHEET, sheetSyncCooldownUntil: null },
+    other,
+  ])
 
   await advance(SYNC_COOLDOWN_MS)
   const before = getEventListCache()
@@ -578,7 +596,7 @@ test('저장의_결과를_나중에_확인하면_카드의_링크도_새_시트�
   }
   store.check(ID)
   await answerRead('resolve', saved)
-  assert.deepEqual(getEventListCache().events, [saved])
+  assert.deepEqual(getEventListCache().events, [{ ...saved, sheetSyncCooldownUntil: null }])
 })
 
 // 반영을 눌러 바로 성공한 때까지
@@ -642,7 +660,6 @@ test('서버가_거절하면_남은_초만큼_잠그고_끝나면_안내가_사�
 
   await advance(11_999)
   store.sync(ID, BEFORE)
-  store.dismiss(ID)
   assert.deepEqual([syncCalls.length, getStatus()], [1, 'cooldown'])
 
   await advance(1)
@@ -721,24 +738,101 @@ test('다시_고르기가_changed_false_로_성공해도_isSameContent_로_알�
   }
 })
 
-// 이 안내는 '확인할 행이 있는지는 다시 반영하면 볼 수 있어요.'라고 권한다.
-test('확인으로_성공이_된_반영은_잠그지_않는다', async () => {
-  const { store, syncCalls, answerRead } = await setupUnknown()
+test('확인으로_성공이_된_반영은_상세가_준_남은_시간만큼만_잠근다', async () => {
+  // 이 값을 주지 않는 이전 서버이거나 30초가 지났으면 바로 다시 반영할 수 있다.
+  for (const sheetSyncCooldownUntil of [undefined, null, STARTED_AT]) {
+    const { store, syncCalls, answerRead } = await setupUnknown()
+    store.check(ID)
+    await answerRead('resolve', { ...EVENT, ...SHEET, sheetSyncCooldownUntil })
+    assert.equal(store.getState(ID).status, 'success')
+    assert.equal('cooldownUntil' in store.getState(ID), false)
+    store.sync(ID, AFTER)
+    assert.equal(syncCalls.length, 2)
+  }
+
+  const { store, syncCalls, answerRead, advance } = await setupUnknown()
   store.check(ID)
-  await answerRead('resolve', { ...EVENT, ...SHEET })
-  assert.equal(store.getState(ID).status, 'success')
-  assert.equal(store.getState(ID).cooldownUntil, undefined)
+  const cooldownUntil = STARTED_AT + 18_000
+  await answerRead('resolve', { ...EVENT, ...SHEET, sheetSyncCooldownUntil: cooldownUntil })
+  assert.deepEqual(store.getState(ID), {
+    status: 'success',
+    sheet: { ...SHEET, ...LINK },
+    isIssuesUnknown: true,
+    cooldownUntil,
+  })
+  await advance(17_999)
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 1)
+  await advance(1)
   store.sync(ID, AFTER)
   assert.equal(syncCalls.length, 2)
 })
 
-test('잠긴_동안에는_안내를_닫지_못하고_끝나면_닫는다', async () => {
-  const { store, getStatus, advance } = await setupSynced()
-  store.dismiss(ID)
-  assert.equal(getStatus(), 'success')
+test('잠긴_동안_안내를_닫아도_잠금과_푸는_때는_그대로다', async () => {
+  const tooSoon = setup()
+  tooSoon.store.sync(ID, BEFORE)
+  await tooSoon.answerSync('reject', tooSoonError(30))
+  for (const { store, clock, syncCalls, advance } of [
+    await setupSynced(),
+    await setupSynced(ISSUES_RESULT),
+    await setupSynced({ ...RESULT, changed: false }),
+    tooSoon,
+  ]) {
+    await advance(10_000)
+    store.dismiss(ID)
+    const cooldownUntil = STARTED_AT + SYNC_COOLDOWN_MS
+    assert.deepEqual(store.getState(ID), { status: 'idle', cooldownUntil })
+    assert.equal(getSyncNotice(store.getState(ID), EVENT, clock.now), null)
+    assert.equal(getCooldownText(store.getState(ID), clock.now), '20초')
+
+    // 닫은 뒤에 다시 닫아도 같다.
+    store.dismiss(ID)
+    let count = 0
+    store.subscribe(() => count++)
+    await advance(19_999)
+    store.sync(ID, AFTER)
+    assert.deepEqual([syncCalls.length, count], [1, 0])
+
+    // 버튼을 다시 켜도록 화면에 알린다.
+    await advance(1)
+    assert.deepEqual([store.getState(ID), count], [{ status: 'idle' }, 1])
+    store.sync(ID, AFTER)
+    assert.equal(syncCalls.length, 2)
+  }
+})
+
+test('잠금이_끝난_뒤에_안내를_닫으면_평소로_돌아간다', async () => {
+  const { store, advance } = await setupSynced()
   await advance(SYNC_COOLDOWN_MS)
+  assert.equal(store.getState(ID).status, 'success')
   store.dismiss(ID)
-  assert.equal(getStatus(), 'idle')
+  assert.deepEqual(store.getState(ID), { status: 'idle' })
+})
+
+// 저장에 실패하면 서버의 반영 시각은 그대로라, 앞선 반영에서 30초가 지날 때까지 반영은 거절된다.
+test('잠긴_동안_다시_고른_시트를_저장하지_못하면_앞선_잠금이_이어진다', async () => {
+  const { store, syncCalls, relinkCalls, answerRelink, advance } = await setupSynced()
+  await advance(10_000)
+  store.relink(ID, AFTER, PAYLOAD, '최종 확인')
+  await advance(2000)
+  await answerRelink('reject', serverError(404, 'SHEET-404'))
+  assert.deepEqual(
+    [store.getState(ID).status, store.getState(ID).cooldownUntil],
+    ['failed', STARTED_AT + SYNC_COOLDOWN_MS],
+  )
+
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 1)
+  // 저장은 다시 할 수 있다.
+  store.relink(ID, AFTER, PAYLOAD, '최종 확인')
+  assert.equal(relinkCalls.length, 2)
+  await answerRelink('reject', serverError(404, 'SHEET-404'))
+
+  await advance(18_000)
+  assert.equal(store.getState(ID).status, 'failed')
+  assert.equal(store.getState(ID).cooldownUntil, undefined)
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 2)
 })
 
 test('앞_잠금의_타이머는_다음_반영의_잠금을_풀지_않는다', async () => {
@@ -768,6 +862,30 @@ test('타이머가_늦어도_30초가_지났으면_다시_보낸다', async () =
   assert.equal(store.getState(ID).cooldownUntil, clock.now + SYNC_COOLDOWN_MS)
 })
 
+// 브라우저가 타이머를 1ms 쯤 일찍 부를 때가 있다. 그때 풀면 서버가 아직 받지 않는다.
+test('타이머가_일찍_불리면_풀지_않고_남은_시간만큼_다시_건다', async () => {
+  const { store, clock, syncCalls, answerSync, advance, fireTimersEarly } = setup()
+  store.sync(ID, BEFORE)
+  await answerSync('reject', tooSoonError(12))
+  const lockedState = store.getState(ID)
+  let count = 0
+  store.subscribe(() => count++)
+
+  clock.now += 11_999
+  await fireTimersEarly()
+  assert.equal(store.getState(ID), lockedState)
+  assert.equal(count, 0)
+  store.sync(ID, BEFORE)
+  assert.equal(syncCalls.length, 1)
+
+  // 다시 건 타이머가 제때 풀고 안내도 치운다.
+  await advance(1)
+  assert.deepEqual(store.getState(ID), { status: 'idle' })
+  assert.equal(count, 1)
+  store.sync(ID, BEFORE)
+  assert.equal(syncCalls.length, 2)
+})
+
 test('페이지마다_따로_잠근다', async () => {
   const { store, syncCalls } = await setupSynced()
   store.sync('2', BEFORE)
@@ -789,4 +907,189 @@ test('세션이_바뀌면_앞_세션의_잠금은_없다', async () => {
   assert.equal(getStatus(), 'syncing')
   await answerSync('resolve', RESULT)
   assert.equal(getStatus(), 'success')
+})
+
+// 목록이나 상세가 알려 준 잠금(sheetSyncCooldownUntil)을 화면은 그린 뒤에 seedCooldown 으로 적는다.
+test('서버가_알려_준_잠금을_적으면_이미_구독하던_화면에도_알린다', async () => {
+  const { store, storage, syncCalls, advance } = setup()
+  // 시트 줄과 안내처럼 같은 페이지를 먼저 읽고 구독하던 화면
+  const seen = [store.getState(ID)]
+  store.subscribe(() => seen.push(store.getState(ID)))
+  const cooldownUntil = STARTED_AT + 24_000
+
+  store.seedCooldown(ID, cooldownUntil)
+  assert.deepEqual(seen, [{ status: 'idle' }, { status: 'idle', cooldownUntil }])
+  // 같은 페이지를 그리는 화면마다 적으므로, 바뀐 것이 없으면 알리지 않고 상태도 같은 객체다.
+  store.seedCooldown(ID, cooldownUntil)
+  assert.equal(seen.length, 2)
+  assert.equal(store.getState(ID), seen[1])
+
+  store.sync(ID, BEFORE)
+  await advance(23_999)
+  store.sync(ID, BEFORE)
+  assert.deepEqual([syncCalls.length, seen.length, storage.store.size], [0, 2, 0])
+
+  await advance(1)
+  assert.deepEqual(seen.slice(2), [{ status: 'idle' }])
+  store.sync(ID, BEFORE)
+  assert.equal(syncCalls.length, 1)
+})
+
+test('상태를_읽기만_해서는_잠금도_타이머도_생기지_않는다', async () => {
+  const { store, advance } = setup()
+  let count = 0
+  store.subscribe(() => count++)
+  const state = store.getState(ID)
+  // 화면은 그리는 중에 잠금을 계산만 한다.
+  const cooldownUntil = STARTED_AT + 24_000
+  assert.equal(getActiveCooldownUntil(state, cooldownUntil, STARTED_AT), cooldownUntil)
+  assert.equal(store.getState(ID, cooldownUntil), state)
+  await advance(24_000)
+  assert.equal(store.getState(ID), state)
+  assert.equal(count, 0)
+})
+
+// 첫 화면을 그린 뒤 seedCooldown 을 부르기 전에 누른 것이다.
+test('잠금을_적기_전에_눌러도_보내지_않는다', async () => {
+  const { store, storage, syncCalls, advance } = setup()
+  const cooldownUntil = STARTED_AT + 24_000
+  store.sync(ID, BEFORE, cooldownUntil)
+  assert.deepEqual([syncCalls.length, storage.store.size], [0, 0])
+  assert.deepEqual(store.getState(ID), { status: 'idle', cooldownUntil })
+
+  // 끝난 잠금은 막지 않는다.
+  await advance(24_000)
+  store.sync(ID, BEFORE, cooldownUntil)
+  assert.equal(syncCalls.length, 1)
+})
+
+test('서버가_알려_준_잠금이_없거나_끝났으면_잠그지_않는다', () => {
+  // 31초는 기기 시계를 뒤로 돌려 끝나는 때가 멀어진 것이다.
+  for (const cooldownUntil of [undefined, null, STARTED_AT, STARTED_AT - 1, STARTED_AT + 31_000]) {
+    const { store, syncCalls } = setup()
+    let count = 0
+    store.subscribe(() => count++)
+    store.seedCooldown(ID, cooldownUntil)
+    assert.deepEqual(store.getState(ID), { status: 'idle' }, String(cooldownUntil))
+    assert.equal(count, 0)
+    store.sync(ID, BEFORE, cooldownUntil)
+    assert.equal(syncCalls.length, 1)
+  }
+})
+
+test('잠금이_겹치면_더_늦게_끝나는_것을_따른다', async () => {
+  const { store, advance } = await setupSynced()
+  // 이 화면의 반영이 더 늦게 끝난다. 그보다 먼저 읽은 목록이 줄이지 않는다.
+  store.seedCooldown(ID, STARTED_AT + 5000)
+  assert.deepEqual(store.getState(ID), LOCKED_STATE)
+  await advance(5000)
+  assert.deepEqual(store.getState(ID), LOCKED_STATE)
+
+  // 그사이 다른 기기가 반영한 것을 목록이 알려 주면 늘린다. 앞 잠금의 타이머가 풀지 않는다.
+  const cooldownUntil = STARTED_AT + 34_000
+  store.seedCooldown(ID, cooldownUntil)
+  assert.deepEqual(store.getState(ID), { ...SYNCED_STATE, cooldownUntil })
+  await advance(25_000)
+  assert.equal(store.getState(ID).cooldownUntil, cooldownUntil)
+  await advance(4000)
+  assert.deepEqual(store.getState(ID), SYNCED_STATE)
+})
+
+test('반영_중이거나_결과를_모르는_동안에는_서버가_알려_준_잠금을_더하지_않는다', async () => {
+  const cooldownUntil = STARTED_AT + 24_000
+  const syncing = setup()
+  syncing.store.sync(ID, BEFORE)
+  const context = await setupUnknown()
+  const { store, readCalls, answerRead, advance } = context
+  const assertSame = (target, status) => {
+    const before = target.getState(ID)
+    assert.equal(before.status, status)
+    target.seedCooldown(ID, cooldownUntil)
+    assert.equal(target.getState(ID), before)
+    assert.equal('cooldownUntil' in before, false)
+    assert.equal(getActiveCooldownUntil(before, cooldownUntil, STARTED_AT), null)
+  }
+  assertSame(syncing.store, 'syncing')
+  assertSame(store, 'unknown')
+  // 화면을 새로 열어 적어 둔 기록으로 잠긴 것도 같다.
+  const reopened = setup({ storage: context.storage })
+  reopened.store.seedCooldown(ID, cooldownUntil)
+  assertSame(reopened.store, 'unknown')
+  store.check(ID)
+  assertSame(store, 'checking')
+  await answerRead('resolve', EVENT)
+  assertSame(store, 'unchanged')
+
+  // 30초의 타이머가 2분 뒤의 확인을 대신하지 않는다.
+  await advance(SYNC_LOCK_MS - 1)
+  assert.equal(readCalls.length, 1)
+  await advance(1)
+  assert.equal(readCalls.length, 2)
+})
+
+test('서버가_알려_준_잠금은_다시_고른_시트의_저장을_막지_않는다', async () => {
+  const { store, relinkCalls, answerRelink } = setup()
+  const cooldownUntil = STARTED_AT + 24_000
+  store.seedCooldown(ID, cooldownUntil)
+  store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+  assert.equal(relinkCalls.length, 1)
+  await answerRelink('resolve', RESULT)
+  // 저장이 끝난 때부터 30초다. 저장하기 전에 읽은 값이 남아 있어도 줄이지 않는다.
+  store.seedCooldown(ID, cooldownUntil)
+  assert.deepEqual(store.getState(ID), LOCKED_STATE)
+})
+
+test('서버가_알려_준_잠금도_세션이_바뀌면_남지_않는다', async () => {
+  const { store, session, syncCalls, getStatus, advance } = setup()
+  store.seedCooldown(ID, STARTED_AT + 24_000)
+  session.id = 'session-b'
+  assert.deepEqual(store.getState(ID), { status: 'idle' })
+  store.sync(ID, BEFORE)
+  assert.equal(syncCalls.length, 1)
+  // 앞 세션의 타이머가 새 세션의 상태를 건드리지 않는다.
+  await advance(24_000)
+  assert.equal(getStatus(), 'syncing')
+})
+
+// 목록은 탭 메모리에 60초 남는다. 남은 초를 그대로 두면 돌아올 때마다 처음부터 다시 센다.
+test('캐시에_남은_목록으로_돌아와도_남은_시간은_지난_만큼_줄어_있다', async () => {
+  const { store, clock, advance } = setup()
+  const answer = { events: [{ ...EVENT, sheetSyncRetryAfterSeconds: 25 }], count: 1 }
+  await loadEventList(async () => toEventList(answer, clock.now))
+  // 화면이 그릴 때의 글자. 그린 뒤에 스토어에 적어도 같다.
+  const getButtonText = () => {
+    const [{ sheetSyncCooldownUntil }] = getEventListCache().events
+    const getText = () => {
+      const state = store.getState(ID)
+      const cooldownUntil = getActiveCooldownUntil(state, sheetSyncCooldownUntil, clock.now)
+      return getCooldownText({ ...state, cooldownUntil }, clock.now)
+    }
+    const text = getText()
+    store.seedCooldown(ID, sheetSyncCooldownUntil)
+    assert.equal(getText(), text)
+    return text
+  }
+  assert.equal(getButtonText(), '25초')
+  await advance(10_000)
+  assert.equal(getButtonText(), '15초')
+  await advance(14_999)
+  assert.equal(getButtonText(), '1초')
+  await advance(1)
+  assert.equal(getButtonText(), null)
+})
+
+test('반영하면_목록에_있던_앞선_잠금은_지우고_새_잠금을_따른다', async () => {
+  const { store, clock, answerSync, advance } = setup()
+  await loadEventList(async () =>
+    toEventList({ events: [{ ...EVENT, sheetSyncRetryAfterSeconds: 5 }] }, clock.now),
+  )
+  const { sheetSyncCooldownUntil } = getEventListCache().events[0]
+  store.seedCooldown(ID, sheetSyncCooldownUntil)
+  await advance(5000)
+  store.sync(ID, BEFORE, sheetSyncCooldownUntil)
+  await answerSync('resolve', RESULT)
+  const [event] = getEventListCache().events
+  assert.deepEqual(event, { ...EVENT, ...SHEET, sheetSyncCooldownUntil: null })
+  store.seedCooldown(ID, event.sheetSyncCooldownUntil)
+  assert.equal(store.getState(ID).cooldownUntil, clock.now + SYNC_COOLDOWN_MS)
 })

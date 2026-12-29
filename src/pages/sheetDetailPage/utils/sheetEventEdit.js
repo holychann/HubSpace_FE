@@ -210,10 +210,14 @@ export const getSheetWorkCopy = ({ isSheetSaved, isTitleChanged, eventTitle, tar
     ? { message: SHEET_SYNC_COPY.syncing.title, detail: eventTitle }
     : getWorkOverlayCopy({ isFileChanged: isSheetSaved, isTitleChanged, eventTitle, targetTitle })
 
-/** 저장에 성공한 뒤의 페이지. payload 는 보낸 본문, sheet 는 반영 결과(sheetSyncStore 의 sheet)다. */
+/**
+ * 저장에 성공한 뒤의 페이지. payload 는 보낸 본문, sheet 는 반영 결과(sheetSyncStore 의 sheet)다.
+ * 페이지를 읽을 때의 잠금(sheetSyncCooldownUntil)은 앞선 반영의 것이라 비운다. 새 잠금은 sheetSyncStore 가 쥔다.
+ */
 export const applySavedSheet = (event, payload, sheet) => ({
   ...event,
   ...sheet,
+  sheetSyncCooldownUntil: null,
   sheetSpreadsheetId: payload.spreadsheetId,
   sheetTabId: payload.sheetId,
   searchColumns: payload.searchColumns,
@@ -222,7 +226,7 @@ export const applySavedSheet = (event, payload, sheet) => ({
 
 /**
  * 반영 결과(sheetSyncStore 의 sheet)를 옮긴 페이지. 반영 시각을 확인해 안 결과에는 시트와 탭의 ID 도 있지만 옮기지 않는다.
- * 조회 항목과 함께 다시 읽어 옮겨야 새 탭을 옛 항목과 견주지 않는다.
+ * 조회 항목과 함께 다시 읽어 옮겨야 새 탭을 옛 항목과 견주지 않는다. 앞선 반영의 잠금은 applySavedSheet 처럼 비운다.
  */
 export const applySyncedSheet = (event, { count, fileName, sheetTabName, sheetSyncedAt }) => ({
   ...event,
@@ -230,6 +234,7 @@ export const applySyncedSheet = (event, { count, fileName, sheetTabName, sheetSy
   fileName,
   sheetTabName,
   sheetSyncedAt,
+  sheetSyncCooldownUntil: null,
 })
 
 /** 저장하지 못한 까닭. isSheetSaved 는 이름보다 먼저 보낸 시트가 저장됐는지다. */

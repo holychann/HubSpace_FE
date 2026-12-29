@@ -11,10 +11,12 @@ import { useSheetSync } from './useSheetSync'
  * 시트를 여는 링크, 마지막 반영 시각, '시트 내용 반영' 버튼. 결과는 아래에 두는 SheetSyncNotice 가 보여 준다.
  * 대시보드 카드는 시트 이름을 제목 아래에 적으므로(EventItem) 여기에는 '시트 열기'만 둔다.
  * @param {boolean} showsName 시트 이름과 탭 이름도 이 줄에 적는다. 상세정보에서 쓰고, 이름이 시트를 여는 링크가 된다
- * @param {() => void} onSync 반영 버튼을 눌렀을 때 함께 부른다
+ * @param {() => void} onSync 켜진 반영 버튼을 눌렀을 때 함께 부른다
  */
 export default function SheetSyncRow({ event, showsName = false, onSync }) {
-  const { isSyncing, canSync, announcementId, buttonId, sync } = useSheetSync(event)
+  const { isSyncing, canSync, cooldownText, announcement, announcementId, buttonId, sync } =
+    useSheetSync(event)
+  const isCoolingDown = cooldownText !== null
   const { fileName, sheetTabName } = event
   const fullName = SHEET_PREVIEW_COPY.source(fileName, sheetTabName)
   const linkProps = {
@@ -30,8 +32,13 @@ export default function SheetSyncRow({ event, showsName = false, onSync }) {
     </span>
   )
 
+  const getButtonText = () => {
+    if (isSyncing) return SHEET_ROW_COPY.syncing
+    return isCoolingDown ? SHEET_ROW_COPY.syncCooldown(cooldownText) : SHEET_ROW_COPY.sync
+  }
+
   const handleSync = () => {
-    onSync?.()
+    if (canSync) onSync?.()
     sync()
   }
 
@@ -63,13 +70,18 @@ export default function SheetSyncRow({ event, showsName = false, onSync }) {
       <button
         type='button'
         id={buttonId}
-        className='sheetSyncRow__button'
+        className={`sheetSyncRow__button${isCoolingDown ? ' sheetSyncRow__button--cooldown' : ''}`}
         aria-disabled={!canSync}
-        aria-describedby={canSync ? undefined : announcementId}
+        // 초마다 바뀌는 글자 대신 바뀌지 않는 이름을 준다. 누른 뒤에도 포커스가 있어 매초 읽는 낭독기가 있다.
+        aria-label={isCoolingDown ? SHEET_ROW_COPY.syncCooldownLabel : undefined}
+        // 안내를 닫았거나 화면을 열 때부터 잠겼으면 읽을 글이 없다.
+        aria-describedby={!canSync && announcement ? announcementId : undefined}
         onClick={handleSync}
       >
-        {!isSyncing && <ReloadIcon className='sheetSyncRow__buttonIcon' aria-hidden='true' />}
-        {isSyncing ? SHEET_ROW_COPY.syncing : SHEET_ROW_COPY.sync}
+        {!isSyncing && !isCoolingDown && (
+          <ReloadIcon className='sheetSyncRow__buttonIcon' aria-hidden='true' />
+        )}
+        {getButtonText()}
       </button>
     </div>
   )

@@ -33,6 +33,7 @@ const EVENT = {
   sheetTabId: 0,
   sheetTabName: '납부 확인',
   sheetSyncedAt: '2026-12-24T18:05:12',
+  sheetSyncCooldownUntil: null,
 }
 const TABS = [
   { sheetId: 0, title: '납부 확인' },
@@ -335,7 +336,8 @@ test('저장에_성공하면_연결과_항목과_반영_결과를_함께_옮긴�
     searchColumns: ['이름', '학번 8자리'],
     displayColumns: null,
   }
-  const saved = applySavedSheet(EVENT, payload, sheet)
+  // 저장한 뒤의 잠금은 sheetSyncStore 가 새로 건다. 상세를 읽을 때의 잠금은 남기지 않는다.
+  const saved = applySavedSheet({ ...EVENT, sheetSyncCooldownUntil: 1 }, payload, sheet)
   assert.deepEqual(saved, {
     ...EVENT,
     ...sheet,
@@ -353,7 +355,10 @@ test('반영_결과를_옮길_때_연결은_항목과_함께_다시_읽을_때�
     sheetTabName: '1차 납부',
     sheetSyncedAt: '2026-12-28T14:20:12',
   }
-  assert.deepEqual(applySyncedSheet(EVENT, synced), { ...EVENT, ...synced })
+  assert.deepEqual(applySyncedSheet({ ...EVENT, sheetSyncCooldownUntil: 1 }, synced), {
+    ...EVENT,
+    ...synced,
+  })
   // 반영 시각을 확인해 안 결과에는 새 연결이 있다. 새 탭을 옛 항목과 견주면 없는 항목으로 보인다.
   assert.deepEqual(
     applySyncedSheet(EVENT, { ...synced, sheetSpreadsheetId: 'sheet-b', sheetTabId: 7 }),
