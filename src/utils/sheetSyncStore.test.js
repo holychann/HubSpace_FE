@@ -40,6 +40,7 @@ const RESULT = {
   duplicateGroupCount: 0,
   duplicateGroups: [],
 }
+const SYNCED_STATE = { status: 'success', sheet: SHEET, isSameContent: false }
 const serverError = (status, errorCode) =>
   Object.assign(new Error('서버 문구'), {
     isAxiosError: true,
@@ -134,7 +135,7 @@ test('누르면_반영_중이_되고_끝나면_결과가_남는다', async () =>
   )
   await answerSync('resolve', RESULT)
   assert.deepEqual(seen, ['idle', 'syncing', 'success'])
-  assert.deepEqual(store.getState(ID), { status: 'success', sheet: SHEET })
+  assert.deepEqual(store.getState(ID), SYNCED_STATE)
 
   // 화면을 떠났다 돌아온 것처럼 다시 구독해도 남아 있다.
   unsubscribe()
@@ -509,8 +510,8 @@ test('다시_고른_시트를_저장해도_반영과_같은_상태를_거친다'
 
   await answerRelink('resolve', RESULT)
   // 화면이 저장이 끝났는지 알 수 있게 결과를 돌려준다.
-  assert.deepEqual(await saving, { status: 'success', sheet: SHEET })
-  assert.deepEqual(store.getState(ID), { status: 'success', sheet: SHEET })
+  assert.deepEqual(await saving, SYNCED_STATE)
+  assert.deepEqual(store.getState(ID), SYNCED_STATE)
   assert.equal(storage.store.has(KEY), false)
   assert.equal(getEventListCache().events[0].fileName, SHEET.fileName)
 })

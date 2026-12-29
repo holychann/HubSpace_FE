@@ -2,9 +2,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  SYNC_COOLDOWN_MS,
   SYNC_LOCK_MS,
+  canStartSave,
   canStartSync,
   getIssueTexts,
+  getRemainingCooldownMs,
   getSyncAnnouncement,
   getSyncNotice,
   toSyncOutcome,
@@ -21,6 +24,7 @@ const SYNCED = {
   missingRows: [],
   duplicateGroupCount: 0,
   duplicateGroups: [],
+  changed: true,
 }
 const SHEET = {
   count: 250,
@@ -49,12 +53,42 @@ const NOW = Date.parse('2026-12-28T14:20:00+09:00')
 
 const axiosError = (response, message = 'Request failed') =>
   Object.assign(new Error(message), { isAxiosError: true, response })
-const serverError = (status, errorCode, errorMessage = '서버 문구') =>
-  axiosError({ status, data: { success: false, error: { errorCode, errorMessage } } }, errorMessage)
+const serverError = (status, errorCode, errorMessage = '서버 문구', extra = {}) =>
+  axiosError(
+    { status, data: { success: false, error: { errorCode, errorMessage, ...extra } } },
+    errorMessage,
+  )
+const TOO_SOON_MESSAGE = '방금 반영했습니다. 30초가 지난 뒤에 다시 눌러 주세요.'
+const tooSoonError = (extra) => serverError(429, 'SHEET-429', TOO_SOON_MESSAGE, extra)
+// 반영이 끝난 뒤 ms 가 남은 잠금을 건 상태
+const lockFor = (outcome, ms) => ({ ...outcome, cooldownUntil: NOW + ms })
 const getTexts = (lines) => lines.map(({ text }) => text)
 
 test('반영에_성공하면_카드에_쓸_값을_담는다', () => {
-  assert.deepEqual(toSyncOutcome(SYNCED), { status: 'success', sheet: SHEET })
+  assert.deepEqual(toSyncOutcome(SYNCED), {
+    status: 'success',
+    sheet: SHEET,
+    isSameContent: false,
+  })
+})
+
+test('바뀐_내용이_없다는_답이면_isSameContent_다', () => {
+  assert.deepEqual(toSyncOutcome({ ...SYNCED, changed: false }), {
+    status: 'success',
+    sheet: SHEET,
+    isSameContent: true,
+  })
+  const warning = toSyncOutcome({ ...withMissing([17]), changed: false })
+  assert.deepEqual([warning.status, warning.isSameContent], ['warning', true])
+})
+
+// 배포가 겹치는 동안의 서버는 changed 를 주지 않는다.
+test('changed_가_없는_답은_바뀐_것으로_본다', () => {
+  for (const changed of [undefined, null, true]) {
+    for (const result of [SYNCED, withMissing([17])]) {
+      assert.equal(toSyncOutcome({ ...result, changed }).isSameContent, false, String(changed))
+    }
+  }
 })
 
 test('확인할_행이_있으면_warning_이다', () => {
@@ -68,6 +102,46 @@ test('확인할_행이_있으면_warning_이다', () => {
 
 test('다른_반영이_먼저_끝났으면_conflict_다', () => {
   assert.deepEqual(toSyncOutcome(serverError(409, 'EVENT-409')), { status: 'conflict' })
+})
+
+test('SHEET_429_면_남은_초만큼_잠그는_cooldown_이다', () => {
+  for (const [retryAfterSeconds, retryAfterMs] of [
+    [12, 12_000],
+    [1, 1000],
+    [30, 30_000],
+  ]) {
+    assert.deepEqual(toSyncOutcome(tooSoonError({ retryAfterSeconds })), {
+      status: 'cooldown',
+      retryAfterMs,
+    })
+  }
+})
+
+test('남은_초가_없거나_30초를_넘으면_30초로_본다', () => {
+  for (const extra of [
+    {},
+    { retryAfterSeconds: null },
+    { retryAfterSeconds: '12' },
+    { retryAfterSeconds: NaN },
+    { retryAfterSeconds: 31 },
+    { retryAfterSeconds: 3600 },
+  ]) {
+    const { status, retryAfterMs } = toSyncOutcome(tooSoonError(extra))
+    assert.deepEqual([status, retryAfterMs], ['cooldown', 30_000], JSON.stringify(extra))
+  }
+  // 거절됐는데 0초라면 곧바로 다시 거절될 수 있어 1초는 잠근다.
+  for (const retryAfterSeconds of [0, -5, 0.2]) {
+    assert.equal(toSyncOutcome(tooSoonError({ retryAfterSeconds })).retryAfterMs, 1000)
+  }
+})
+
+// Nginx 의 요청 수 제한이 준 429 다. 반영이 끝났다는 뜻이 아니다.
+test('오류_코드가_없는_429_는_잠그지_않는_실패다', () => {
+  for (const data of [undefined, '', '<html><h1>429 Too Many Requests</h1></html>']) {
+    const outcome = toSyncOutcome(axiosError({ status: 429, data }))
+    assert.deepEqual(outcome, { status: 'failed', message: null, link: null, isPageGone: false })
+    assert.equal(canStartSync(outcome, NOW), true)
+  }
 })
 
 test('구글_권한이_풀어야_할_일이면_링크를_함께_알린다', () => {
@@ -353,6 +427,68 @@ test('시각이_바뀌어_성공이면_확인할_행은_모른다고_알린다',
   assert.deepEqual(getTexts(lines), ['확인할 행이 있는지는 다시 반영하면 볼 수 있어요.'])
 })
 
+test('성공_뒤_잠긴_동안에는_남은_시간을_알리고_닫지_못한다', () => {
+  assert.deepEqual(getSyncNotice(lockFor(toSyncOutcome(SYNCED), 30_000), EVENT, NOW), {
+    tone: 'success',
+    title: '250명 반영했어요',
+    lines: [{ text: '30초 뒤부터 다시 반영할 수 있어요.', strong: '30초 뒤' }],
+    issues: null,
+    link: null,
+    canDismiss: false,
+  })
+  // 확인할 행이 있어도 같다.
+  const warning = getSyncNotice(lockFor(toSyncOutcome(withMissing([17])), 12_000), EVENT, NOW)
+  assert.deepEqual(getTexts(warning.lines), ['12초 뒤부터 다시 반영할 수 있어요.'])
+  assert.deepEqual(getTexts(warning.issues.lines), ['17행은 학번이 비어 있어 조회할 수 없어요.'])
+  assert.equal(warning.canDismiss, false)
+})
+
+test('잠금이_끝나면_남은_시간_줄이_없고_닫을_수_있다', () => {
+  for (const ms of [0, -1]) {
+    const notice = getSyncNotice(lockFor(toSyncOutcome(SYNCED), ms), EVENT, NOW)
+    assert.deepEqual([notice.lines, notice.canDismiss], [[], true], `${ms}ms`)
+  }
+  // 끝나기 직전까지는 0초라고 적지 않는다.
+  const last = getSyncNotice(lockFor(toSyncOutcome(SYNCED), 1), EVENT, NOW)
+  assert.deepEqual([last.lines[0].strong, last.canDismiss], ['1초 뒤', false])
+})
+
+test('바뀐_내용이_없으면_그대로라고_알리고_확인할_행은_지금처럼_묶는다', () => {
+  const same = toSyncOutcome({ ...SYNCED, changed: false })
+  assert.deepEqual(getSyncNotice(same, EVENT, NOW), {
+    tone: 'success',
+    title: '시트에 바뀐 내용이 없어요',
+    lines: [{ text: '명단은 250명 그대로예요.', strong: null }],
+    issues: null,
+    link: null,
+    canDismiss: true,
+  })
+
+  const result = { ...withMissing([17, 42]), rowCount: 29998, changed: false }
+  const locked = getSyncNotice(lockFor(toSyncOutcome(result), 30_000), EVENT, NOW)
+  assert.equal(locked.title, '시트에 바뀐 내용이 없어요')
+  assert.deepEqual(locked.lines, [
+    { text: '명단은 29,998명 그대로예요.', strong: null },
+    { text: '30초 뒤부터 다시 반영할 수 있어요.', strong: '30초 뒤' },
+  ])
+  assert.deepEqual(locked.issues, {
+    title: '확인할 행이 있어요',
+    lines: [{ text: '17행, 42행은 학번이 비어 있어 조회할 수 없어요.', strong: '17행, 42행' }],
+  })
+})
+
+test('서버가_거절했으면_방금_반영했다고_알린다', () => {
+  const outcome = toSyncOutcome(tooSoonError({ retryAfterSeconds: 12 }))
+  assert.deepEqual(getSyncNotice(lockFor(outcome, outcome.retryAfterMs), EVENT, NOW), {
+    tone: 'unknown',
+    title: '방금 반영했어요',
+    lines: [{ text: '12초 뒤부터 다시 반영할 수 있어요.', strong: '12초 뒤' }],
+    issues: null,
+    link: null,
+    canDismiss: false,
+  })
+})
+
 test('다른_반영이_먼저_끝났으면_최신_정보를_불러오게_한다', () => {
   assert.deepEqual(getSyncNotice({ status: 'conflict' }, EVENT, NOW), {
     tone: 'error',
@@ -491,6 +627,32 @@ test('낭독기에_알리는_글에는_초마다_바뀌는_남은_시간을_넣�
   )
 })
 
+// 낭독기의 글은 지금 시각 없이 만든다. 남은 시간을 모른다고 '1초 뒤'라고 읽으면 안 된다.
+test('낭독기에_알리는_글에는_잠금의_남은_시간도_넣지_않는다', () => {
+  const tooSoon = toSyncOutcome(tooSoonError({ retryAfterSeconds: 12 }))
+  const cases = [
+    [toSyncOutcome(SYNCED), '250명 반영했어요'],
+    [
+      toSyncOutcome(withMissing([17])),
+      '250명 반영했어요 확인할 행이 있어요 17행은 학번이 비어 있어 조회할 수 없어요.',
+    ],
+    [
+      toSyncOutcome({ ...SYNCED, changed: false }),
+      '시트에 바뀐 내용이 없어요 명단은 250명 그대로예요.',
+    ],
+    [tooSoon, '방금 반영했어요'],
+  ]
+  for (const [outcome, text] of cases) {
+    for (const isRelinking of [false, true]) {
+      const announcement = getSyncAnnouncement(lockFor(outcome, 12_000), EVENT, isRelinking)
+      assert.equal(announcement, text)
+      assert.doesNotMatch(announcement, /초 뒤/)
+    }
+    // 잠금이 풀릴 때 글이 바뀌면 낭독기가 같은 결과를 다시 읽는다.
+    assert.equal(getSyncAnnouncement(outcome, EVENT), text)
+  }
+})
+
 test('실패는_보이는_안내를_바로_읽으므로_따로_알리지_않는다', () => {
   for (const state of [
     { status: 'idle' },
@@ -503,9 +665,39 @@ test('실패는_보이는_안내를_바로_읽으므로_따로_알리지_않는�
 
 test('결과를_모르는_동안과_반영_중에는_버튼을_끈다', () => {
   for (const status of ['idle', 'success', 'warning', 'failed', 'conflict', 'reenabled']) {
-    assert.equal(canStartSync({ status }), true, status)
+    assert.equal(canStartSync({ status }, NOW), true, status)
+    assert.equal(canStartSave({ status }), true, status)
   }
   for (const status of ['syncing', 'unknown', 'checking', 'unchanged']) {
-    assert.equal(canStartSync({ status }), false, status)
+    assert.equal(canStartSync({ status }, NOW), false, status)
+    assert.equal(canStartSave({ status }), false, status)
   }
+})
+
+test('잠긴_동안에는_반영은_못_하고_저장은_한다', () => {
+  for (const status of ['success', 'warning', 'cooldown']) {
+    const state = { status, cooldownUntil: NOW + 1 }
+    assert.equal(canStartSync(state, NOW), false, status)
+    assert.equal(canStartSave(state), true, status)
+    // 끝나는 때가 되면 반영도 한다.
+    assert.equal(canStartSync(state, NOW + 1), true, status)
+  }
+})
+
+// 기기 시계를 뒤로 돌리면 잠금이 끝나는 때가 멀어진다. 그만큼 오래 잠그지 않는다.
+test('끝나는_때가_30초보다_멀면_잠그지_않는다', () => {
+  assert.equal(SYNC_COOLDOWN_MS, 30_000)
+  const cases = [
+    [NOW + 31_000, 0],
+    [NOW + 30_001, 0],
+    [NOW + 30_000, 30_000],
+    [NOW + 1, 1],
+    [NOW, 0],
+    [NOW - 1000, 0],
+    [undefined, 0],
+  ]
+  for (const [cooldownUntil, remaining] of cases) {
+    assert.equal(getRemainingCooldownMs(cooldownUntil, NOW), remaining, String(cooldownUntil))
+  }
+  assert.equal(canStartSync({ status: 'success', cooldownUntil: NOW + 31_000 }, NOW), true)
 })

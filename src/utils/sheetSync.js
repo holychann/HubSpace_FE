@@ -14,10 +14,33 @@ export const getRemainingLockMs = (startedAt, now) => {
   return elapsed >= 0 && elapsed < SYNC_LOCK_MS ? SYNC_LOCK_MS - elapsed : 0
 }
 
-const STARTABLE_STATUSES = ['idle', 'success', 'warning', 'failed', 'conflict', 'reenabled']
+// 반영이 끝난 뒤 다시 반영하지 못하게 잠가 두는 시간. 서버도 같은 간격을 강제하므로(SHEET-429) 두 값은 함께 바꾼다.
+export const SYNC_COOLDOWN_MS = 30 * 1000
 
-// '시트 내용 반영' 버튼을 켜 둘지. 반영 중이거나 결과를 모르는 동안에는 끈다.
-export const canStartSync = ({ status }) => STARTABLE_STATUSES.includes(status)
+// 위의 잠금이 풀릴 때까지 남은 시간. 기기 시계를 뒤로 돌려 끝나는 때가 멀어지면 오래 잠기지 않게 0 으로 본다.
+// 잠그지 않았거나(cooldownUntil 이 없음) 지금 시각을 모르면 0 이다.
+export const getRemainingCooldownMs = (cooldownUntil, now) => {
+  const remaining = cooldownUntil - now
+  return remaining > 0 && remaining <= SYNC_COOLDOWN_MS ? remaining : 0
+}
+
+const STARTABLE_STATUSES = [
+  'idle',
+  'success',
+  'warning',
+  'failed',
+  'conflict',
+  'reenabled',
+  'cooldown',
+]
+
+// 다시 고른 시트를 저장할 수 있는지. 반영 중이거나 결과를 모르는 동안에는 못 한다.
+// 시트나 탭, 항목을 바꾸는 일이라 되풀이가 아니므로 반영이 끝난 뒤의 잠금은 보지 않는다.
+export const canStartSave = ({ status }) => STARTABLE_STATUSES.includes(status)
+
+// '시트 내용 반영' 버튼을 켜 둘지. 반영이 끝난 뒤 잠긴 동안에도 끈다.
+export const canStartSync = (state, now) =>
+  canStartSave(state) && getRemainingCooldownMs(state.cooldownUntil, now) === 0
 
 // 사유를 아는 실패. reason 은 SHEET_SYNC_COPY.failed 의 이름이다.
 const KNOWN_FAILURES = new Map([
@@ -31,11 +54,22 @@ const KNOWN_FAILURES = new Map([
 ])
 
 // 오류 본문은 { success: false, error: { errorCode, errorMessage } } 이거나 { errorCode, errorMessage } 다.
+// retryAfterSeconds 는 SHEET-429 에만 있다.
 const getServerError = (error) => {
   const data = error.response?.data
   const detail = data?.error ?? data
-  return { code: detail?.errorCode, message: detail?.errorMessage || null }
+  return {
+    code: detail?.errorCode,
+    message: detail?.errorMessage || null,
+    retryAfterSeconds: detail?.retryAfterSeconds,
+  }
 }
+
+// 서버가 알려 준 남은 초. 얼마나 남았는지 알 수 없으면 가장 길게 본다.
+const toRetryAfterMs = (seconds) =>
+  Number.isFinite(seconds)
+    ? Math.min(Math.max(seconds * 1000, 1000), SYNC_COOLDOWN_MS)
+    : SYNC_COOLDOWN_MS
 
 const isResultUnknown = (error) =>
   isResultUnknownError(error) ||
@@ -45,8 +79,11 @@ const isResultUnknown = (error) =>
 
 // GOOGLE-400 과 GOOGLE-500 은 HTTP 502 로 온다. 결과를 아는 오류이므로 상태 코드보다 오류 코드를 먼저 본다.
 const toErrorOutcome = (error) => {
-  const { code, message } = getServerError(error)
+  const { code, message, retryAfterSeconds } = getServerError(error)
   if (code === 'EVENT-409') return { status: 'conflict' }
+  if (code === 'SHEET-429') {
+    return { status: 'cooldown', retryAfterMs: toRetryAfterMs(retryAfterSeconds) }
+  }
   if (KNOWN_FAILURES.has(code)) return { status: 'failed', ...KNOWN_FAILURES.get(code) }
   if (isResultUnknown(error)) return { status: 'unknown' }
   // 내용 오류(EVENT-400)와 처음 보는 4xx 는 서버의 문구를 쓰고, 문구가 없으면 사유를 적지 않는다.
@@ -112,11 +149,15 @@ const toResultOutcome = (result) => {
 
   const { rowCount, fileName, sheetTabName, sheetSyncedAt } = result
   const sheet = { count: rowCount, fileName, sheetTabName, sheetSyncedAt }
+  // 배포가 겹치는 동안의 서버는 changed 를 주지 않는다. 그때는 바뀐 것으로 본다.
+  const isSameContent = result.changed === false
   const issues = getIssueTexts(result)
-  return issues.length > 0 ? { status: 'warning', sheet, issues } : { status: 'success', sheet }
+  return issues.length > 0
+    ? { status: 'warning', sheet, isSameContent, issues }
+    : { status: 'success', sheet, isSameContent }
 }
 
-/** syncSheet 가 돌려준 반영 결과나 던진 오류를 success, warning, failed, conflict, unknown 으로 가른다. */
+/** syncSheet 가 돌려준 반영 결과나 던진 오류를 success, warning, failed, conflict, cooldown, unknown 으로 가른다. */
 export const toSyncOutcome = (resultOrError) => {
   if (resultOrError instanceof Error) return toErrorOutcome(resultOrError)
   try {
@@ -147,17 +188,40 @@ const getRetryLine = (startedAt, now, isRelinking) => {
   return { text: retryAfter(remaining), strong: `${remaining} 뒤` }
 }
 
+// 반영이 끝난 뒤 잠긴 동안의 남은 시간. 잠겨 있지 않거나 지금 시각을 모르면 null 이다.
+const getCooldownLine = ({ cooldownUntil }, now) => {
+  const ms = getRemainingCooldownMs(cooldownUntil, now)
+  if (ms === 0) return null
+  const remaining = formatRemaining(ms)
+  return { text: COPY.cooldown.retryAfter(remaining), strong: `${remaining} 뒤` }
+}
+
+const getResultContent = (state, now) => {
+  const count = formatCount(state.sheet.count)
+  return {
+    tone: 'success',
+    title: state.isSameContent ? COPY.sameContent.title : COPY.success(count),
+    lines: [
+      state.isSameContent && COPY.sameContent.description(count),
+      state.isIssuesUnknown && COPY.issuesUnknown,
+      getCooldownLine(state, now),
+    ].filter(Boolean),
+    issues: state.issues ? { title: COPY.issues.title, lines: state.issues } : null,
+  }
+}
+
 const getNoticeContent = (state, event, now, isRelinking) => {
   switch (state.status) {
     case 'syncing':
       return { tone: 'progress', title: COPY.syncing.title, lines: [COPY.syncing.description] }
     case 'success':
     case 'warning':
+      return getResultContent(state, now)
+    case 'cooldown':
       return {
-        tone: 'success',
-        title: COPY.success(formatCount(state.sheet.count)),
-        lines: state.isIssuesUnknown ? [COPY.issuesUnknown] : [],
-        issues: state.issues ? { title: COPY.issues.title, lines: state.issues } : null,
+        tone: 'unknown',
+        title: COPY.cooldown.title,
+        lines: [getCooldownLine(state, now)].filter(Boolean),
       }
     case 'failed':
       return {
@@ -212,7 +276,7 @@ const toLine = (line) => (typeof line === 'string' ? { text: line, strong: null 
  * 상태에 맞는 안내. 보일 것이 없으면(idle) null 이다.
  * @param state sheetSyncStore 의 상태
  * @param event 지금 카드가 보여 주는 페이지. 탭 이름과 반영 시각을 쓴다
- * @param now   지금 시각(ms). 남은 시간을 셀 때만 쓴다
+ * @param now   지금 시각(ms). 남은 시간을 셀 때만 쓴다. 없으면 반영이 끝난 뒤의 잠금은 풀린 것으로 본다
  * @param isRelinking 상세정보에서 다시 고르는 중인지. 그때는 '시트 내용 반영' 버튼이 없어 '저장'을 가리킨다
  * @returns {{
  *   tone: 'progress' | 'success' | 'error' | 'unknown',
@@ -234,7 +298,7 @@ export const getSyncNotice = (state, event, now, isRelinking = false) => {
     ...content,
     lines: content.lines.map(toLine),
     // 버튼이 꺼진 까닭을 알리는 안내는 버튼이 다시 켜질 때까지 닫지 못한다.
-    canDismiss: canStartSync(state),
+    canDismiss: canStartSync(state, now),
   }
 }
 
@@ -245,11 +309,12 @@ export const getSyncNotice = (state, event, now, isRelinking = false) => {
 export const getSyncAnnouncement = (state, event, isRelinking = false) => {
   if (state.status === 'checking') return COPY.unknown.checking
 
+  // 지금 시각을 넘기지 않아 반영이 끝난 뒤의 잠금은 남은 시간의 줄이 없다.
   const notice = getSyncNotice(state, event, undefined, isRelinking)
   if (!notice || notice.tone === 'error') return ''
 
   const { title, lines, issues } = notice
-  // unchanged 의 둘째 줄이 남은 시간이다.
+  // unchanged 는 시각이 없어도 둘째 줄에 남은 시간을 적으므로 뺀다.
   const steadyLines = state.status === 'unchanged' ? lines.slice(0, 1) : lines
   return [title, ...steadyLines, issues?.title, ...(issues?.lines ?? [])]
     .filter(Boolean)
