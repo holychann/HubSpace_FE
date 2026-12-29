@@ -15,8 +15,8 @@ export const SHEET_ROW_COPY = {
   sync: '시트 내용 반영',
   // 1-18
   syncing: '반영 중',
-  // 시안에 없다. 확정(2026-12-29). 반영이 끝난 뒤 30초 동안 꺼진 버튼에 적는다. remaining 은 '30초'
-  syncCooldown: (remaining) => `${remaining} 뒤 다시 반영`,
+  // 시안에 없다. 확정(2026-12-30). 반영이 끝난 뒤 30초 동안 꺼진 버튼에 적는다. remaining 은 '30초'
+  syncCooldown: (remaining) => `다시 반영 (${remaining})`,
   // 시안에 없다. 화면 낭독기만 읽는 그동안의 버튼 이름이다. 초마다 바뀌는 글자를 이름으로 두면
   // 버튼에 포커스가 있는 동안 매초 읽는 낭독기가 있다
   syncCooldownLabel: '잠시 뒤 다시 반영',
