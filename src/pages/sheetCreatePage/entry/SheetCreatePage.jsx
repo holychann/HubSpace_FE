@@ -1,7 +1,7 @@
 // 화면의 틀과 다크 테마는 파일로 만들기(CsvCreatePage)의 것을 그대로 쓰고, 다른 간격만 SheetCreatePage.css 에서 덮는다.
 import '../../csvCreatePage/entry/CsvCreatePage.css'
 import './SheetCreatePage.css'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { toast } from 'sonner'
 import { createSheetEvent } from '../../../apis/sheetApi'
@@ -60,6 +60,7 @@ export default function SheetCreatePage() {
   const [dismissedError, setDismissedError] = useState(null)
   // 생성 중 막: 'idle'(없음) → 'creating'(요청 중) → 'created'(완성 장면 재생 후 이동)
   const [loadingStatus, setLoadingStatus] = useState('idle')
+  const createdEventIdRef = useRef(null)
 
   const navigate = useNavigate()
   // 테마는 AdminLayout 이 Outlet 으로 넘긴다. 그 밖에서 그리면 라이트로 둔다.
@@ -141,7 +142,7 @@ export default function SheetCreatePage() {
 
     setLoadingStatus('creating')
     try {
-      await submitFileEvent({
+      const response = await submitFileEvent({
         send: () =>
           createSheetEvent(
             toSheetCreateRequest({
@@ -153,7 +154,8 @@ export default function SheetCreatePage() {
           ),
         invalidateCache: invalidateEventListCache,
       })
-      // 완성 장면의 "만들어졌어요!"가 완료 토스트를 대신한다.
+      createdEventIdRef.current = response.data?.eventId ?? null
+      // 완성 장면의 "만들어졌어요!"와 대시보드의 카드 강조가 완료 토스트를 대신한다.
       setLoadingStatus('created')
     } catch (err) {
       setLoadingStatus('idle')
@@ -167,7 +169,8 @@ export default function SheetCreatePage() {
   // 완성 장면이 끝난 뒤. 생성이 끝났으므로 이탈 확인 없이 옮긴다.
   const handleCreated = () => {
     allowLeaveRef.current = true
-    navigate('/dashboard')
+    const eventId = createdEventIdRef.current
+    navigate('/dashboard', eventId ? { state: { created: { eventId } } } : undefined)
   }
 
   const previewState = getSheetPreviewState(source)

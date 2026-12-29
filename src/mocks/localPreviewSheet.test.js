@@ -286,10 +286,11 @@ test('샘플에 없는 페이지와 파일로 만든 페이지는 시트 반영�
 test('선택 창에 쓸 토큰과 시트로 만들기의 성공을 돌려준다', async () => {
   const token = await getLocalPreviewPrivatePost('/v1/sheets/picker-token', undefined, {}, NO_DELAY)
   assert.deepEqual(Object.keys(token.data), ['accessToken', 'expiresInSeconds', 'appId', 'apiKey'])
-  assert.deepEqual(await getLocalPreviewPrivatePost('/v1/events/sheet', {}, {}, NO_DELAY), {
-    success: true,
-    data: {},
-  })
+  const spreadsheetId = 'preview-spreadsheet-success'
+  assert.deepEqual(
+    await getLocalPreviewPrivatePost('/v1/events/sheet', { spreadsheetId }, {}, NO_DELAY),
+    { success: true, data: { eventId: 'preview-sheet-success' } },
+  )
 })
 
 test('명단은 읽히고 만들기와 다시 고르기의 저장만 실패하는 시트를 고를 수 있다', async () => {

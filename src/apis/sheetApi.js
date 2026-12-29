@@ -44,7 +44,8 @@ export const fetchSheetRows = async (spreadsheetId, sheetId) =>
   )
 
 // 엑셀 만들기(submitFileEvent)처럼 본문의 success 로 결과를 가를 수 있게 응답 본문을 그대로 돌려준다.
-// data.eventId 는 자바스크립트가 정확히 담지 못하는 큰 숫자라 끝자리가 바뀐다. 쓰지 않는다.
+// data.eventId 는 자바스크립트가 정확히 담지 못하는 큰 숫자라 끝자리가 바뀐다. 주소나 요청에 쓰지 않는다.
+// 대시보드에서 방금 만든 카드를 찾을 때만 쓴다(isCreatedCard).
 export const createSheetEvent = ({
   eventTitle,
   spreadsheetId,

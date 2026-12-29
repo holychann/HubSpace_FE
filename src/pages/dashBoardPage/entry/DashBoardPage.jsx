@@ -10,6 +10,7 @@ import { Icon } from '../../../components/icon/Icon'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useGoogleConsentReturn } from '../../../utils/googleConsent'
 import { CREATE_METHODS } from '../utils/createMethods'
+import { isCreatedCard } from '../utils/createdCard'
 
 const SKELETON_COUNT = 2
 
@@ -17,15 +18,15 @@ export default function DashBoardPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  // 폼을 만들고 넘어온 직후에만 그 카드를 강조한다. { formUrl, searchColumns }
-  const [createdForm, setCreatedForm] = useState(() => location.state?.createdForm ?? null)
+  // 폼이나 시트로 만들고 넘어온 직후에만 그 카드를 강조한다. 폼은 { formUrl, searchColumns }, 시트는 { eventId }
+  const [created, setCreated] = useState(() => location.state?.created ?? null)
   const createButtonRef = useRef(null)
   const closeCreateModal = useCallback(() => setIsModalOpen(false), [])
   const { events, count, loading, error, retry, removeEventLocally } = useFetchEvents()
 
   // 새로고침하거나 뒤로 돌아왔을 때 안내가 다시 뜨지 않도록, 넘겨받은 값은 주소 기록에서 바로 지운다.
   useEffect(() => {
-    if (location.state?.createdForm) {
+    if (location.state?.created) {
       navigate(location.pathname, { replace: true, state: null })
     }
   }, [location, navigate])
@@ -103,12 +104,8 @@ export default function DashBoardPage() {
               key={`${event.id}-${event.createdAt}-${index}`}
               event={event}
               onClosed={removeEventLocally}
-              createdSearchColumns={
-                createdForm && event.formUrl === createdForm.formUrl
-                  ? createdForm.searchColumns
-                  : null
-              }
-              onDismissCreated={() => setCreatedForm(null)}
+              created={isCreatedCard(event, created) ? created : null}
+              onDismissCreated={() => setCreated(null)}
             />
           ))}
       </div>

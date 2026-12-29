@@ -10,7 +10,7 @@ import SheetSyncNotice from '../../../components/sheetSync/SheetSyncNotice'
 import SheetSyncRow from '../../../components/sheetSync/SheetSyncRow'
 import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { toFileNameLabel, UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
-import { SHEET_PREVIEW_COPY } from '../../../utils/sheetCopy'
+import { SHEET_CREATED_COPY, SHEET_PREVIEW_COPY } from '../../../utils/sheetCopy'
 import EventQrModal from './EventQrModal'
 
 // 방금 만든 카드의 강조가 사라지는 데 걸리는 시간. EventItem.css의 강조 사라짐 애니메이션 중 가장 긴 것과 맞춘다.
@@ -66,11 +66,26 @@ function EventLinkInfo({ label, url, href, eventTitle }) {
   )
 }
 
+// 방금 만든 카드의 안내 말풍선. 폼은 폼 링크, 시트는 '시트 내용 반영' 버튼을 가리킨다.
+function CreatedTip({ typeName, title, description, onConfirm }) {
+  return (
+    <div className={`eventItem-createdTip eventItem-createdTip--${typeName}`} role='status'>
+      <div className='eventItem-createdTip__copy'>
+        <div className='eventItem-createdTip__title'>{title}</div>
+        <div className='eventItem-createdTip__description'>{description}</div>
+      </div>
+      <button type='button' className='eventItem-createdTip__confirm' onClick={onConfirm}>
+        확인
+      </button>
+    </div>
+  )
+}
+
 export default function EventItem({
   event,
   onClosed,
-  // 방금 만든 FORM 카드일 때만 조회 항목 이름 배열이 온다. 그 밖에는 null.
-  createdSearchColumns = null,
+  // 방금 만든 카드일 때만 만들기 화면이 넘긴 값이 온다. 폼은 searchColumns(조회 항목 이름)를 말풍선에 쓴다. 그 밖에는 null.
+  created = null,
   onDismissCreated,
 }) {
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false)
@@ -86,7 +101,7 @@ export default function EventItem({
   const typeName = getEventTypeName(event)
   const isSheet = typeName === 'sheet'
   const fileNameLabel = toFileNameLabel(event.fileName)
-  const isJustCreated = event.eventType === 'FORM' && Array.isArray(createdSearchColumns)
+  const isJustCreated = created !== null
   const searchUrl = makeSearchUrl(event.id)
   const safeSearchHref = toSafeHttpUrl(searchUrl)
   const safeFormHref = toSafeHttpUrl(event.formUrl)
@@ -191,7 +206,9 @@ export default function EventItem({
 
   return (
     <div className={`eventItem ${isJustCreated && isCreatedLeaving ? 'eventItem--createdLeaving' : ''}`}>
-      {isJustCreated && <span className='eventItem-createdRing' aria-hidden='true' />}
+      {isJustCreated && (
+        <span className={`eventItem-createdRing eventItem-createdRing--${typeName}`} aria-hidden='true' />
+      )}
       <div className='eventItem-header'>
         <div className='eventItem-header__header'>
           <div className='eventItem-title'>
@@ -312,22 +329,17 @@ export default function EventItem({
               </button>
             </div>
             {isJustCreated && (
-              <div className='eventItem-createdTip' role='status'>
-                <div className='eventItem-createdTip__copy'>
-                  <div className='eventItem-createdTip__title'>신청서는 자유롭게 고쳐도 돼요</div>
-                  <div className='eventItem-createdTip__description'>
-                    {createdSearchColumns.map((column) => `‘${column}’`).join(', ')} 질문의{' '}
+              <CreatedTip
+                typeName={typeName}
+                title='신청서는 자유롭게 고쳐도 돼요'
+                description={
+                  <>
+                    {created.searchColumns.map((column) => `‘${column}’`).join(', ')} 질문의{' '}
                     <span className='eventItem-createdTip__keep'>이름만 그대로 두세요.</span>
-                  </div>
-                </div>
-                <button
-                  type='button'
-                  className='eventItem-createdTip__confirm'
-                  onClick={handleDismissCreated}
-                >
-                  확인
-                </button>
-              </div>
+                  </>
+                }
+                onConfirm={handleDismissCreated}
+              />
             )}
           </div>
         )}
@@ -335,9 +347,13 @@ export default function EventItem({
 
       {isSheet && (
         <div className='eventItem-sheet'>
-          <SheetSyncRow event={event} />
+          {/* 안내대로 버튼을 눌렀으면 말풍선을 닫아, 아래에 생기는 반영 결과와 겹치지 않게 한다. */}
+          <SheetSyncRow event={event} onSync={isJustCreated ? handleDismissCreated : undefined} />
           <SheetSyncNotice event={event} />
         </div>
+      )}
+      {isSheet && isJustCreated && (
+        <CreatedTip typeName={typeName} {...SHEET_CREATED_COPY} onConfirm={handleDismissCreated} />
       )}
 
       <ConfirmModal

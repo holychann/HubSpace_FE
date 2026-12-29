@@ -146,7 +146,7 @@ export default function FormCreatePage() {
         navigate(
           '/dashboard',
           createdFormUrl
-            ? { state: { createdForm: { formUrl: createdFormUrl, searchColumns: validFields } } }
+            ? { state: { created: { formUrl: createdFormUrl, searchColumns: validFields } } }
             : undefined,
         )
       }

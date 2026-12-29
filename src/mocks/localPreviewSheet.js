@@ -489,10 +489,11 @@ const SHEET_REQUESTS = {
     return { spreadsheetName, tabs: tabs.map(({ sheetId, title }) => ({ sheetId, title })) }
   },
   '/v1/sheets/rows': ({ spreadsheetId, sheetId }) => readTab(spreadsheetId, sheetId),
+  // 같은 이름의 페이지를 만든 것으로 답해 대시보드가 그 카드를 강조한다.
   '/v1/events/sheet': ({ spreadsheetId }) => {
-    const failure = findSheet(spreadsheetId)?.saveFailure
-    if (failure) throw createPreviewError(failure)
-    return {}
+    const sheet = findSheet(spreadsheetId)
+    if (sheet?.saveFailure) throw createPreviewError(sheet.saveFailure)
+    return { eventId: `preview-sheet-${sheet?.name}` }
   },
 }
 

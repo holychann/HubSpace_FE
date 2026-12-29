@@ -11,8 +11,9 @@ import { useSheetSync } from './useSheetSync'
  * 시트를 여는 링크, 마지막 반영 시각, '시트 내용 반영' 버튼. 결과는 아래에 두는 SheetSyncNotice 가 보여 준다.
  * 대시보드 카드는 시트 이름을 제목 아래에 적으므로(EventItem) 여기에는 '시트 열기'만 둔다.
  * @param {boolean} showsName 시트 이름과 탭 이름도 이 줄에 적는다. 상세정보에서 쓰고, 이름이 시트를 여는 링크가 된다
+ * @param {() => void} onSync 반영 버튼을 눌렀을 때 함께 부른다
  */
-export default function SheetSyncRow({ event, showsName = false }) {
+export default function SheetSyncRow({ event, showsName = false, onSync }) {
   const { isSyncing, canSync, announcementId, buttonId, sync } = useSheetSync(event)
   const { fileName, sheetTabName } = event
   const fullName = SHEET_PREVIEW_COPY.source(fileName, sheetTabName)
@@ -28,6 +29,11 @@ export default function SheetSyncRow({ event, showsName = false }) {
       {SHEET_ROW_COPY.syncedAt(formatShortTime(event.sheetSyncedAt))}
     </span>
   )
+
+  const handleSync = () => {
+    onSync?.()
+    sync()
+  }
 
   return (
     <div className='sheetSyncRow'>
@@ -60,7 +66,7 @@ export default function SheetSyncRow({ event, showsName = false }) {
         className='sheetSyncRow__button'
         aria-disabled={!canSync}
         aria-describedby={canSync ? undefined : announcementId}
-        onClick={sync}
+        onClick={handleSync}
       >
         {!isSyncing && <ReloadIcon className='sheetSyncRow__buttonIcon' aria-hidden='true' />}
         {isSyncing ? SHEET_ROW_COPY.syncing : SHEET_ROW_COPY.sync}

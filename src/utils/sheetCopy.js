@@ -20,6 +20,12 @@ export const SHEET_ROW_COPY = {
   openLabel: (name) => `'${name}' 시트 열기 (새 탭)`,
 }
 
+// 만든 직후 대시보드 카드의 말풍선. 시안에 없다. 설명은 만들기 화면의 안내(SHEET_CREATE_COPY.noticeItems)와 같은 말이다
+export const SHEET_CREATED_COPY = {
+  title: '시트를 고친 뒤 버튼을 눌러주세요',
+  description: '‘시트 내용 반영’을 눌러야 조회 결과가 바뀌어요.',
+}
+
 // 반영 결과 안내(1-01~1-26). title 아래에 나머지 문장을 놓는다.
 export const SHEET_SYNC_COPY = {
   // 1-18
