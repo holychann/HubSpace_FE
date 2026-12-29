@@ -1,9 +1,16 @@
 // 페이지마다 시트 내용 반영이 어디까지 됐는지. 상세정보에서 시트를 다시 골라 저장하는 것도 서버가 시트를 읽어 반영하므로 함께 다룬다.
 // 최대 65초가 걸려 그사이 화면을 나갔다 돌아올 수 있으므로 화면 밖에 둔다.
-// 안내는 메모리에만 두고, 누른 시각만 브라우저에 적는다(sheetSyncLock.js).
+// 안내와 반영이 끝난 뒤의 30초 잠금은 메모리에만 두고, 누른 시각만 브라우저에 적는다(sheetSyncLock.js).
+// 30초 잠금은 서버가 기준이라, 새로 연 화면은 눌렀을 때 서버의 거절(SHEET-429)로 잠근다.
 // 브라우저 전역에 기대지 않아 node --test 로 검사한다.
 import { updateCachedSheetSync } from './eventListCache.js'
-import { canStartSync, getRemainingLockMs, toSyncOutcome } from './sheetSync.js'
+import {
+  SYNC_COOLDOWN_MS,
+  canStartSave,
+  canStartSync,
+  getRemainingLockMs,
+  toSyncOutcome,
+} from './sheetSync.js'
 import { clearSyncLock, readSyncLock, writeSyncLock } from './sheetSyncLock.js'
 
 // 반영한 적이 없을 때도 늘 같은 객체를 돌려줘야 useSyncExternalStore 가 바뀌지 않은 것으로 본다.
@@ -22,6 +29,12 @@ const toSheet = ({
   sheetSyncedAt
     ? { count, fileName, sheetSpreadsheetId, sheetTabId, sheetTabName, sheetSyncedAt }
     : null
+
+// 답을 받은 뒤 반영을 잠가 둘 시간. 실패와 409 뒤에는 고치고 바로 다시 누를 수 있게 잠그지 않는다.
+const getCooldownMs = ({ status, retryAfterMs }) => {
+  if (status === 'cooldown') return retryAfterMs
+  return status === 'success' || status === 'warning' ? SYNC_COOLDOWN_MS : 0
+}
 
 /**
  * @param getSessionId 지금 로그인 세션의 id 를 돌려주는 함수
@@ -58,17 +71,18 @@ export const createSheetSyncStore = ({
     listeners.forEach((listener) => listener())
   }
 
-  // 잠금이 풀리는 때에 반영 시각을 한 번 더 읽는다.
-  const scheduleCheck = (eventId, startedAt) => {
+  // ms 뒤에 task 를 부른다. 그사이 같은 페이지에 새로 걸거나 취소했으면(timers.delete) 부르지 않는다.
+  const schedule = (eventId, task, ms) => {
     const timer = {}
     getSession().timers.set(eventId, timer)
-    setTimer(
-      () => {
-        if (getSession().timers.get(eventId) === timer) check(eventId)
-      },
-      getRemainingLockMs(startedAt, now()),
-    )
+    setTimer(() => {
+      if (getSession().timers.get(eventId) === timer) task(eventId)
+    }, ms)
   }
+
+  // 잠금이 풀리는 때에 반영 시각을 한 번 더 읽는다.
+  const scheduleCheck = (eventId, startedAt) =>
+    schedule(eventId, check, getRemainingLockMs(startedAt, now()))
 
   const getState = (eventId) => {
     const { states } = getSession()
@@ -92,9 +106,28 @@ export const createSheetSyncStore = ({
     scheduleCheck(eventId, lock.startedAt)
   }
 
-  // send 를 불러 반영하고 결과를 돌려준다. 시작하지 않았거나 그사이 세션이 바뀌었으면 null 이다.
+  // 반영이 끝난 뒤의 잠금을 푼다. 성공 안내는 남기고, 잠금만 알리던 안내는 치운다.
+  const endCooldown = (eventId) => {
+    const state = { ...getState(eventId) }
+    delete state.cooldownUntil
+    setState(eventId, state.status === 'cooldown' ? IDLE : state)
+  }
+
+  // 받은 답을 보여 주고, 반영이 끝난 것이면 다음 반영을 잠근다.
+  const finishRun = (eventId, outcome) => {
+    const cooldownMs = getCooldownMs(outcome)
+    if (cooldownMs === 0) {
+      finish(eventId, outcome)
+      return
+    }
+    finish(eventId, { ...outcome, cooldownUntil: now() + cooldownMs })
+    schedule(eventId, endCooldown, cooldownMs)
+  }
+
+  // send 를 불러 반영하고 결과를 돌려준다. 그사이 세션이 바뀌었으면 null 이다. 시작할 수 있는지는 부르는 쪽이 본다.
   const run = async (eventId, syncedAtBefore, send) => {
-    if (!canStartSync(getState(eventId))) return null
+    // 잠긴 동안 시작한 저장을 앞선 잠금의 타이머가 끝난 것으로 덮지 않게 한다.
+    getSession().timers.delete(eventId)
 
     // 다른 탭에서 누른 반영이 아직 끝나지 않았거나 결과를 모른다.
     const otherLock = readSyncLock(storage, eventId, now())
@@ -115,19 +148,25 @@ export const createSheetSyncStore = ({
     if (getSession() !== startedSession) return null
 
     if (outcome.status === 'unknown') waitForResult(eventId, 'unknown', lock)
-    else finish(eventId, outcome)
+    else finishRun(eventId, outcome)
     return outcome
   }
 
-  const sync = (eventId, syncedAtBefore) =>
-    run(eventId, syncedAtBefore, () => syncSheet(eventId).then(toSyncOutcome, toSyncOutcome))
+  const sync = async (eventId, syncedAtBefore) => {
+    if (!canStartSync(getState(eventId), now())) return null
+    return run(eventId, syncedAtBefore, () => syncSheet(eventId).then(toSyncOutcome, toSyncOutcome))
+  }
 
-  const relink = (eventId, syncedAtBefore, payload, tabName) =>
-    run(eventId, syncedAtBefore, async () => {
+  const relink = async (eventId, syncedAtBefore, payload, tabName) => {
+    if (!canStartSave(getState(eventId))) return null
+    return run(eventId, syncedAtBefore, async () => {
       const outcome = await relinkSheet(eventId, payload).then(toSyncOutcome, toSyncOutcome)
       // 카드가 보여 주는 탭이 아니라 저장하려던 탭이 없는 것이다.
-      return outcome.reason === 'tabMissing' ? { ...outcome, tabName } : outcome
+      if (outcome.reason === 'tabMissing') return { ...outcome, tabName }
+      // 시트나 탭, 항목을 바꾼 저장이다. 명단이 우연히 같아도 바뀐 내용이 없다고 알리지 않는다.
+      return outcome.isSameContent ? { ...outcome, isSameContent: false } : outcome
     })
+  }
 
   const check = async (eventId) => {
     const { status, startedAt, syncedAtBefore } = getState(eventId)
@@ -159,18 +198,22 @@ export const createSheetSyncStore = ({
   }
 
   return {
-    /** 반영한다. syncedAtBefore 는 누를 때 화면이 보여 주던 반영 시각이다. 버튼이 꺼져 있을 상태면 아무 일도 하지 않는다 */
+    /**
+     * 반영한다. syncedAtBefore 는 누를 때 화면이 보여 주던 반영 시각이다. 버튼이 꺼져 있을 상태면 아무 일도 하지 않는다.
+     * 반영이 끝나면 30초 동안, 서버가 간격 때문에 받지 않았으면 서버가 알려 준 시간만큼 상태에 cooldownUntil(ms)을 두고 잠근다
+     */
     sync,
     /**
      * 다시 고른 시트를 저장한다. payload 는 저장 요청의 본문, tabName 은 고른 탭의 이름이다.
-     * 상태와 잠금은 sync 와 같고, 화면이 이어서 할 일을 정하게 결과(toSyncOutcome)를 돌려준다. 시작하지 않았으면 null 이다
+     * 반영이 끝난 뒤의 잠금은 이 저장을 막지 않는다. 그 밖의 상태와 잠금은 sync 와 같고, 저장이 끝나면 반영이 잠긴다.
+     * 화면이 이어서 할 일을 정하게 결과(toSyncOutcome)를 돌려준다. 시작하지 않았으면 null 이다
      */
     relink,
     /** 결과를 모를 때 반영 시각을 읽어 끝났는지 확인한다 */
     check,
     /** 안내를 닫는다. 버튼이 꺼진 동안의 안내는 닫히지 않는다 */
     dismiss: (eventId) => {
-      if (canStartSync(getState(eventId))) setState(eventId, IDLE)
+      if (canStartSync(getState(eventId), now())) setState(eventId, IDLE)
     },
     /** 이 페이지의 상태. 바뀌지 않았으면 같은 객체다. 보일 안내는 getSyncNotice 로 만든다 */
     getState,

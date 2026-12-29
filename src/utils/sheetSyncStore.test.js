@@ -2,7 +2,7 @@
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { clearEventListCache, getEventListCache, loadEventList } from './eventListCache.js'
-import { SYNC_LOCK_MS, getSyncNotice } from './sheetSync.js'
+import { SYNC_COOLDOWN_MS, SYNC_LOCK_MS, getSyncNotice } from './sheetSync.js'
 import { createSheetSyncStore } from './sheetSyncStore.js'
 
 const ID = '812345678901234567'
@@ -41,11 +41,24 @@ const RESULT = {
   duplicateGroups: [],
 }
 const SYNCED_STATE = { status: 'success', sheet: SHEET, isSameContent: false }
-const serverError = (status, errorCode) =>
+// 시각을 옮기지 않고 바로 답을 받았을 때
+const LOCKED_STATE = { ...SYNCED_STATE, cooldownUntil: STARTED_AT + SYNC_COOLDOWN_MS }
+// 확인할 행이 있는 답
+const ISSUES_RESULT = {
+  ...RESULT,
+  missingRowCount: 1,
+  missingColumns: ['학번'],
+  missingRows: [{ rowNumber: 17, columns: ['학번'] }],
+}
+const serverError = (status, errorCode, extra = {}) =>
   Object.assign(new Error('서버 문구'), {
     isAxiosError: true,
-    response: { status, data: { success: false, error: { errorCode, errorMessage: '서버 문구' } } },
+    response: {
+      status,
+      data: { success: false, error: { errorCode, errorMessage: '서버 문구', ...extra } },
+    },
   })
+const tooSoonError = (retryAfterSeconds) => serverError(429, 'SHEET-429', { retryAfterSeconds })
 const noResponse = () => Object.assign(new Error('Network Error'), { isAxiosError: true })
 
 const createStorage = () => {
@@ -124,7 +137,7 @@ const setupUnknown = async (seconds = 0) => {
 beforeEach(() => clearEventListCache())
 
 test('누르면_반영_중이_되고_끝나면_결과가_남는다', async () => {
-  const { store, answerSync, syncCalls } = setup()
+  const { store, answerSync, syncCalls, advance } = setup()
   const seen = [store.getState(ID).status]
   const unsubscribe = store.subscribe(() => seen.push(store.getState(ID).status))
 
@@ -135,10 +148,11 @@ test('누르면_반영_중이_되고_끝나면_결과가_남는다', async () =>
   )
   await answerSync('resolve', RESULT)
   assert.deepEqual(seen, ['idle', 'syncing', 'success'])
-  assert.deepEqual(store.getState(ID), SYNCED_STATE)
+  assert.deepEqual(store.getState(ID), LOCKED_STATE)
 
   // 화면을 떠났다 돌아온 것처럼 다시 구독해도 남아 있다.
   unsubscribe()
+  await advance(SYNC_COOLDOWN_MS)
   store.sync(ID, AFTER)
   assert.equal(seen.length, 3)
   assert.equal(store.getState(ID).status, 'syncing')
@@ -349,18 +363,14 @@ test('앞_반영의_타이머는_다음_반영을_건드리지_않는다', async
 test('성공하면_목록_캐시를_고친다', async () => {
   const other = { ...EVENT, id: '2' }
   await loadEventList(async () => ({ events: [EVENT, other], count: 2 }))
-  const { store, answerSync } = setup()
+  const { store, answerSync, advance } = setup()
 
   store.sync(ID, BEFORE)
-  await answerSync('resolve', {
-    ...RESULT,
-    missingRowCount: 1,
-    missingColumns: ['학번'],
-    missingRows: [{ rowNumber: 17, columns: ['학번'] }],
-  })
+  await answerSync('resolve', ISSUES_RESULT)
   assert.equal(store.getState(ID).status, 'warning')
   assert.deepEqual(getEventListCache().events, [{ ...EVENT, ...SHEET }, other])
 
+  await advance(SYNC_COOLDOWN_MS)
   const before = getEventListCache()
   store.sync(ID, AFTER)
   await answerSync('reject', serverError(404, 'SHEET-404'))
@@ -413,7 +423,7 @@ test('안내를_닫으면_평소로_돌아가고_버튼이_꺼져_있을_때는_
   store.sync(ID, BEFORE)
   store.dismiss(ID)
   assert.equal(getStatus(), 'syncing')
-  await answerSync('resolve', RESULT)
+  await answerSync('reject', serverError(404, 'SHEET-404'))
   store.dismiss(ID)
   assert.equal(getStatus(), 'idle')
 
@@ -511,7 +521,7 @@ test('다시_고른_시트를_저장해도_반영과_같은_상태를_거친다'
   await answerRelink('resolve', RESULT)
   // 화면이 저장이 끝났는지 알 수 있게 결과를 돌려준다.
   assert.deepEqual(await saving, SYNCED_STATE)
-  assert.deepEqual(store.getState(ID), SYNCED_STATE)
+  assert.deepEqual(store.getState(ID), LOCKED_STATE)
   assert.equal(storage.store.has(KEY), false)
   assert.equal(getEventListCache().events[0].fileName, SHEET.fileName)
 })
@@ -569,4 +579,214 @@ test('저장의_결과를_나중에_확인하면_카드의_링크도_새_시트�
   store.check(ID)
   await answerRead('resolve', saved)
   assert.deepEqual(getEventListCache().events, [saved])
+})
+
+// 반영을 눌러 바로 성공한 때까지
+const setupSynced = async (result = RESULT) => {
+  const context = setup()
+  context.store.sync(ID, BEFORE)
+  await context.answerSync('resolve', result)
+  return context
+}
+
+test('성공하면_30초_동안_다시_보내지_않는다', async () => {
+  const { store, storage, syncCalls, getStatus, advance } = await setupSynced()
+  store.sync(ID, AFTER)
+  await advance(29_999)
+  store.sync(ID, AFTER)
+  assert.deepEqual([syncCalls.length, getStatus()], [1, 'success'])
+  assert.equal(await store.sync(ID, AFTER), null)
+  // 서버가 기준이라 브라우저에는 적지 않는다.
+  assert.equal(storage.store.size, 0)
+
+  await advance(1)
+  store.sync(ID, AFTER)
+  assert.deepEqual([syncCalls.length, getStatus()], [2, 'syncing'])
+})
+
+test('확인할_행이_있는_성공과_바뀐_내용_없음도_잠근다', async () => {
+  for (const [result, status, isSameContent] of [
+    [ISSUES_RESULT, 'warning', false],
+    [{ ...RESULT, changed: false }, 'success', true],
+    [{ ...ISSUES_RESULT, changed: false }, 'warning', true],
+  ]) {
+    const { store, syncCalls, advance } = await setupSynced(result)
+    const state = store.getState(ID)
+    assert.deepEqual([state.status, state.isSameContent], [status, isSameContent])
+    store.sync(ID, AFTER)
+    assert.equal(syncCalls.length, 1, status)
+    await advance(SYNC_COOLDOWN_MS)
+    store.sync(ID, AFTER)
+    assert.equal(syncCalls.length, 2, status)
+  }
+})
+
+test('실패와_409_뒤에는_바로_다시_보낸다', async () => {
+  for (const error of [serverError(404, 'SHEET-404'), serverError(409, 'EVENT-409')]) {
+    const { store, syncCalls, answerSync } = setup()
+    store.sync(ID, BEFORE)
+    await answerSync('reject', error)
+    assert.equal(store.getState(ID).cooldownUntil, undefined)
+    store.sync(ID, BEFORE)
+    assert.equal(syncCalls.length, 2)
+  }
+})
+
+test('서버가_거절하면_남은_초만큼_잠그고_끝나면_안내가_사라진다', async () => {
+  const { store, storage, syncCalls, getStatus, answerSync, advance } = setup()
+  store.sync(ID, BEFORE)
+  await answerSync('reject', tooSoonError(12))
+  assert.equal(getStatus(), 'cooldown')
+  assert.equal(store.getState(ID).cooldownUntil, STARTED_AT + 12_000)
+  assert.equal(storage.store.size, 0)
+
+  await advance(11_999)
+  store.sync(ID, BEFORE)
+  store.dismiss(ID)
+  assert.deepEqual([syncCalls.length, getStatus()], [1, 'cooldown'])
+
+  await advance(1)
+  assert.equal(getStatus(), 'idle')
+  store.sync(ID, BEFORE)
+  assert.equal(syncCalls.length, 2)
+})
+
+test('잠금이_끝나면_성공_안내는_남고_잠금만_풀린다', async () => {
+  const { store, advance } = await setupSynced()
+  let count = 0
+  store.subscribe(() => count++)
+  await advance(29_999)
+  assert.deepEqual([store.getState(ID), count], [LOCKED_STATE, 0])
+
+  // 버튼을 다시 켜도록 화면에 알린다.
+  await advance(1)
+  assert.deepEqual([store.getState(ID), count], [SYNCED_STATE, 1])
+  assert.equal('cooldownUntil' in store.getState(ID), false)
+})
+
+test('잠긴_동안에도_다시_고른_시트는_저장한다', async () => {
+  const synced = await setupSynced()
+  synced.store.relink(ID, AFTER, PAYLOAD, '최종 확인')
+  assert.deepEqual([synced.relinkCalls.length, synced.getStatus()], [1, 'syncing'])
+
+  // 서버가 거절해 잠긴 동안에도 같다.
+  const tooSoon = setup()
+  tooSoon.store.sync(ID, BEFORE)
+  await tooSoon.answerSync('reject', tooSoonError(12))
+  tooSoon.store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+  assert.deepEqual([tooSoon.relinkCalls.length, tooSoon.getStatus()], [1, 'syncing'])
+})
+
+test('잠긴_동안_시작한_다시_고르기가_진행_중일_때_앞선_잠금_타이머는_상태를_건드리지_않는다', async () => {
+  const { store, syncCalls, answerRelink, getStatus, advance } = await setupSynced()
+  await advance(10_000)
+  store.relink(ID, AFTER, PAYLOAD, '최종 확인')
+  const saving = store.getState(ID)
+  // 앞선 반영의 30초가 끝나는 때다.
+  await advance(20_000)
+  assert.equal(store.getState(ID), saving)
+  assert.equal(getStatus(), 'syncing')
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 1)
+
+  await answerRelink('reject', serverError(404, 'SHEET-404'))
+  assert.equal(getStatus(), 'failed')
+})
+
+test('다시_고른_시트를_저장해도_반영은_30초_잠긴다', async () => {
+  const { store, syncCalls, answerRelink, advance } = setup()
+  store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+  await answerRelink('resolve', RESULT)
+  await advance(29_999)
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 0)
+  await advance(1)
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 1)
+})
+
+// 시트나 탭, 항목을 바꾼 저장이다. 명단이 우연히 같아도 연결은 바뀌었다.
+test('다시_고르기가_changed_false_로_성공해도_isSameContent_로_알리지_않는다', async () => {
+  for (const [result, status] of [
+    [RESULT, 'success'],
+    [ISSUES_RESULT, 'warning'],
+  ]) {
+    const { store, clock, answerRelink } = setup()
+    const saving = store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+    await answerRelink('resolve', { ...result, changed: false })
+    assert.equal((await saving).isSameContent, false)
+    const state = store.getState(ID)
+    assert.deepEqual([state.status, state.isSameContent], [status, false])
+    assert.equal(getSyncNotice(state, EVENT, clock.now).title, '250명 반영했어요')
+  }
+})
+
+// 이 안내는 '확인할 행이 있는지는 다시 반영하면 볼 수 있어요.'라고 권한다.
+test('확인으로_성공이_된_반영은_잠그지_않는다', async () => {
+  const { store, syncCalls, answerRead } = await setupUnknown()
+  store.check(ID)
+  await answerRead('resolve', { ...EVENT, ...SHEET })
+  assert.equal(store.getState(ID).status, 'success')
+  assert.equal(store.getState(ID).cooldownUntil, undefined)
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 2)
+})
+
+test('잠긴_동안에는_안내를_닫지_못하고_끝나면_닫는다', async () => {
+  const { store, getStatus, advance } = await setupSynced()
+  store.dismiss(ID)
+  assert.equal(getStatus(), 'success')
+  await advance(SYNC_COOLDOWN_MS)
+  store.dismiss(ID)
+  assert.equal(getStatus(), 'idle')
+})
+
+test('앞_잠금의_타이머는_다음_반영의_잠금을_풀지_않는다', async () => {
+  const { store, clock, answerRelink, advance } = await setupSynced()
+  await advance(10_000)
+  store.relink(ID, AFTER, PAYLOAD, '최종 확인')
+  await answerRelink('resolve', RESULT)
+  const cooldownUntil = clock.now + SYNC_COOLDOWN_MS
+
+  // 앞 반영의 30초가 끝났다.
+  await advance(20_000)
+  assert.equal(store.getState(ID).cooldownUntil, cooldownUntil)
+  await advance(10_000)
+  assert.equal(store.getState(ID).cooldownUntil, undefined)
+})
+
+// 숨겨진 탭에서는 브라우저가 타이머를 늦게 부른다.
+test('타이머가_늦어도_30초가_지났으면_다시_보낸다', async () => {
+  const { store, clock, syncCalls, getStatus, answerSync, advance } = await setupSynced()
+  clock.now += SYNC_COOLDOWN_MS
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 2)
+  // 늦게 온 앞 타이머는 지금 반영을 건드리지 않는다.
+  await advance(0)
+  assert.equal(getStatus(), 'syncing')
+  await answerSync('resolve', RESULT)
+  assert.equal(store.getState(ID).cooldownUntil, clock.now + SYNC_COOLDOWN_MS)
+})
+
+test('페이지마다_따로_잠근다', async () => {
+  const { store, syncCalls } = await setupSynced()
+  store.sync('2', BEFORE)
+  assert.deepEqual(
+    syncCalls.map(({ id }) => id),
+    [ID, '2'],
+  )
+})
+
+test('세션이_바뀌면_앞_세션의_잠금은_없다', async () => {
+  const { store, session, syncCalls, getStatus, answerSync, advance } = await setupSynced()
+  session.id = 'session-b'
+  assert.equal(getStatus(), 'idle')
+  store.sync(ID, AFTER)
+  assert.equal(syncCalls.length, 2)
+
+  // 앞 세션의 타이머가 새 세션의 상태를 건드리지 않는다.
+  await advance(SYNC_COOLDOWN_MS)
+  assert.equal(getStatus(), 'syncing')
+  await answerSync('resolve', RESULT)
+  assert.equal(getStatus(), 'success')
 })
