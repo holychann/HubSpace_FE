@@ -186,7 +186,7 @@ SHEET의 만들기 실패는 까닭에 따라 알리는 곳이 다르다(`getCre
 
 Google 권한 안내 창(`GooglePermissionModal`, `src/pages/formCreatePage/component`)은 `ConfirmModal`을 쓰지 않는 별도 모달이다. 폼 생성, 시트로 만들기, SHEET 상세정보의 다시 고르기(5.9절)가 함께 쓰고, 설명과 권한 목록만 화면마다 다르게 넘긴다(`description`, `permissions`). 폭 최대 500px, 여백 40px, 모서리 22px이고 480px 이하에서는 화면 하단에 붙는다. 버튼 높이는 48px이며, 480px 이하에서 두 버튼이 같은 폭으로 나뉘어 확인 버튼의 글자가 두 줄이 되면 둘 다 68px이다. 권한에 보조 설명(`note`)이 있으면 항목 앞에 4px 점을 찍고 아래 줄에 13px/20px로 적는다.
 
-시트를 고르는 구글 파일 선택 창(Google Picker, `src/utils/googlePicker.js`)은 안쪽이 `docs.google.com`의 iframe이라 버튼, 검색 칸, 글꼴을 바꿀 수 없다. 구글이 `body`에 그리는 바깥 상자와 막만 공통 모달에 맞춘다(`src/components/sheetSource/GooglePicker.css`): 막과 그림자, 테두리는 `ConfirmModal`과 같고 모서리 16px, 크기 720×560, 제목은 `시트 고르기`. 구글 창에는 다크 테마가 없어서 다크일 때 iframe을 반전하고 그 위에 `--home-dark-surface`를 `screen`으로 덮는다. 켜진 `선택` 버튼은 파란 바탕에 어두운 글자가 된다. 꾸미는 데 쓴 클래스 이름은 구글 문서에 없으므로, 구글이 바꾸면 모양만 기본으로 돌아간다.
+시트를 고르는 구글 파일 선택 창(Google Picker, `src/utils/googlePicker.js`)은 안쪽이 `docs.google.com`의 iframe이라 버튼, 검색 칸, 글꼴을 바꿀 수 없다. 구글이 `body`에 그리는 바깥 상자와 막만 공통 모달에 맞춘다(`src/components/sheetSource/GooglePicker.css`): 막과 그림자, 테두리는 `ConfirmModal`과 같고 모서리 16px, 크기 720×560, 제목은 `시트 선택`. 구글 창에는 다크 테마가 없어서 다크일 때 iframe을 반전하고 그 위에 `--home-dark-surface`를 `screen`으로 덮는다. 켜진 `선택` 버튼은 파란 바탕에 어두운 글자가 된다. 꾸미는 데 쓴 클래스 이름은 구글 문서에 없으므로, 구글이 바꾸면 모양만 기본으로 돌아간다.
 
 ### 5.8 대시보드 카드와 자동 종료 예정일
 

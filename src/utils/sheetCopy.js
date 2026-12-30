@@ -129,7 +129,7 @@ export const SHEET_SOURCE_COPY = {
   // 데스크톱은 제목 옆, 모바일은 탭 목록의 제목
   pickTab: '조회에 쓸 탭을 골라주세요',
   empty: '아직 고른 시트가 없어요',
-  pickSheet: '시트 고르기',
+  pickSheet: '시트 선택',
   changeSheet: '시트 바꾸기',
   changeSheetMobile: '바꾸기',
   // 데스크톱의 탭 버튼 앞 이름표
@@ -145,7 +145,7 @@ export const SHEET_SOURCE_COPY = {
 
 // 구글 파일 선택 창의 제목과 두 보기 이름. 시안에 없다. 확정
 export const SHEET_PICKER_COPY = {
-  title: '시트 고르기',
+  title: '시트 선택',
   // 이 보기는 소유자로 거르지 않으므로 '내 시트'라고 하지 않는다
   allSheets: '모든 시트',
   sharedSheets: '공유받은 시트',
