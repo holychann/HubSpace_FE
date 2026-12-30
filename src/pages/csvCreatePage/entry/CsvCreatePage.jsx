@@ -54,6 +54,9 @@ export default function CsvCreatePage() {
   const [eventTitle, setEventTitle] = useState('')
   // 생성에 쓸 파일. 검증을 통과한 파일만 담는다.
   const [dataset, setDataset] = useState(null)
+  // 파일을 읽기 전에는 이어서 고를 칸을 숨긴다. 한 번 펼치면 파일을 바꾸다 실패해도 다시 접지 않는다.
+  const [showsDetails, setShowsDetails] = useState(false)
+  if (dataset && !showsDetails) setShowsDetails(true)
   const [fileError, setFileError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isReading, setIsReading] = useState(false)
@@ -262,35 +265,39 @@ export default function CsvCreatePage() {
           onFileSelect={handleFileSelect}
         />
 
-        {/* ================= Form Fields ================= */}
-        <CsvColumnSelect
-          columns={dataset?.headers ?? NO_COLUMNS}
-          searchValue={selectedFields}
-          onSearchChange={setSelectedFields}
-          displayValue={selectedColumns}
-          onDisplayChange={setSelectedColumns}
-          duplicateKeyGroups={duplicateKeyGroups}
-          unsearchableRows={unsearchableRows}
-        />
+        {showsDetails && (
+          <div className='csvCreate-details'>
+            {/* ================= Form Fields ================= */}
+            <CsvColumnSelect
+              columns={dataset?.headers ?? NO_COLUMNS}
+              searchValue={selectedFields}
+              onSearchChange={setSelectedFields}
+              displayValue={selectedColumns}
+              onDisplayChange={setSelectedColumns}
+              duplicateKeyGroups={duplicateKeyGroups}
+              unsearchableRows={unsearchableRows}
+            />
 
-        {/* ================= File Preview ================= */}
-        <CsvPreview
-          fileName={dataset?.fileName ?? ''}
-          rowCount={dataset?.rowCount ?? 0}
-          savedRowCount={unsearchableRows?.searchableCount ?? null}
-          columns={dataset?.headers ?? NO_COLUMNS}
-          previewRows={dataset?.previewRows ?? NO_ROWS}
-        />
+            {/* ================= File Preview ================= */}
+            <CsvPreview
+              fileName={dataset?.fileName ?? ''}
+              rowCount={dataset?.rowCount ?? 0}
+              savedRowCount={unsearchableRows?.searchableCount ?? null}
+              columns={dataset?.headers ?? NO_COLUMNS}
+              previewRows={dataset?.previewRows ?? NO_ROWS}
+            />
 
-        <div className='csvCreate-action'>
-          <EventButton
-            variant='navy'
-            text={isSubmitting ? '생성 중...' : '페이지 생성'}
-            onClick={handleCreateCsv}
-            disabled={isReading || isSubmitting}
-            isLoading={isSubmitting}
-          />
-        </div>
+            <div className='csvCreate-action'>
+              <EventButton
+                variant='navy'
+                text={isSubmitting ? '생성 중...' : '페이지 생성'}
+                onClick={handleCreateCsv}
+                disabled={isReading || isSubmitting}
+                isLoading={isSubmitting}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       <ConfirmModal

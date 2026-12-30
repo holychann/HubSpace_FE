@@ -124,6 +124,21 @@
   }
 }
 
+/* ================= Details ================= */
+/* 파일이나 시트의 명단을 읽은 뒤에 나타나는 조회 항목, 미리보기, 생성 버튼 */
+@keyframes csvCreateDetailsIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .csvCreate-details {
+    animation: csvCreateDetailsIn 320ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
 /* ================= Create Button ================= */
 .csvCreate-action {
   display: flex;

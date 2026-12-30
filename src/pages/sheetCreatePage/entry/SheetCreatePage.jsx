@@ -72,6 +72,9 @@ export default function SheetCreatePage() {
   const theme = useOutletContext()?.theme === 'dark' ? 'dark' : 'light'
 
   const { dataset } = source
+  // 명단을 읽기 전에는 이어서 고를 칸을 숨긴다. 한 번 펼치면 시트나 탭을 바꾸다 실패해도 다시 접지 않는다.
+  const [showsDetails, setShowsDetails] = useState(false)
+  if (dataset && !showsDetails) setShowsDetails(true)
   const isSubmitting = loadingStatus !== 'idle'
   const isBusy = source.isPicking || source.status !== 'idle' || isSubmitting
   const trimmedTitle = eventTitle.trim()
@@ -227,46 +230,50 @@ export default function SheetCreatePage() {
           disabled={isSubmitting}
         />
 
-        <CsvColumnSelect
-          columns={dataset?.headers ?? NO_COLUMNS}
-          searchValue={fields}
-          onSearchChange={(next) => updateSelection({ fields: next })}
-          displayValue={columns}
-          onDisplayChange={(next) => updateSelection({ columns: next })}
-          duplicateKeyGroups={duplicateKeyGroups}
-          unsearchableRows={unsearchableRows}
-        />
+        {showsDetails && (
+          <div className='csvCreate-details'>
+            <CsvColumnSelect
+              columns={dataset?.headers ?? NO_COLUMNS}
+              searchValue={fields}
+              onSearchChange={(next) => updateSelection({ fields: next })}
+              displayValue={columns}
+              onDisplayChange={(next) => updateSelection({ columns: next })}
+              duplicateKeyGroups={duplicateKeyGroups}
+              unsearchableRows={unsearchableRows}
+            />
 
-        <CsvPreview
-          title={SHEET_PREVIEW_COPY.title}
-          description={SHEET_PREVIEW_COPY.description}
-          fileName={
-            dataset ? SHEET_PREVIEW_COPY.source(source.spreadsheetName, source.tab.title) : ''
-          }
-          rowCount={dataset?.rowCount ?? 0}
-          savedRowCount={unsearchableRows?.searchableCount ?? null}
-          columns={dataset?.headers ?? NO_COLUMNS}
-          previewRows={dataset?.previewRows ?? NO_ROWS}
-          emptyTitle={previewState.title}
-          emptyDescription={previewState.description}
-        />
+            <CsvPreview
+              title={SHEET_PREVIEW_COPY.title}
+              description={SHEET_PREVIEW_COPY.description}
+              fileName={
+                dataset ? SHEET_PREVIEW_COPY.source(source.spreadsheetName, source.tab.title) : ''
+              }
+              rowCount={dataset?.rowCount ?? 0}
+              savedRowCount={unsearchableRows?.searchableCount ?? null}
+              columns={dataset?.headers ?? NO_COLUMNS}
+              previewRows={dataset?.previewRows ?? NO_ROWS}
+              emptyTitle={previewState.title}
+              emptyDescription={previewState.description}
+            />
 
-        {failureMessage && (
-          <div className='sheetCreate-alert' role='alert'>
-            <AlertIcon className='sheetCreate-alert__icon' aria-hidden='true' />
-            <span>{failureMessage}</span>
+            {failureMessage && (
+              <div className='sheetCreate-alert' role='alert'>
+                <AlertIcon className='sheetCreate-alert__icon' aria-hidden='true' />
+                <span>{failureMessage}</span>
+              </div>
+            )}
+
+            <div className='csvCreate-action' ref={actionRef}>
+              <EventButton
+                variant='navy'
+                text={isSubmitting ? '생성 중...' : '페이지 생성'}
+                onClick={handleCreate}
+                disabled={isBusy}
+                isLoading={isSubmitting}
+              />
+            </div>
           </div>
         )}
-
-        <div className='csvCreate-action' ref={actionRef}>
-          <EventButton
-            variant='navy'
-            text={isSubmitting ? '생성 중...' : '페이지 생성'}
-            onClick={handleCreate}
-            disabled={isBusy}
-            isLoading={isSubmitting}
-          />
-        </div>
       </div>
 
       <GooglePermissionModal
