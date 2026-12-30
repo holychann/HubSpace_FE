@@ -5,7 +5,11 @@ import LinkIcon from '../../../assets/home/home-link.svg?react'
 
 // 설명은 모바일에서만 보인다. 넓은 화면은 번호, 아이콘, 이름만 두고, 자세한 설명은 바로 아래 '명단을 연결하는 방법' 구간이 맡는다.
 const STEPS = [
-  { title: '명단 준비', description: '파일을 올리거나 Google Form을 만들어요', Icon: UploadIcon },
+  {
+    title: '명단 준비',
+    description: 'Google Form, 스프레드시트, 엑셀 파일을 연결해요',
+    Icon: UploadIcon,
+  },
   {
     title: '조회 항목 선택',
     description: '이름, 학번처럼 확인에 쓸 항목을 골라요',

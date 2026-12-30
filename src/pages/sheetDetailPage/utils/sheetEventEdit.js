@@ -180,6 +180,20 @@ export const getColumnNotice = (event, picked) => {
   return { title: title(missing.join('’, ‘')), description }
 }
 
+// 다시 고른 시트나 탭의 1행에 없어 표시 항목에서 빠지는 항목. 시트와 탭이 그대로면 getColumnNotice 가 알린다.
+const getDroppedDisplayColumns = (event, picked) =>
+  picked.dataset && isSourceChanged(event, picked)
+    ? event.displayColumns.filter((column) => !picked.dataset.headers.includes(column))
+    : []
+
+/** 빠진 표시 항목의 안내. '조회 결과에 표시할 정보' 칸 아래에 둔다. 빠진 것이 없으면 null */
+export const getDroppedDisplayNotice = (event, picked) => {
+  const dropped = getDroppedDisplayColumns(event, picked)
+  if (dropped.length === 0) return null
+  const { tab, sheet } = SHEET_DETAIL_COPY.displayDropped
+  return (isSheetChanged(event, picked) ? sheet : tab)(dropped.join('’, ‘'))
+}
+
 // 문구에서 ‘’ 안에 든 이름을 앞에서부터 찾아 나눈다. 이름은 굵게 보인다.
 const splitNames = (message, names) => {
   const parts = []
@@ -192,16 +206,30 @@ const splitNames = (message, names) => {
   return [...parts, { text: rest }]
 }
 
-/** 시트나 탭을 바꿔 저장하기 전의 확인 창 문구. message 는 이어 붙일 조각이다. */
+// 확인 창의 요약 상자. 빠지는 항목이 없으면 상자를 두지 않는다.
+const getConfirmSummary = (event, picked) => {
+  const dropped = getDroppedDisplayColumns(event, picked)
+  if (dropped.length === 0) return undefined
+  return [{ label: SHEET_DETAIL_COPY.displayDropped.summaryLabel, value: dropped.join(', ') }]
+}
+
+/** 시트나 탭을 바꿔 저장하기 전의 확인 창 문구. message 는 이어 붙일 조각, summaryItems 는 ConfirmModal 의 요약 상자다. */
 export const getConfirmCopy = ({ event, picked, isTitleChanged }) => {
   const isOtherSheet = isSheetChanged(event, picked)
   const copy = isOtherSheet ? SHEET_DETAIL_COPY.replaceConfirm : SHEET_DETAIL_COPY.replaceTabConfirm
   const names = [...(isOtherSheet ? [picked.spreadsheetName] : []), picked.tab.title]
   const message = splitNames(copy.message(...names), names)
-  if (!isTitleChanged) return { ...copy, message }
+  const summaryItems = getConfirmSummary(event, picked)
+  if (!isTitleChanged) return { ...copy, message, summaryItems }
 
   const { title, lead, confirm } = SHEET_DETAIL_COPY.replaceWithTitleConfirm
-  return { title, message: [{ text: `${lead} ` }, ...message], cancel: copy.cancel, confirm }
+  return {
+    title,
+    message: [{ text: `${lead} ` }, ...message],
+    summaryItems,
+    cancel: copy.cancel,
+    confirm,
+  }
 }
 
 /** 저장하는 동안 화면을 막고 보일 문구 */

@@ -1,12 +1,13 @@
 // node --test 로 실행한다.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EMPTY_SHEET_SOURCE } from '../../../utils/sheetSource.js'
+import { EMPTY_SHEET_SOURCE, findTabsError } from '../../../utils/sheetSource.js'
 import {
   applySavedSheet,
   applySyncedSheet,
   getColumnNotice,
   getConfirmCopy,
+  getDroppedDisplayNotice,
   getSheetEditPlan,
   getSheetEditState,
   getSheetWorkCopy,
@@ -268,6 +269,60 @@ test('저장된_항목이_연결된_탭에_없으면_알린다', () => {
   assert.equal(getColumnNotice(EVENT, pick({ ...OTHER_SHEET, dataset: renamed })), null)
 })
 
+// EVENT 의 표시 항목(납부 여부, 납부일) 가운데 빠지는 것이 있는 명단
+const WITHOUT_DATE = { ...DATASET, headers: ['이름', '학번', '전화번호', '납부 여부'] }
+const WITHOUT_DISPLAY = { ...DATASET, headers: ['이름', '학번', '전화번호'] }
+
+test('새_탭이나_시트에_없어_빠진_표시_항목을_알린다', () => {
+  const tab = (dataset) => getDroppedDisplayNotice(EVENT, pick({ tab: TABS[1], dataset }))
+  const sheet = (dataset) => getDroppedDisplayNotice(EVENT, pick({ ...OTHER_SHEET, dataset }))
+
+  assert.equal(tab(WITHOUT_DATE), '새 탭에 ‘납부일’ 항목이 없어 표시 항목에서 빠졌어요.')
+  assert.equal(
+    tab(WITHOUT_DISPLAY),
+    '새 탭에 ‘납부 여부’, ‘납부일’ 항목이 없어 표시 항목에서 빠졌어요.',
+  )
+  // 다른 시트면 탭 번호가 같아도 시트가 바뀐 것이다.
+  assert.equal(sheet(WITHOUT_DATE), '새 시트에 ‘납부일’ 항목이 없어 표시 항목에서 빠졌어요.')
+  assert.equal(
+    sheet(WITHOUT_DISPLAY),
+    '새 시트에 ‘납부 여부’, ‘납부일’ 항목이 없어 표시 항목에서 빠졌어요.',
+  )
+
+  assert.equal(tab(DATASET), null)
+  // 조회 항목이 빠진 것은 드롭다운이 비어 보이고 저장도 막힌다.
+  assert.equal(tab({ ...DATASET, headers: ['이름', '납부 여부', '납부일'] }), null)
+  // 명단을 읽기 전에는 무엇이 빠지는지 모른다.
+  assert.equal(getDroppedDisplayNotice(EVENT, pick({ tab: TABS[1], dataset: null })), null)
+})
+
+test('연결된_탭에서_없어진_항목은_한_곳에서만_알린다', () => {
+  // 탭과 시트가 그대로면 getColumnNotice 가 알린다.
+  const same = pick({ dataset: WITHOUT_DATE })
+  assert.equal(getDroppedDisplayNotice(EVENT, same), null)
+  assert.ok(getColumnNotice(EVENT, same))
+
+  const other = pick({ tab: TABS[1], dataset: WITHOUT_DATE })
+  assert.ok(getDroppedDisplayNotice(EVENT, other))
+  assert.equal(getColumnNotice(EVENT, other), null)
+})
+
+test('확인_창은_빠지는_표시_항목이_있을_때만_요약_상자를_둔다', () => {
+  const getSummary = (patch, isTitleChanged = false) =>
+    getConfirmCopy({ event: EVENT, picked: pick(patch), isTitleChanged }).summaryItems
+
+  assert.deepEqual(getSummary({ tab: TABS[1], dataset: WITHOUT_DATE }), [
+    { label: '빠지는 항목', value: '납부일' },
+  ])
+  const several = [{ label: '빠지는 항목', value: '납부 여부, 납부일' }]
+  assert.deepEqual(getSummary({ ...OTHER_SHEET, dataset: WITHOUT_DISPLAY }), several)
+  // 이름을 함께 바꿔 제목과 버튼이 달라져도 알린다.
+  assert.deepEqual(getSummary({ ...OTHER_SHEET, dataset: WITHOUT_DISPLAY }, true), several)
+
+  assert.equal(getSummary({ tab: TABS[1] }), undefined)
+  assert.equal(getSummary(OTHER_SHEET, true), undefined)
+})
+
 const toText = (message) => message.map(({ text }) => text).join('')
 const toNames = (message) => message.filter(({ isName }) => isName).map(({ text }) => text)
 
@@ -490,6 +545,19 @@ test('저장된_탭이_없거나_시트를_열_수_없으면_명단을_읽지_�
   assert.deepEqual([failed.view.picked.status, failed.view.picked.error], ['idle', error])
   // 시트 이름은 그대로 보인다.
   assert.equal(failed.view.picked.spreadsheetName, EVENT.fileName)
+})
+
+test('연결된_시트의_탭을_모두_숨겼으면_명단을_읽지_않고_까닭을_남긴다', async () => {
+  const { view, requests } = startReading()
+  const error = findTabsError([])
+  await requests[0].answer({ tabs: [], error })
+  assert.equal(requests.length, 1)
+  assert.deepEqual(
+    [view.picked.status, view.picked.tab, view.picked.error],
+    ['idle', null, error],
+  )
+  // 시트 칸이 이 오류를 보여 주므로 탭이 없어졌다는 안내를 겹쳐 두지 않는다.
+  assert.equal(getSourceNotice(EVENT, view.picked), null)
 })
 
 test('읽는_사이에_탭이_없어지면_목록에서_뺀다', async () => {

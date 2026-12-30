@@ -13,7 +13,7 @@ import {
 } from '../../../utils/sheetCopy'
 import GooglePermissionModal from '../../formCreatePage/component/GooglePermissionModal'
 import { getSheetPreviewState } from '../../sheetCreatePage/utils/sheetCreate'
-import { getColumnNotice, getSourceNotice } from '../utils/sheetEventEdit'
+import { getColumnNotice, getDroppedDisplayNotice, getSourceNotice } from '../utils/sheetEventEdit'
 
 // 명단이 없을 때 넘기는 빈 값. 렌더마다 새 배열을 만들지 않는다.
 const NO_COLUMNS = []
@@ -95,6 +95,7 @@ export default function SheetRelinkFields({
         disabled={disabled}
         duplicateKeyGroups={duplicateKeyGroups}
         unsearchableRows={unsearchableRows}
+        displayNotice={getDroppedDisplayNotice(event, picked)}
         notice={toNoticeBlock(getColumnNotice(event, picked))}
       />
 

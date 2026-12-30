@@ -33,7 +33,7 @@ export const SHEET_CREATED_COPY = {
   description: '나중에 시트를 고치면 ‘시트\u00a0내용\u00a0반영’을 눌러주세요.',
 }
 
-// 반영 결과 안내(1-01~1-26). title 아래에 나머지 문장을 놓는다.
+// 반영 결과 안내(1-01~1-26). title 아래에 나머지 문장을 놓는다. issues 의 문장은 항목 고르기 칸도 함께 쓴다(rowIssueText.js).
 export const SHEET_SYNC_COPY = {
   // 1-18
   syncing: {
@@ -173,12 +173,17 @@ export const SHEET_READ_ERROR_COPY = {
   officeFile:
     '엑셀 파일은 연결할 수 없어요. Google 스프레드시트로 저장한 뒤 다시 고르거나 ‘파일로 만들기’를 이용해주세요.',
   tooLarge: TOO_LARGE,
-  // 아래 다섯 문구는 시안에 없다. 확정
+  // 아래 문구는 시안에 없다. 확정
   // 구글 오류나 응답 없음
   retry: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 읽어 주세요.',
-  // 만들다가 난 구글 오류. 그때 화면에는 '다시 읽기'가 없고 '페이지 생성'을 다시 누르면 된다
-  createRetry: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  // 만들다가 난 구글 오류. '페이지 생성' 버튼 위에 남는다. 그때 화면에는 '다시 읽기'가 없다. 확정(2026-12-30)
+  // 줄이 나뉠 때 버튼 이름이 쪼개지지 않게 이름 안은 줄바꿈 없는 공백(\u00a0)으로 띄운다
+  createRetry:
+    'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 ‘페이지\u00a0생성’을 다시 눌러 주세요.',
   tabMissing: (tabName) => `시트에서 ‘${tabName}’ 탭을 찾을 수 없습니다. 탭을 다시 골라 주세요.`,
+  // 탭을 모두 숨긴 시트. 서버는 보이는 탭만 준다. 확정(2026-12-30)
+  noVisibleTabs:
+    '보이는 탭이 없습니다. 시트에서 탭 숨기기를 해제하거나 다른 시트를 골라 주세요.',
   // 구글 파일 선택 창을 불러오지 못했을 때
   picker: 'Google 파일 선택 창을 열지 못했습니다. 잠시 후 다시 시도해 주세요.',
   // 권한 안내 창(GooglePermissionModal)의 제목과 같은 말. 서버의 GOOGLE-403 문구는 폼 만들기의 말이라 쓰지 않는다
@@ -200,6 +205,12 @@ export const SHEET_PREVIEW_COPY = {
   noTab: {
     title: '탭을 먼저 골라주세요',
     description: '탭을 고르면 이 영역에 데이터 미리보기가 표시됩니다.',
+  },
+  // 화면 번호가 없다. 확정(2026-12-30). SHEET_READ_ERROR_COPY.noVisibleTabs 와 함께 보인다
+  noVisibleTabs: {
+    title: '보이는 탭이 없습니다',
+    description:
+      '시트에서 탭 숨기기를 해제하고 ‘다시 읽기’를 누르면 이 영역에 데이터 미리보기가 표시됩니다.',
   },
   // 2-02, 2-04
   loading: { title: '시트를 읽는 중입니다', description: '잠시만 기다려 주세요.' },
@@ -258,6 +269,13 @@ export const SHEET_DETAIL_COPY = {
   columnMissing: {
     title: (column) => `‘${column}’ 항목이 시트에 없어요`,
     description: '지금 시트에 있는 항목으로 다시 골라주세요. 저장하면 바로 반영돼요.',
+  },
+  // 화면 번호가 없다. 확정(2026-12-30). 다시 고른 탭이나 시트에 없어 빠진 표시 항목. columns 는 '배정 조’, ‘비고'
+  displayDropped: {
+    tab: (columns) => `새 탭에 ‘${columns}’ 항목이 없어 표시 항목에서 빠졌어요.`,
+    sheet: (columns) => `새 시트에 ‘${columns}’ 항목이 없어 표시 항목에서 빠졌어요.`,
+    // 확인 창의 요약 상자
+    summaryLabel: '빠지는 항목',
   },
   // 3-17, 3-18
   replaceConfirm: {

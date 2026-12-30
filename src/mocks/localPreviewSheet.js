@@ -46,10 +46,14 @@
 // too-many-rows      | 페이지 없음. 명단 탭을 읽으면 400 EVENT-400, 30,000행 초과(2-11)
 // many-tabs          | 페이지 없음. 탭 7개
 // renamed-columns    | 페이지 없음. 1행에 '학번', '납부일', '납부 금액'이 없음(3-04)
-// 아래 셋은 탭과 명단은 success 처럼 읽히고 만들기와 다시 고르기의 저장만 실패한다. 명단을 읽은 뒤에 시트를 고치거나 지운 경우다.
+// checkboxes         | 페이지 없음. 탭 2개: 신청자 2명과 체크박스만 든 빈 행 997개, 거기에 학번이 빠진 신청자 1명을 더한 탭
+// hidden-tabs        | 페이지 없음. 탭을 모두 숨겨 보이는 탭이 없음
+// 아래 다섯은 탭과 명단은 success 처럼 읽히고 만들기와 다시 고르기의 저장만 실패한다. 명단을 읽은 뒤에 시트를 고치거나 지운 경우다.
 // create-content-error | 페이지 없음. 400 EVENT-400, 고른 항목이 1행에 없음
 // create-tab-missing   | 페이지 없음. 404 SHEET-404-TAB
 // create-not-found     | 페이지 없음. 404 SHEET-404
+// create-google-error  | 페이지 없음. 502 GOOGLE-500
+// create-too-large     | 페이지 없음. 400 SHEET-400-LARGE
 const serverError = (status, errorCode, errorMessage, extra = {}) => ({
   status,
   data: { success: false, error: { errorCode, errorMessage, ...extra } },
@@ -61,6 +65,8 @@ const SHEET_NOT_FOUND = serverError(
   '시트를 열 수 없습니다. 시트가 삭제됐거나 이 Google 계정으로 볼 수 없습니다.',
 )
 const SHEET_TAB_NOT_FOUND = serverError(404, 'SHEET-404-TAB', '시트에서 탭을 찾을 수 없습니다.')
+const SHEET_TOO_LARGE = serverError(400, 'SHEET-400-LARGE', '시트가 너무 커서 읽을 수 없습니다.')
+const GOOGLE_ERROR = serverError(502, 'GOOGLE-500', 'Google API 호출 중 오류가 발생하였습니다.')
 
 const DEFAULT_SPREADSHEET_NAME = '2026-2 학생회비 납부 명단'
 const LONG_TAB_TITLE = '납부 확인 (12월 4주차까지 입금 확인)'
@@ -151,6 +157,17 @@ const getRenamedRoster = (count) => [
   ...getRoster({ count })
     .slice(1)
     .map(([name, studentId, , status, paidDate]) => [name, studentId, status, paidDate]),
+]
+
+// 체크박스를 1,000행까지 미리 넣어 둔 출석부. 체크하지 않은 칸은 FALSE 로 읽힌다.
+const getCheckboxRoster = (applicants) => [
+  ['이름', '학번', '출석'],
+  ...applicants,
+  ...Array.from({ length: 997 }, () => ['', '', 'FALSE']),
+]
+const CHECKBOX_APPLICANTS = [
+  ['김민수', '20250001', 'TRUE'],
+  ['이서연', '20250002', 'FALSE'],
 ]
 
 // 빈 탭(2-12)과 1행에 표 제목이 있는 탭(2-09)을 함께 둔다. 서버처럼 빈 행은 [] 이고 나머지 행은 폭이 같다.
@@ -282,7 +299,7 @@ const SHEET_CASES = [
   {
     name: 'google-error',
     eventTitle: '1-10 Google에서 읽지 못함',
-    failure: serverError(502, 'GOOGLE-500', 'Google API 호출 중 오류가 발생하였습니다.'),
+    failure: GOOGLE_ERROR,
     isUnreadable: true,
   },
   {
@@ -332,7 +349,7 @@ const SHEET_CASES = [
   {
     name: 'too-large',
     eventTitle: '시트가 너무 큼',
-    failure: serverError(400, 'SHEET-400-LARGE', '시트가 너무 커서 읽을 수 없습니다.'),
+    failure: SHEET_TOO_LARGE,
     isUnreadable: true,
   },
 ]
@@ -368,11 +385,26 @@ const SHEETS_WITHOUT_PAGE = [
     ],
   },
   {
+    name: 'checkboxes',
+    spreadsheetName: '2026 신입생 출석부',
+    getTabs: () => [
+      { sheetId: 0, title: '신청자 명단', rows: getCheckboxRoster(CHECKBOX_APPLICANTS) },
+      {
+        sheetId: 1,
+        title: '학번 누락',
+        rows: getCheckboxRoster([...CHECKBOX_APPLICANTS, ['박지훈', '', 'FALSE']]),
+      },
+    ],
+  },
+  { name: 'hidden-tabs', spreadsheetName: '2026 동아리 명단', getTabs: () => [] },
+  {
     name: 'create-content-error',
     saveFailure: serverError(400, 'EVENT-400', '시트의 1행에서 ‘학번’ 항목을 찾을 수 없어요.'),
   },
   { name: 'create-tab-missing', saveFailure: SHEET_TAB_NOT_FOUND },
   { name: 'create-not-found', saveFailure: SHEET_NOT_FOUND },
+  { name: 'create-google-error', saveFailure: GOOGLE_ERROR },
+  { name: 'create-too-large', saveFailure: SHEET_TOO_LARGE },
 ]
 
 // 실제 서버의 실패처럼 axios 오류 모양으로 만든다. createApiClient 처럼 success: false 인 본문의 문구만 오류 문구로 옮긴다.

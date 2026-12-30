@@ -7,6 +7,7 @@ import { registerHooks } from 'node:module'
 import { isResultUnknownError } from '../apis/requestTimeout.js'
 import { findDuplicateLookupKeys } from '../utils/csvDuplicateKeys.js'
 import { findUnsearchableRows } from '../utils/csvUnsearchableRows.js'
+import { toSheetDataset } from '../utils/sheetDataset.js'
 
 registerHooks({
   // ApiClient 는 Node 에서 불러올 수 없다. 미리보기에서는 쓰이지 않아야 하므로 빈 객체로 바꾼다.
@@ -395,6 +396,8 @@ test('명단은 읽히고 만들기와 다시 고르기의 저장만 실패하�
       'SHEET-404',
       '시트를 열 수 없습니다. 시트가 삭제됐거나 이 Google 계정으로 볼 수 없습니다.',
     ],
+    ['create-google-error', 502, 'GOOGLE-500', 'Google API 호출 중 오류가 발생하였습니다.'],
+    ['create-too-large', 400, 'SHEET-400-LARGE', '시트가 너무 커서 읽을 수 없습니다.'],
   ]
   for (const [name, status, errorCode, errorMessage] of cases) {
     assert.equal((await readRows(name, 0)).data.rows.length, 249, name)
@@ -609,9 +612,28 @@ test('데이터가 30,000행을 넘는 탭과 탭이 7개인 시트는 고를 �
     assert.equal((await readRows('many-tabs', sheetId)).data.tabTitle, title)
   }
 
-  for (const name of ['too-many-rows', 'many-tabs']) {
+  for (const name of ['too-many-rows', 'many-tabs', 'checkboxes', 'hidden-tabs']) {
     await assert.rejects(getDetail(`preview-sheet-${name}`), /로컬 미리보기 응답이 없는 요청/)
   }
+})
+
+test('체크박스를 미리 넣어 둔 시트와 탭을 모두 숨긴 시트를 고를 수 있다', async () => {
+  const { spreadsheetName, tabs } = (await readTabs('checkboxes')).data
+  assert.equal(spreadsheetName, '2026 신입생 출석부')
+  const rowCounts = []
+  for (const { sheetId, title } of tabs) {
+    const { dataset } = toSheetDataset((await readRows('checkboxes', sheetId)).data.rows, title)
+    rowCounts.push([dataset.rowCount, dataset.rows.length])
+  }
+  assert.deepEqual(rowCounts, [
+    [2, 999],
+    [3, 1000],
+  ])
+
+  assert.deepEqual((await readTabs('hidden-tabs')).data, {
+    spreadsheetName: '2026 동아리 명단',
+    tabs: [],
+  })
 })
 
 test('시트 API 여섯 개는 미리보기에서 서버로 가지 않고 미리보기의 답을 받는다', async () => {

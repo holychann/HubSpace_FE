@@ -418,6 +418,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
           description={confirmCopy.message.map(({ text, isName }, index) =>
             isName ? <strong key={index}>{text}</strong> : text,
           )}
+          summaryItems={confirmCopy.summaryItems}
           cancelText={confirmCopy.cancel}
           confirmText={confirmCopy.confirm}
           onConfirm={submitChanges}

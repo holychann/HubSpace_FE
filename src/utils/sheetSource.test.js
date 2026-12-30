@@ -1,7 +1,13 @@
 // node --test 로 실행한다.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getOnlyTab, getVisibleTabs, toSheetPickError, toSheetReadError } from './sheetSource.js'
+import {
+  findTabsError,
+  getOnlyTab,
+  getVisibleTabs,
+  toSheetPickError,
+  toSheetReadError,
+} from './sheetSource.js'
 
 const serverError = (status, errorCode, errorMessage = '서버 문구') =>
   Object.assign(new Error(errorMessage), {
@@ -132,6 +138,15 @@ test('선택_창을_열지_못하면_다시_시도하게_하고_권한과_연결
   }
   assert.equal(toSheetPickError(serverError(403, 'GOOGLE-403')).kind, 'permission')
   assert.equal(toSheetPickError(serverError(502, 'GOOGLE-400')).kind, 'reconnect')
+})
+
+test('탭을_모두_숨긴_시트면_까닭과_고칠_방법을_알린다', () => {
+  assert.deepEqual(findTabsError([]), {
+    kind: 'noVisibleTabs',
+    message: '보이는 탭이 없습니다. 시트에서 탭 숨기기를 해제하거나 다른 시트를 골라 주세요.',
+  })
+  assert.equal(findTabsError(TABS.slice(0, 1)), null)
+  assert.equal(findTabsError(TABS), null)
 })
 
 test('탭이_하나면_고르기를_건너뛴다', () => {

@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { MAX_DATA_ROWS } from './csvDatasetParser.js'
+import { findUnsearchableRows } from './csvUnsearchableRows.js'
 import { SHEET_READ_ERROR_COPY } from './sheetCopy.js'
 import { getSheetUrl, toSheetDataset } from './sheetDataset.js'
 
@@ -94,6 +95,75 @@ test('30000행을 넘으면 2-11 문구', () => {
 
   assert.equal(toSheetDataset(getRows(MAX_DATA_ROWS), TAB).dataset.rowCount, 30000)
   assert.deepEqual(toSheetDataset(getRows(MAX_DATA_ROWS + 1), TAB), {
+    error: SHEET_READ_ERROR_COPY.tooManyRows,
+  })
+})
+
+const HEADER = ['이름', '학번', '출석']
+const APPLICANTS = [
+  ['김민수', '20250001', 'TRUE'],
+  ['이서연', '20250002', 'FALSE'],
+]
+// 체크박스를 미리 넣어 둔 빈 행
+const getUncheckedRows = (count) => Array.from({ length: count }, () => ['', '', 'FALSE'])
+const countSaved = (dataset, searchColumns) => findUnsearchableRows({ ...dataset, searchColumns })
+
+test('체크하지 않은 체크박스만 든 행은 인원과 미리보기에서 뺀다', () => {
+  const { dataset } = toSheetDataset([HEADER, ...APPLICANTS, ...getUncheckedRows(997)], TAB)
+
+  assert.equal(dataset.rowCount, 2)
+  assert.deepEqual(dataset.previewRows, APPLICANTS)
+  // 서버가 저장할 행은 모든 행에서 고르므로 행은 그대로 둔다.
+  assert.equal(dataset.rows.length, 999)
+  assert.deepEqual(countSaved(dataset, ['이름', '학번']), { searchableCount: 2, missingRows: [] })
+})
+
+test('체크박스만 든 행이 신청자 사이에 있어도 미리보기에는 신청자만 다섯 행 보인다', () => {
+  const people = Array.from({ length: 6 }, (_, i) => [`신청자${i}`, String(i), 'FALSE'])
+  const rows = people.flatMap((person) => [['', ' ', ' FALSE '], person])
+  const { dataset } = toSheetDataset([HEADER, ...rows], TAB)
+
+  assert.equal(dataset.rowCount, 6)
+  assert.deepEqual(dataset.previewRows, people.slice(0, 5))
+  // 행 번호는 시트와 같다.
+  assert.equal(dataset.rows[1].rowNumber, 3)
+})
+
+test('학번이 빠진 신청자는 인원에 세고 저장할 행에서만 뺀다', () => {
+  const rows = [HEADER, ...APPLICANTS, ['박지훈', '', 'FALSE'], ...getUncheckedRows(997)]
+  const { dataset } = toSheetDataset(rows, TAB)
+
+  assert.equal(dataset.rowCount, 3)
+  assert.deepEqual(countSaved(dataset, ['이름', '학번']), {
+    searchableCount: 2,
+    missingRows: [{ rowNumber: 4, columns: ['학번'] }],
+  })
+})
+
+test('체크한 칸이나 사람이 적은 글자가 있으면 명단으로 센다', () => {
+  const rows = [
+    ['', '', 'TRUE'],
+    ['', '', 'false'],
+    ['', '', '0'],
+  ]
+  assert.equal(toSheetDataset([HEADER, ...rows], TAB).dataset.rowCount, 3)
+})
+
+test('모든 행이 체크하지 않은 체크박스뿐이면 0명이다', () => {
+  // 서버는 이런 시트를 읽을 때 거절하지 않으므로 오류로 만들지 않는다.
+  const { dataset, error } = toSheetDataset([HEADER, ...getUncheckedRows(3)], TAB)
+
+  assert.equal(error, undefined)
+  assert.equal(dataset.rowCount, 0)
+  assert.deepEqual(dataset.previewRows, [])
+  assert.equal(dataset.rows.length, 3)
+})
+
+test('체크박스만 든 행도 서버처럼 30000행 상한에 센다', () => {
+  const getRows = (uncheckedCount) => [HEADER, ...APPLICANTS, ...getUncheckedRows(uncheckedCount)]
+
+  assert.equal(toSheetDataset(getRows(MAX_DATA_ROWS - 2), TAB).dataset.rowCount, 2)
+  assert.deepEqual(toSheetDataset(getRows(MAX_DATA_ROWS - 1), TAB), {
     error: SHEET_READ_ERROR_COPY.tooManyRows,
   })
 })

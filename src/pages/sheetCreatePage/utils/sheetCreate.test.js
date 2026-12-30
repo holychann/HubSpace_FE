@@ -3,8 +3,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { CREATE_TIMEOUT_MESSAGE } from '../../../apis/requestTimeout.js'
 import { submitFileEvent } from '../../csvCreatePage/utils/fileEventCreate.js'
-import { EMPTY_SHEET_SOURCE } from '../../../utils/sheetSource.js'
+import { EMPTY_SHEET_SOURCE, findTabsError } from '../../../utils/sheetSource.js'
 import {
+  getCreateFailurePlace,
   getSheetCreateError,
   getSheetPreviewState,
   getUnreadyMessage,
@@ -84,7 +85,8 @@ test('만들기에서_구글이_답하지_못했으면_다시_시도하게_한�
   // 그때 화면에는 '다시 읽기'가 없다. 할 일은 '페이지 생성'을 다시 누르는 것이다.
   assert.deepEqual(await getCreateError(reject(serverError(502, 'GOOGLE-500'))), {
     kind: 'retry',
-    message: 'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    message:
+      'Google에서 시트를 읽어 오지 못했습니다. 잠시 후 ‘페이지\u00a0생성’을 다시 눌러 주세요.',
   })
 })
 
@@ -133,12 +135,23 @@ test('만들기에서_시트를_고르는_칸에서_풀_오류는_고른_것을_
 })
 
 test('만들기에서_시트_칸에_남기지_않는_오류가_나면_앞서_남긴_문구를_지운다', () => {
-  // 남기면 '다시 읽기'가 나와, 누르면 고른 항목이 지워진다. 토스트로만 알린다.
+  // 남기면 '다시 읽기'가 나와, 누르면 고른 항목이 지워진다. '페이지 생성' 버튼 위에서 알린다.
   // 앞 문구를 두면 이미 고친 시트를 다시 고치게 된다.
   const source = getPickedSource()
   const failedBefore = { ...source, error: { kind: 'content', message: '앞서 남긴 문구' } }
   for (const kind of ['retry', 'tooLarge', 'other']) {
     assert.deepEqual(setSheetCreateError(failedBefore, { kind, message: '' }), source, kind)
+  }
+})
+
+test('만들기에_실패한_까닭을_알릴_곳을_오류로_가른다', () => {
+  // 시트 칸에 남긴 오류는 화면 위쪽에 있어 토스트로도 알린다.
+  for (const kind of ['reconnect', 'content', 'notFound', 'office', 'tabMissing']) {
+    assert.equal(getCreateFailurePlace({ kind, message: '' }), 'toast', kind)
+  }
+  assert.equal(getCreateFailurePlace({ kind: 'permission', message: '' }), 'modal')
+  for (const kind of ['retry', 'tooLarge', 'other']) {
+    assert.equal(getCreateFailurePlace({ kind, message: '' }), 'banner', kind)
   }
 })
 
@@ -148,6 +161,12 @@ test('명단을_읽기_전에_만들기를_누르면_먼저_할_일을_알린다
   assert.equal(getUnreadyMessage(picked), '탭을 먼저 골라주세요')
   const error = { kind: 'content', message: '1행의 표 제목을 지워 주세요.' }
   assert.equal(getUnreadyMessage({ ...picked, tab: TABS[2], error }), error.message)
+  // 고를 탭이 없는데 탭을 고르라고 하지 않는다.
+  const noTabs = { ...picked, tabs: [], error: findTabsError([]) }
+  assert.equal(
+    getUnreadyMessage(noTabs),
+    '보이는 탭이 없습니다. 시트에서 탭 숨기기를 해제하거나 다른 시트를 골라 주세요.',
+  )
   assert.equal(getUnreadyMessage(getPickedSource()), null)
 })
 
@@ -172,6 +191,11 @@ test('미리보기의_빈_자리에_지금_상태를_적는다', () => {
       description: null,
     })
   }
+  assert.deepEqual(getSheetPreviewState({ ...picked, tabs: [], error: findTabsError([]) }), {
+    title: '보이는 탭이 없습니다',
+    description:
+      '시트에서 탭 숨기기를 해제하고 ‘다시 읽기’를 누르면 이 영역에 데이터 미리보기가 표시됩니다.',
+  })
   // 고르기 전에 창을 열지 못했으면 아직 고른 시트가 없다.
   const pickFailed = { ...EMPTY_SHEET_SOURCE, error: { kind: 'picker', message: '' } }
   assert.equal(getTitle(pickFailed), '시트를 먼저 골라주세요')

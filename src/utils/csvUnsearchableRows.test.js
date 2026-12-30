@@ -104,16 +104,38 @@ test('조회 항목을 2~3개로 올바르게 고르지 않았으면 검사하�
 test('안내 문구는 행 수에 따라 행 번호를 줄여 쓴다', () => {
   const lead = (missingRows) => getUnsearchableRowNotice({ searchableCount: 0, missingRows }).emphasis
 
-  assert.equal(lead(missing(46)), '46행은 학번 값이 없어 조회할 수 없어요.')
-  assert.equal(lead(missing(46, 59)), '46·59행은 학번 값이 없어 조회할 수 없어요.')
-  assert.equal(lead(missing(3, 46, 59)), '3·46·59행은 학번 값이 없어 조회할 수 없어요.')
-  assert.equal(lead(missing(3, 46, 59, 60)), '3·46행 등 4개 행은 학번 값이 없어 조회할 수 없어요.')
+  assert.equal(lead(missing(17)), '17행은 학번이 비어 있어 조회할 수 없어요.')
+  assert.equal(lead(missing(17, 42)), '17행, 42행은 학번이 비어 있어 조회할 수 없어요.')
+  assert.equal(
+    lead(missing(17, 42, 55)),
+    '17행, 42행 등 3개 행은 학번이 비어 있어 조회할 수 없어요.',
+  )
+  assert.equal(
+    lead(missing(17, 42, 55, 60, 61)),
+    '17행, 42행 등 5개 행은 학번이 비어 있어 조회할 수 없어요.',
+  )
+  // 행 번호는 시트와 엑셀에 보이는 대로 두고, 행 수에만 천 단위 쉼표를 넣는다.
+  assert.equal(
+    lead(missing(...Array.from({ length: 1200 }, (_, i) => 1500 + i))),
+    '1500행, 1501행 등 1,200개 행은 학번이 비어 있어 조회할 수 없어요.',
+  )
+})
+
+test('안내 문구의 조사는 항목 이름의 받침을 따른다', () => {
+  const lead = (column) =>
+    getUnsearchableRowNotice({ searchableCount: 0, missingRows: [{ rowNumber: 17, columns: [column] }] })
+      .emphasis
+
+  assert.equal(lead('전화번호'), '17행은 전화번호가 비어 있어 조회할 수 없어요.')
+  assert.equal(lead('Email'), '17행은 Email이(가) 비어 있어 조회할 수 없어요.')
 })
 
 test('비어 있는 항목이 행마다 다르거나 여러 개면 항목 이름을 쓰지 않는다', () => {
   const notice = getUnsearchableRowNotice(find(['이름', '학번', '전화번호']))
 
-  assert.deepEqual(notice, { emphasis: '3·5행은 조회 항목 값이 없어 조회할 수 없어요.' })
+  assert.deepEqual(notice, {
+    emphasis: '3행, 5행은 조회 항목이 비어 있어 조회할 수 없어요.',
+  })
 })
 
 test('알릴 행이 없으면 안내하지 않는다', () => {

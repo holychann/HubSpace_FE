@@ -1,10 +1,11 @@
 // 화면의 틀과 다크 테마는 파일로 만들기(CsvCreatePage)의 것을 그대로 쓰고, 다른 간격만 SheetCreatePage.css 에서 덮는다.
 import '../../csvCreatePage/entry/CsvCreatePage.css'
 import './SheetCreatePage.css'
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { toast } from 'sonner'
 import { createSheetEvent } from '../../../apis/sheetApi'
+import AlertIcon from '../../../assets/button/button-alert.svg?react'
 import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
 import CreateLoadingOverlay from '../../../components/createLoading/CreateLoadingOverlay'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
@@ -29,6 +30,7 @@ import { submitFileEvent } from '../../csvCreatePage/utils/fileEventCreate'
 import GooglePermissionModal from '../../formCreatePage/component/GooglePermissionModal'
 import { shouldBlockFormCreateLeave } from '../../formCreatePage/utils/formCreateLeave'
 import {
+  getCreateFailurePlace,
   getSheetCreateError,
   getSheetPreviewState,
   getUnreadyMessage,
@@ -58,9 +60,12 @@ export default function SheetCreatePage() {
   const [selection, setSelection] = useState(EMPTY_SELECTION)
   // 권한 안내 창을 닫은 오류. 같은 오류로는 다시 열지 않는다.
   const [dismissedError, setDismissedError] = useState(null)
+  // '페이지 생성' 버튼 위에 남기는, 만들지 못한 까닭. { message, dataset } 이고 dataset 은 그때의 명단이다.
+  const [createFailure, setCreateFailure] = useState(null)
   // 생성 중 막: 'idle'(없음) → 'creating'(요청 중) → 'created'(완성 장면 재생 후 이동)
   const [loadingStatus, setLoadingStatus] = useState('idle')
   const createdEventIdRef = useRef(null)
+  const actionRef = useRef(null)
 
   const navigate = useNavigate()
   // 테마는 AdminLayout 이 Outlet 으로 넘긴다. 그 밖에서 그리면 라이트로 둔다.
@@ -73,12 +78,26 @@ export default function SheetCreatePage() {
 
   // 명단이 바뀌면 앞 명단에서 고른 항목은 버린다.
   const { fields, columns } = selection.dataset === dataset ? selection : EMPTY_SELECTION
-  const updateSelection = (patch) =>
+  const updateSelection = (patch) => {
+    setCreateFailure(null)
     setSelection((prev) => ({
       ...(prev.dataset === dataset ? prev : EMPTY_SELECTION),
       ...patch,
       dataset,
     }))
+  }
+  // 시트나 탭을 바꾸면 명단이 바뀌므로 앞 명단으로 만들지 못한 까닭은 보이지 않는다.
+  const failureMessage = createFailure?.dataset === dataset ? createFailure?.message : null
+
+  // 배너가 생기면 버튼이 아래로 밀려 모바일에서 고정 푸터에 가린다. 다시 누를 수 있게 버튼을 보이는 자리로 옮긴다.
+  useEffect(() => {
+    if (failureMessage) actionRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [failureMessage])
+
+  const handleTitleChange = (e) => {
+    setCreateFailure(null)
+    setEventTitle(e.target.value)
+  }
   const validFields = useMemo(() => fields.filter((field) => field !== '선택'), [fields])
 
   // 명단 전체를 훑으므로 명단이나 조회 항목이 바뀔 때만 다시 계산한다(이름 입력 때는 다시 하지 않는다).
@@ -123,6 +142,7 @@ export default function SheetCreatePage() {
   const handleCreate = async () => {
     if (isBusy) return
 
+    setCreateFailure(null)
     if (!trimmedTitle) {
       toast.error('페이지 이름을 입력해주세요.', { duration: 2000 })
       return
@@ -161,8 +181,10 @@ export default function SheetCreatePage() {
       setLoadingStatus('idle')
       const createError = getSheetCreateError(err, source.tab.title)
       setSource((prev) => setSheetCreateError(prev, createError))
-      // 권한이 없으면 토스트 대신 권한 안내 창이 열린다.
-      if (createError.kind !== 'permission') toast.error(createError.message, { duration: 2000 })
+      const { message } = createError
+      const place = getCreateFailurePlace(createError)
+      if (place === 'toast') toast.error(message, { duration: 2000 })
+      if (place === 'banner') setCreateFailure({ message, dataset })
     }
   }
 
@@ -194,7 +216,7 @@ export default function SheetCreatePage() {
         </div>
 
         <div className={`csvCreate-name ${trimmedTitle ? 'csvCreate-name--filled' : ''}`}>
-          <EventInput value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} />
+          <EventInput value={eventTitle} onChange={handleTitleChange} />
         </div>
 
         <SheetSourcePicker
@@ -229,7 +251,14 @@ export default function SheetCreatePage() {
           emptyDescription={previewState.description}
         />
 
-        <div className='csvCreate-action'>
+        {failureMessage && (
+          <div className='sheetCreate-alert' role='alert'>
+            <AlertIcon className='sheetCreate-alert__icon' aria-hidden='true' />
+            <span>{failureMessage}</span>
+          </div>
+        )}
+
+        <div className='csvCreate-action' ref={actionRef}>
           <EventButton
             variant='navy'
             text={isSubmitting ? '생성 중...' : '페이지 생성'}

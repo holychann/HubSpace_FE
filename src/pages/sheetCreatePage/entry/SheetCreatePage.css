@@ -46,6 +46,31 @@
   padding-top: 8px;
 }
 
+/* 만들지 못한 까닭. 색과 모서리는 상세정보의 .csvDetail-alert, 아이콘은 시트 칸의 오류(.sheetSource__errorIcon)와 같다.
+   버튼까지의 20px 은 이 여백과 버튼 칸의 위 여백(8px)을 더한 값이다. */
+.sheetCreate-alert {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(224, 54, 54, 0.2);
+  border-radius: 8px;
+  background: rgba(224, 54, 54, 0.07);
+  color: var(--color-exit);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 첫 줄 가운데에 맞춘다. */
+.sheetCreate-alert__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+}
+
 @media (max-width: 767px) {
   .sheetCreate {
     --sheet-create-gap: 24px;
@@ -73,4 +98,30 @@
   .sheetCreate .csvColumnSelect__title--title {
     line-height: 22px;
   }
+
+  /* 버튼까지 16px */
+  .sheetCreate-alert {
+    margin-bottom: 8px;
+  }
+
+  /* 배너가 생겨 버튼으로 스크롤할 때 고정 푸터 위에 멈춘다. 값은 화면의 아래 여백(CsvCreatePage.css)과 같다. */
+  .sheetCreate .csvCreate-action {
+    scroll-margin-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 다크 테마. 나머지 색은 CsvCreatePage.css 에 있다. */
+[data-theme='dark'] .sheetCreate-alert {
+  border-color: rgb(255 143 143 / 0.3);
+  background: rgb(255 143 143 / 0.1);
+  color: var(--home-dark-danger);
+}
+
+/* 경고 아이콘은 빨간색으로 그려진 SVG 라 색을 덮어쓴다. */
+[data-theme='dark'] .sheetCreate-alert__icon [stroke] {
+  stroke: var(--home-dark-danger);
+}
+
+[data-theme='dark'] .sheetCreate-alert__icon [fill]:not([fill='none']) {
+  fill: var(--home-dark-danger);
 }

@@ -89,6 +89,12 @@ export const leaveMissingTab = (source) => ({
   dataset: null,
 })
 
+/** 읽은 탭 목록을 쓸 수 없는 까닭. 서버는 보이는 탭만 주므로 비어 있으면 탭을 모두 숨긴 시트다. 쓸 수 있으면 null */
+export const findTabsError = (tabs) =>
+  tabs.length === 0
+    ? { kind: 'noVisibleTabs', message: SHEET_READ_ERROR_COPY.noVisibleTabs }
+    : null
+
 export const getOnlyTab = (tabs) => (tabs.length === 1 ? tabs[0] : null)
 
 const MAX_OPEN_TABS = 6

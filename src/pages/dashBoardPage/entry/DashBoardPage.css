@@ -256,7 +256,7 @@
   background: #eaf6ee;
 }
 
-/* 360px 폭에서는 제목이 두 줄이 된다. 단어 중간에서 끊기지 않게 한다. */
+/* 360px 보다 좁거나 글자를 키워 제목이 두 줄이 되어도 단어 중간에서 끊기지 않게 한다. */
 .dashBoard-emptyMethod--sheet .dashBoard-emptyMethod__title {
   word-break: keep-all;
 }
@@ -328,7 +328,7 @@
     margin-top: 24px;
   }
 
-  /* 360px 폭에서도 제목과 설명이 한 줄에 들어가도록 여백과 간격을 줄인다. */
+  /* 좁은 화면에서 제목과 설명이 한 줄에 들어가도록 여백과 간격을 줄인다. 480px 이하는 아래에서 더 줄인다. */
   .dashBoard-emptyMethod {
     gap: 10px;
     width: 100%;
@@ -358,6 +358,29 @@
 
   .dashBoard-emptyState:has(.dashBoard-emptyMethod--sheet) .dashBoard-emptyMethod {
     width: 100%;
+  }
+}
+
+/* 360px 폭에서도 'Google 스프레드시트로 만들기'가 한 줄에 들어가게 글 자리를 24px 넓힌다. */
+@media (max-width: 480px) {
+  .dashBoard-emptyState:has(.dashBoard-emptyMethod--sheet) {
+    padding: 40px 12px;
+  }
+
+  .dashBoard-emptyMethod {
+    grid-template-columns: 36px minmax(0, 1fr) 20px;
+    gap: 8px;
+    padding: 16px 8px 16px 12px;
+  }
+
+  .dashBoard-emptyMethod__icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .dashBoard-emptyMethod__icon svg {
+    width: 20px;
+    height: 20px;
   }
 }
 

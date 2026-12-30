@@ -13,10 +13,10 @@ import { useDismissableList } from '../../utils/useDismissableList'
 const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
 const NO_DUPLICATE_KEY_GROUPS = []
 
-// 조회 항목 드롭다운 아래의 한 줄 안내. 저장을 막지 않는 참고 정보라 아이콘과 글자만 둔다.
-function ColumnHint({ notice }) {
+// 고르는 칸 아래의 한 줄 안내. 저장을 막지 않는 참고 정보라 아이콘과 글자만 둔다. isCaution 이면 주의 색이다.
+function ColumnHint({ notice, isCaution = false }) {
   return (
-    <div className='csvColumnSelect__hint'>
+    <div className={`csvColumnSelect__hint ${isCaution ? 'csvColumnSelect__hint--caution' : ''}`}>
       <InfoIcon className='csvColumnSelect__hintIcon' aria-hidden='true' />
       <div className='csvColumnSelect__hintText'>
         <span className='csvColumnSelect__hintLead'>{notice.emphasis}</span>
@@ -32,6 +32,7 @@ function ColumnHint({ notice }) {
 // searchValue 는 EventDropdown 형식(3칸, 빈 칸은 '선택')이고 displayValue 는 선택된 컬럼 목록이다.
 // duplicateKeyGroups: 고른 조회 항목의 값이 서로 같은 행 묶음(findDuplicateLookupKeys 의 결과). 있으면 드롭다운 아래에 알린다.
 // unsearchableRows: 고른 조회 항목이 비어 저장되지 않는 행(findUnsearchableRows 의 결과). 신청자로 보이는 행이 있으면 같은 자리에 알린다.
+// displayNotice: 표시할 정보를 고르는 칸 아래에 주의 색으로 둘 한 문장. 다시 고른 시트나 탭에 없어 빠진 표시 항목을 알릴 때 넘긴다.
 // notice: 카드 맨 위에 둘 안내. 저장된 항목이 시트에서 없어졌을 때처럼 다시 골라야 하는 까닭을 알릴 때 넘긴다.
 export default function CsvColumnSelect({
   columns,
@@ -42,6 +43,7 @@ export default function CsvColumnSelect({
   disabled = false,
   duplicateKeyGroups = NO_DUPLICATE_KEY_GROUPS,
   unsearchableRows = null,
+  displayNotice = null,
   notice = null,
 }) {
   // 연 시점의 columns 를 기억해, 새 파일을 읽어 columns 가 바뀌면 목록이 닫히게 한다.
@@ -228,6 +230,10 @@ export default function CsvColumnSelect({
               ))}
             </div>
           )}
+        </div>
+        {/* 문장이 고르는 칸(최대 280px)보다 길어 칸 밖에서 카드 폭을 모두 쓴다. */}
+        <div role='status' aria-live='polite'>
+          {displayNotice && <ColumnHint notice={{ emphasis: displayNotice }} isCaution />}
         </div>
       </div>
     </div>

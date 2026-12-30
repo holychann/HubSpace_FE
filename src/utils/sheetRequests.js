@@ -3,7 +3,7 @@
 import { fetchSheetPickerToken, fetchSheetRows, fetchSheetTabs } from '../apis/sheetApi'
 import { getAuthSessionId } from './authStorage'
 import { toSheetDataset } from './sheetDataset'
-import { toSheetReadError } from './sheetSource'
+import { findTabsError, toSheetReadError } from './sheetSource'
 import { createSessionSingleFlight } from './singleFlight'
 
 const singleFlight = createSessionSingleFlight(getAuthSessionId)
@@ -11,7 +11,7 @@ const singleFlight = createSessionSingleFlight(getAuthSessionId)
 export const requestPickerToken = () => singleFlight('picker-token', fetchSheetPickerToken)
 
 /**
- * 시트의 보이는 탭을 읽는다. 읽지 못했으면 던지지 않고 까닭을 error 에 담는다.
+ * 시트의 보이는 탭을 읽는다. 읽지 못했거나 보이는 탭이 없으면 던지지 않고 까닭을 error 에 담는다.
  * @returns {Promise<{ tabs: { sheetId: number, title: string }[], error: { kind: string, message: string } | null }>}
  */
 export const readSheetTabs = async (spreadsheetId) => {
@@ -19,7 +19,7 @@ export const readSheetTabs = async (spreadsheetId) => {
     const { tabs } = await singleFlight(`tabs:${spreadsheetId}`, () =>
       fetchSheetTabs(spreadsheetId),
     )
-    return { tabs, error: null }
+    return { tabs, error: findTabsError(tabs) }
   } catch (error) {
     return { tabs: [], error: toSheetReadError(error) }
   }

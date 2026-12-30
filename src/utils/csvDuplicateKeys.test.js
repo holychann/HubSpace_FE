@@ -285,33 +285,33 @@ test('한 곳에서 두 행이 겹치면 두 행 번호를 모두 알린다', ()
   const groups = [{ rowNumbers: [2, 3] }]
 
   assert.deepEqual(getDuplicateKeyNotice(groups, 2), {
-    emphasis: '2행과 3행의 조회 정보가 같아요.',
+    emphasis: '2행, 3행은 조회 정보가 서로 같아요.',
     secondary: '두 행을 구분하려면 조회 항목을 추가해 주세요.',
   })
   assert.deepEqual(getDuplicateKeyNotice(groups, 3), {
-    emphasis: '2행과 3행의 조회 정보가 같아요.',
+    emphasis: '2행, 3행은 조회 정보가 서로 같아요.',
     secondary: '명단의 중복 행을 확인하거나 조회 항목을 바꿔 주세요.',
   })
 })
 
-test('한 곳에서 세 행이 겹치면 세 행 번호를, 네 행 이상이면 앞의 두 행과 행 수를 알린다', () => {
+test('한 곳에서 세 행 이상 겹치면 앞의 두 행과 행 수를 알린다', () => {
   assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7] }], 2), {
-    emphasis: '2·3·7행의 조회 정보가 같아요.',
+    emphasis: '2행, 3행 등 3개 행은 조회 정보가 서로 같아요.',
     secondary: '행들을 구분하려면 조회 항목을 추가해 주세요.',
   })
   assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7, 12] }], 2), {
-    emphasis: '2·3행 등 4개 행의 조회 정보가 같아요.',
+    emphasis: '2행, 3행 등 4개 행은 조회 정보가 서로 같아요.',
     secondary: '행들을 구분하려면 조회 항목을 추가해 주세요.',
   })
   assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7, 12, 40] }], 3), {
-    emphasis: '2·3행 등 5개 행의 조회 정보가 같아요.',
+    emphasis: '2행, 3행 등 5개 행은 조회 정보가 서로 같아요.',
     secondary: '명단의 중복 행을 확인하거나 조회 항목을 바꿔 주세요.',
   })
 })
 
 test('여러 곳에서 겹치면 첫 묶음의 두 행과 나머지 묶음 수를 알린다', () => {
   assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3] }, { rowNumbers: [5, 9] }], 2), {
-    emphasis: '2·3행 외 1곳의 조회 정보가 같아요.',
+    emphasis: '2행, 3행 외 1곳은 조회 정보가 서로 같아요.',
     secondary: '구분하려면 조회 항목을 추가해 주세요.',
   })
   assert.deepEqual(
@@ -320,7 +320,7 @@ test('여러 곳에서 겹치면 첫 묶음의 두 행과 나머지 묶음 수�
       3,
     ),
     {
-      emphasis: '4·7행 외 2곳의 조회 정보가 같아요.',
+      emphasis: '4행, 7행 외 2곳은 조회 정보가 서로 같아요.',
       secondary: '명단의 중복 행을 확인하거나 조회 항목을 바꿔 주세요.',
     },
   )

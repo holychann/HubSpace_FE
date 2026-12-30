@@ -2,6 +2,7 @@
 // 같은지는 백엔드 조회 규칙(MatchAnswersUtil#normalize)과 같은 정규화 값으로 판단한다.
 // 정규화 값이 같은 행은 조회하면 첫 행만 나오거나(값까지 같은 행), 결과가 달라 찾지 못한다(표기만 다른 행).
 import { javaTrim } from './csvDatasetParser.js'
+import { getDuplicateRowsText } from './rowIssueText.js'
 
 // Unicode White_Space 전체(전각 공백, NBSP, U+0085 포함). Java 의 \p{IsWhite_Space} 와 같다.
 const WHITE_SPACE = /\p{White_Space}+/gu
@@ -92,8 +93,15 @@ export const findDuplicateLookupKeys = ({ headers, rows, searchColumns }) => {
 
 const CHECK_LIST_HELP = '명단의 중복 행을 확인하거나 조회 항목을 바꿔 주세요.'
 
+const getAddColumnHelp = (groups) => {
+  if (groups.length > 1) return '구분하려면 조회 항목을 추가해 주세요.'
+  return groups[0].rowNumbers.length === 2
+    ? '두 행을 구분하려면 조회 항목을 추가해 주세요.'
+    : '행들을 구분하려면 조회 항목을 추가해 주세요.'
+}
+
 /**
- * 조회 정보가 같은 행 안내 문구. 강조 문장(어느 행이 같은지)과 보조 문장(어떻게 하면 되는지)으로 나눈다.
+ * 조회 정보가 같은 행 안내 문구. 강조 문장(어느 행이 같은지, 대시보드 카드와 같은 문장)과 보조 문장(어떻게 하면 되는지)으로 나눈다.
  * 조회 항목을 더 고를 수 있으면(3개 미만) 추가를, 이미 3개면 명단 확인을 권한다.
  * @param {{ rowNumbers: number[] }[]} groups findDuplicateLookupKeys 의 결과
  * @param {number} searchColumnCount 선택한 조회 항목 수
@@ -102,28 +110,14 @@ const CHECK_LIST_HELP = '명단의 중복 행을 확인하거나 조회 항목�
 export const getDuplicateKeyNotice = (groups, searchColumnCount) => {
   if (groups.length === 0) return null
 
-  const canAddColumn = searchColumnCount < 3
   const { rowNumbers } = groups[0]
-
-  if (groups.length > 1) {
-    return {
-      emphasis: `${rowNumbers[0]}·${rowNumbers[1]}행 외 ${groups.length - 1}곳의 조회 정보가 같아요.`,
-      secondary: canAddColumn ? '구분하려면 조회 항목을 추가해 주세요.' : CHECK_LIST_HELP,
-    }
-  }
-
-  if (rowNumbers.length === 2) {
-    return {
-      emphasis: `${rowNumbers[0]}행과 ${rowNumbers[1]}행의 조회 정보가 같아요.`,
-      secondary: canAddColumn ? '두 행을 구분하려면 조회 항목을 추가해 주세요.' : CHECK_LIST_HELP,
-    }
-  }
-
+  const { text } = getDuplicateRowsText({
+    rowNumbers,
+    rowCount: rowNumbers.length,
+    groupCount: groups.length,
+  })
   return {
-    emphasis:
-      rowNumbers.length === 3
-        ? `${rowNumbers.join('·')}행의 조회 정보가 같아요.`
-        : `${rowNumbers[0]}·${rowNumbers[1]}행 등 ${rowNumbers.length}개 행의 조회 정보가 같아요.`,
-    secondary: canAddColumn ? '행들을 구분하려면 조회 항목을 추가해 주세요.' : CHECK_LIST_HELP,
+    emphasis: text,
+    secondary: searchColumnCount < 3 ? getAddColumnHelp(groups) : CHECK_LIST_HELP,
   }
 }

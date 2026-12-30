@@ -1,7 +1,7 @@
 // 시트 내용 반영의 결과를 상태로 가르고, 상태마다 카드와 상세정보에 보일 안내를 만든다.
 // 문구는 sheetCopy.js 에 있다. 브라우저 전역에 기대지 않아 node --test 로 검사한다.
 import { isResultUnknownError } from '../apis/requestTimeout.js'
-import { getSubjectParticle } from './koreanParticle.js'
+import { formatCount, getDuplicateRowsText, getMissingRowsText } from './rowIssueText.js'
 import { formatShortTime } from './serverTime.js'
 import { SHEET_SYNC_COPY as COPY } from './sheetCopy.js'
 
@@ -126,35 +126,15 @@ const toErrorOutcome = (error) => {
   return { status: 'failed', message, link: null, isPageGone: code === 'EVENT-404' }
 }
 
-const formatCount = (count) => count.toLocaleString('ko-KR')
+const getMissingText = ({ missingRowCount, missingColumns, missingRows }) =>
+  getMissingRowsText({
+    rowNumbers: missingRows.map(({ rowNumber }) => rowNumber),
+    rowCount: missingRowCount,
+    columns: missingColumns,
+  })
 
-const nameRows = (rowNumbers) =>
-  rowNumbers
-    .slice(0, 2)
-    .map((rowNumber) => `${rowNumber}행`)
-    .join(', ')
-
-const summarizeRows = (rowNumbers, count) =>
-  count > 2 ? COPY.issues.manyRows(nameRows(rowNumbers), formatCount(count)) : nameRows(rowNumbers)
-
-const getMissingText = ({ missingRowCount, missingColumns, missingRows }) => {
-  const rowNumbers = missingRows.map(({ rowNumber }) => rowNumber)
-  const rows = summarizeRows(rowNumbers, missingRowCount)
-  const column = missingColumns.length === 1 ? missingColumns[0] : COPY.issues.mixedColumn
-  return {
-    text: COPY.issues.missing(rows, `${column}${getSubjectParticle(column)}`),
-    strong: rows,
-  }
-}
-
-const getDuplicateText = ({ duplicateGroupCount, duplicateGroups }) => {
-  const [{ rowNumbers, rowCount }] = duplicateGroups
-  const rows =
-    duplicateGroupCount > 1
-      ? COPY.issues.manyGroups(nameRows(rowNumbers), formatCount(duplicateGroupCount - 1))
-      : summarizeRows(rowNumbers, rowCount)
-  return { text: COPY.issues.duplicate(rows), strong: rows }
-}
+const getDuplicateText = ({ duplicateGroupCount, duplicateGroups }) =>
+  getDuplicateRowsText({ ...duplicateGroups[0], groupCount: duplicateGroupCount })
 
 /**
  * 반영은 됐지만 조회할 수 없거나 겹치는 행의 안내. 없으면 빈 배열이다.

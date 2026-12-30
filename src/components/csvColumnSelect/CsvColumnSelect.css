@@ -110,6 +110,12 @@
   color: var(--color-text-additional);
 }
 
+/* 빠진 표시 항목의 안내. 대시보드 카드의 '확인할 행이 있어요'(sheetSync.css)와 같은 주의 색이다. */
+.csvColumnSelect__hint--caution .csvColumnSelect__hintIcon,
+.csvColumnSelect__hint--caution .csvColumnSelect__hintLead {
+  color: #b86e00;
+}
+
 /* ================= Display Field / Dropdown ================= */
 .csvColumnSelect-display__field {
   position: relative;
@@ -489,6 +495,12 @@
 [data-theme='dark'] .csvColumnSelect__hintIcon,
 [data-theme='dark'] .csvColumnSelect__hintLead {
   color: var(--home-dark-icon);
+}
+
+/* 다크의 주의 색은 팔레트에 없다. */
+[data-theme='dark'] .csvColumnSelect__hint--caution .csvColumnSelect__hintIcon,
+[data-theme='dark'] .csvColumnSelect__hint--caution .csvColumnSelect__hintLead {
+  color: #e5b567;
 }
 
 [data-theme='dark'] .csvColumnSelect__info,

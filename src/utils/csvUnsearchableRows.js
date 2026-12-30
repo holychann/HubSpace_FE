@@ -2,10 +2,11 @@
 // 백엔드(FileDatasetParser#isSearchable)는 조회 항목 값이 하나라도 빈 행을 명단에서 뺀다. 여기서도 같은 기준으로 센다.
 import { javaTrim } from './csvDatasetParser.js'
 import { getSearchColumnIndexes, isBlankLookupValue } from './csvDuplicateKeys.js'
+import { getMissingRowsText } from './rowIssueText.js'
 
 // FALSE 는 채운 칸으로 세지 않는다(백엔드 SheetRowCheck#looksLikeApplicant 와 같은 기준). 구글 시트와 엑셀에서
-// 체크하지 않은 체크박스의 값이고, 체크박스는 빈 행까지 미리 넣어 두는 일이 흔하다.
-const isFilled = (cell) => !isBlankLookupValue(cell) && javaTrim(cell) !== 'FALSE'
+// 체크하지 않은 체크박스의 값이고, 체크박스는 빈 행까지 미리 넣어 두는 일이 흔하다. 시트의 인원(sheetDataset.js)도 이 기준으로 센다.
+export const isFilled = (cell) => !isBlankLookupValue(cell) && javaTrim(cell) !== 'FALSE'
 
 // 명단 아래의 합계·정산 행은 빠지는 것이 맞으므로 알리지 않는다.
 // 조회 항목이 하나라도 있거나 칸이 절반 이상 차 있으면 신청자 행으로 본다.
@@ -34,13 +35,8 @@ export const findUnsearchableRows = ({ headers, rows, searchColumns }) => {
   return { searchableCount, missingRows }
 }
 
-const toRowLabel = (rowNumbers) => {
-  if (rowNumbers.length <= 3) return `${rowNumbers.join('·')}행`
-  return `${rowNumbers[0]}·${rowNumbers[1]}행 등 ${rowNumbers.length}개 행`
-}
-
 /**
- * 빠지는 신청자 행 안내 문구. 어느 행이 왜 빠지는지만 한 문장으로 쓴다.
+ * 빠지는 신청자 행 안내 문구. 어느 행이 왜 빠지는지만 대시보드 카드와 같은 한 문장으로 쓴다.
  * '합계'처럼 조회 항목 칸에 글자가 든 합계 행도 섞일 수 있어 값을 채우라고 하지는 않는다.
  * @param {ReturnType<typeof findUnsearchableRows>} result
  * @returns {{ emphasis: string } | null} 알릴 행이 없으면 null
@@ -49,10 +45,10 @@ export const getUnsearchableRowNotice = (result) => {
   if (!result || result.missingRows.length === 0) return null
 
   const { missingRows } = result
-  const blankColumns = new Set(missingRows.flatMap((row) => row.columns))
-  const column = blankColumns.size === 1 ? [...blankColumns][0] : '조회 항목'
-
-  return {
-    emphasis: `${toRowLabel(missingRows.map((row) => row.rowNumber))}은 ${column} 값이 없어 조회할 수 없어요.`,
-  }
+  const { text } = getMissingRowsText({
+    rowNumbers: missingRows.map(({ rowNumber }) => rowNumber),
+    rowCount: missingRows.length,
+    columns: [...new Set(missingRows.flatMap(({ columns }) => columns))],
+  })
+  return { emphasis: text }
 }

@@ -21,7 +21,7 @@ import {
 // notice 가 까닭을 알리는 오류. 같은 말을 두 번 하지 않게 아래에 따로 적지 않는다.
 const NOTICED_ERRORS = ['notFound', 'tabMissing']
 // 다시 읽어 볼 수 있는 오류. 나머지는 다른 시트를 고르거나 권한을 허용해야 풀린다.
-const RELOADABLE_ERRORS = ['content', 'tooLarge', 'retry', 'tabMissing']
+const RELOADABLE_ERRORS = ['content', 'tooLarge', 'retry', 'tabMissing', 'noVisibleTabs']
 const PERMISSION_ERRORS = ['permission', 'reconnect']
 
 const Spinner = () => <span className='sheetSource__spinner' aria-hidden='true' />
