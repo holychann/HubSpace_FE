@@ -91,23 +91,12 @@ export const findDuplicateLookupKeys = ({ headers, rows, searchColumns }) => {
   return groups
 }
 
-const CHECK_LIST_HELP = '명단의 중복 행을 확인하거나 조회 항목을 바꿔 주세요.'
-
-const getAddColumnHelp = (groups) => {
-  if (groups.length > 1) return '구분하려면 조회 항목을 추가해 주세요.'
-  return groups[0].rowNumbers.length === 2
-    ? '두 행을 구분하려면 조회 항목을 추가해 주세요.'
-    : '행들을 구분하려면 조회 항목을 추가해 주세요.'
-}
-
 /**
- * 조회 정보가 같은 행 안내 문구. 강조 문장(어느 행이 같은지, 대시보드 카드와 같은 문장)과 보조 문장(어떻게 하면 되는지)으로 나눈다.
- * 조회 항목을 더 고를 수 있으면(3개 미만) 추가를, 이미 3개면 명단 확인을 권한다.
+ * 조회 정보가 같은 행 안내 문구. 어느 행이 같은지만 대시보드 카드와 같은 한 문장으로 쓴다.
  * @param {{ rowNumbers: number[] }[]} groups findDuplicateLookupKeys 의 결과
- * @param {number} searchColumnCount 선택한 조회 항목 수
- * @returns {{ emphasis: string, secondary: string } | null} 겹치는 행이 없으면 null
+ * @returns {{ emphasis: string } | null} 겹치는 행이 없으면 null
  */
-export const getDuplicateKeyNotice = (groups, searchColumnCount) => {
+export const getDuplicateKeyNotice = (groups) => {
   if (groups.length === 0) return null
 
   const { rowNumbers } = groups[0]
@@ -116,8 +105,5 @@ export const getDuplicateKeyNotice = (groups, searchColumnCount) => {
     rowCount: rowNumbers.length,
     groupCount: groups.length,
   })
-  return {
-    emphasis: text,
-    secondary: searchColumnCount < 3 ? getAddColumnHelp(groups) : CHECK_LIST_HELP,
-  }
+  return { emphasis: text }
 }

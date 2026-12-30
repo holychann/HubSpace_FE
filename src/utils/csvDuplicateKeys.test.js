@@ -278,50 +278,41 @@ test('5만 행 명단도 한 번 훑어 묶는다', () => {
 })
 
 test('겹치는 행이 없으면 안내 문구가 없다', () => {
-  assert.equal(getDuplicateKeyNotice([], 2), null)
+  assert.equal(getDuplicateKeyNotice([]), null)
 })
 
 test('한 곳에서 두 행이 겹치면 두 행 번호를 모두 알린다', () => {
   const groups = [{ rowNumbers: [2, 3] }]
 
-  assert.deepEqual(getDuplicateKeyNotice(groups, 2), {
+  assert.deepEqual(getDuplicateKeyNotice(groups), {
     emphasis: '2행, 3행은 조회 정보가 서로 같아요.',
-    secondary: '두 행을 구분하려면 조회 항목을 추가해 주세요.',
-  })
-  assert.deepEqual(getDuplicateKeyNotice(groups, 3), {
-    emphasis: '2행, 3행은 조회 정보가 서로 같아요.',
-    secondary: '명단의 중복 행을 확인하거나 조회 항목을 바꿔 주세요.',
   })
 })
 
 test('한 곳에서 세 행 이상 겹치면 앞의 두 행과 행 수를 알린다', () => {
-  assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7] }], 2), {
+  assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7] }]), {
     emphasis: '2행, 3행 등 3개 행은 조회 정보가 서로 같아요.',
-    secondary: '행들을 구분하려면 조회 항목을 추가해 주세요.',
   })
-  assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7, 12] }], 2), {
+  assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7, 12] }]), {
     emphasis: '2행, 3행 등 4개 행은 조회 정보가 서로 같아요.',
-    secondary: '행들을 구분하려면 조회 항목을 추가해 주세요.',
   })
-  assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7, 12, 40] }], 3), {
+  assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3, 7, 12, 40] }]), {
     emphasis: '2행, 3행 등 5개 행은 조회 정보가 서로 같아요.',
-    secondary: '명단의 중복 행을 확인하거나 조회 항목을 바꿔 주세요.',
   })
 })
 
 test('여러 곳에서 겹치면 첫 묶음의 두 행과 나머지 묶음 수를 알린다', () => {
-  assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3] }, { rowNumbers: [5, 9] }], 2), {
+  assert.deepEqual(getDuplicateKeyNotice([{ rowNumbers: [2, 3] }, { rowNumbers: [5, 9] }]), {
     emphasis: '2행, 3행 외 1곳은 조회 정보가 서로 같아요.',
-    secondary: '구분하려면 조회 항목을 추가해 주세요.',
   })
   assert.deepEqual(
-    getDuplicateKeyNotice(
-      [{ rowNumbers: [4, 7, 9] }, { rowNumbers: [5, 6] }, { rowNumbers: [10, 11] }],
-      3,
-    ),
+    getDuplicateKeyNotice([
+      { rowNumbers: [4, 7, 9] },
+      { rowNumbers: [5, 6] },
+      { rowNumbers: [10, 11] },
+    ]),
     {
       emphasis: '4행, 7행 외 2곳은 조회 정보가 서로 같아요.',
-      secondary: '명단의 중복 행을 확인하거나 조회 항목을 바꿔 주세요.',
     },
   )
 })

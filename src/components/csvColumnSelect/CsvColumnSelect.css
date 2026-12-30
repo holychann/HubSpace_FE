@@ -87,9 +87,6 @@
 }
 
 .csvColumnSelect__hintText {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
   min-width: 0;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -98,11 +95,6 @@
 .csvColumnSelect__hintLead {
   font-weight: var(--font-medium);
   color: #2d3b86;
-}
-
-.csvColumnSelect__hintHelp {
-  font-weight: var(--font-regular);
-  color: var(--color-text-additional);
 }
 
 /* 빠진 표시 항목의 안내. 대시보드 카드의 '확인할 행이 있어요'(sheetSync.css)와 같은 주의 색이다. */
@@ -382,11 +374,6 @@
     margin-top: 1px;
   }
 
-  /* 좁은 화면에서는 어느 행인지와 할 일을 줄을 나눠 보여준다. */
-  .csvColumnSelect__hintText {
-    flex-direction: column;
-  }
-
   .csvColumnSelect .eventDropdown-multi {
     flex-direction: column;
     width: 100%;
@@ -498,7 +485,6 @@
 }
 
 [data-theme='dark'] .csvColumnSelect__info,
-[data-theme='dark'] .csvColumnSelect__hintHelp,
 [data-theme='dark'] .csvColumnSelect-display__title--selected,
 [data-theme='dark'] .csvColumnSelect-display__condition,
 [data-theme='dark'] .csvColumnSelect-display__action--clear {

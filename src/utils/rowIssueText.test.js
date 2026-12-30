@@ -44,7 +44,7 @@ test('조회 정보가 겹친 행을 카드와 같은 문장으로 알린다', (
     getGroups(3, 4),
     getGroups(1500, 2),
   ]) {
-    const { emphasis } = getDuplicateKeyNotice(groups, 2)
+    const { emphasis } = getDuplicateKeyNotice(groups)
     assert.deepEqual([emphasis], getCardTexts({ groups }), emphasis)
   }
 })

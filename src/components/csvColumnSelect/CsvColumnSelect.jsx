@@ -20,9 +20,6 @@ function ColumnHint({ notice, isCaution = false }) {
       <InfoIcon className='csvColumnSelect__hintIcon' aria-hidden='true' />
       <div className='csvColumnSelect__hintText'>
         <span className='csvColumnSelect__hintLead'>{notice.emphasis}</span>
-        {notice.secondary && (
-          <span className='csvColumnSelect__hintHelp'>{notice.secondary}</span>
-        )}
       </div>
     </div>
   )
@@ -63,9 +60,7 @@ export default function CsvColumnSelect({
   const displayColumnOptions = columns.filter((col) => !validFields.includes(col))
 
   // 저장을 막지 않는 참고 안내다. 파일이 없으면 이전 파일의 결과를 보여주지 않는다.
-  const duplicateNotice = columns.length
-    ? getDuplicateKeyNotice(duplicateKeyGroups, validFields.length)
-    : null
+  const duplicateNotice = columns.length ? getDuplicateKeyNotice(duplicateKeyGroups) : null
   const unsearchableNotice = columns.length ? getUnsearchableRowNotice(unsearchableRows) : null
 
   // 조회 필드와 중복된 표시 필드는 선택 해제한다.
