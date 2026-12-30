@@ -202,7 +202,7 @@ Google 권한 안내 창(`GooglePermissionModal`, `src/pages/formCreatePage/comp
 
 복구·삭제하는 위치는 모달에 적지 않고 종료 토스트에 맡긴다. 종료·복구 확인 모달의 날짜는 카드의 `2027.01.13`과 달리 `1월 13일`로 쓴다(`formatMonthDay`). 자동 종료일은 길어야 만든 지 30일 뒤라 해가 바뀌어도 연도를 붙이지 않는다.
 
-예정일이 없는 예전 페이지는 대시보드 항목과 상세정보 화면의 `자동 종료 예정` 행을 모두 숨긴다. 생성 화면의 '확인해주세요'(`CreateNotice`)는 FILE·FORM 모두 마지막 항목으로 30일 뒤 자동 종료를 안내한다.
+예정일이 없는 예전 페이지는 대시보드 항목과 상세정보 화면의 `자동 종료 예정` 행을 모두 숨긴다. 생성 화면의 '확인해주세요'(`CreateNotice`)는 FILE, FORM, SHEET 모두 마지막 항목으로 30일 뒤 자동 종료를 안내한다. 항목은 모르고 만들면 문제가 되는 것만 두고(FILE 2개, FORM 2개, SHEET 3개), 화면의 다른 곳에서 알려 주는 내용이나 운영자가 할 일이 없는 내용은 넣지 않는다.
 
 시트로 만든 페이지(`sheetSpreadsheetId`가 있는 FILE)는 유형 배지가 `시트`(면 `#eaf6ee`, 글자 `#137333`, 다크 `--home-dark-positive-bg`, `--home-dark-positive`)이고, 제목 아래 파일명 자리에 같은 글자 모양으로 `시트 이름 / 탭 이름`을 둔다(`.eventItem-file--sheet`). 카드 맨 아래에는 시트 줄(`SheetSyncRow`)과 반영 결과의 안내(`SheetSyncNotice`)를 둔다(`src/components/sheetSync`, Figma '구글 시트 연결 시안'의 '시트 카드 1안', 안내는 'A안 확정 시안'). 카드 여백까지 채운 옅은 면(`#fafbfe`, 다크 `--home-dark-control`)과 위쪽 1px 선(`#e3e8f4`, 다크 `--home-dark-border-soft`)으로 링크 상자와 나눈다.
 

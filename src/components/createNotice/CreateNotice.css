@@ -119,6 +119,7 @@
   font-size: 14px;
   font-weight: var(--font-medium);
   line-height: 1.4;
+  word-break: keep-all;
 }
 
 /* 높이는 한 번에 바꾸고, 펼치고 접는 움직임은 useExpandMotion 이 transform 으로 그린다. */
