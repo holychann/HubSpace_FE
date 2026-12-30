@@ -96,7 +96,6 @@ export default function CsvColumnSelect({
         <div className='csvColumnSelect__infoBox'>
           <div className='csvColumnSelect__info'>
             신청자 확인에 사용할 정보를 선택해 주세요.
-            <span className='csvColumnSelect__infoExample'>예: 이름, 학번, 사번</span>
           </div>
           {/*<div className='csvColumnSelect__info--notice'>*/}
           {/*  생성 후 변경 불가*/}
@@ -129,7 +128,6 @@ export default function CsvColumnSelect({
         <div className='csvColumnSelect__infoBox'>
           <div className='csvColumnSelect__info'>
             조회 결과에 보여줄 정보를 선택해 주세요.
-            <span className='csvColumnSelect__infoExample'>예: 합격 여부</span>
           </div>
           {/*<div className='csvColumnSelect__info--notice'>*/}
           {/*  생성 후 변경 불가*/}

@@ -51,11 +51,6 @@
   color: var(--color-text-additional);
 }
 
-.csvColumnSelect__infoExample {
-  display: block;
-  color: var(--color-disabled);
-}
-
 .csvColumnSelect__info--notice {
   font-size: 12px;
   font-weight: var(--font-medium);
@@ -481,7 +476,6 @@
 }
 
 [data-theme='dark'] .csvColumnSelect__title--optional,
-[data-theme='dark'] .csvColumnSelect__infoExample,
 [data-theme='dark'] .csvColumnSelect-display__title,
 [data-theme='dark'] .csvColumnSelect-display__empty {
   color: var(--home-dark-placeholder);

@@ -107,7 +107,7 @@
 | 선택 | 배경 없음, 12px regular, `--color-disabled` | "선택" |
 | 단계 안내 | 알약 배지: `rgba(45, 59, 134, 0.08)` 배경 + `#2d3b86` 글자 | "먼저 파일을 첨부해주세요" |
 
-제목 아래 설명은 옅은 회색 박스(`--color-box-conditional`, 모서리 8px, 안쪽 여백 12px 16px)에 둔다: 13px `--color-text-additional`, 다음 줄의 예시(`예: …`)는 `--color-disabled` 색 (`.csvColumnSelect__infoBox`). 한쪽에만 두꺼운 강조선을 넣은 박스는 새로 쓰지 않는다.
+제목 아래 설명은 옅은 회색 박스(`--color-box-conditional`, 모서리 8px, 안쪽 여백 12px 16px)에 둔다: 13px `--color-text-additional` (`.csvColumnSelect__infoBox`). 한쪽에만 두꺼운 강조선을 넣은 박스는 새로 쓰지 않는다.
 
 ### 5.2 파일 업로드
 
