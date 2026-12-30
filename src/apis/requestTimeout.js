@@ -43,6 +43,9 @@ export const CREATE_TIMEOUT_MESSAGE =
   '응답이 늦어 생성 여부를 확인하지 못했습니다. 대시보드에서 확인해주세요.'
 export const REPLACE_TIMEOUT_MESSAGE =
   '응답이 늦어 파일 변경 여부를 확인하지 못했습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.'
+// 보낼 때 이미 오프라인이어서 서버에 닿지 않은 요청(isOfflineError)에 쓴다.
+export const OFFLINE_MESSAGE =
+  '인터넷에 연결되어 있지 않습니다. 연결을 확인한 뒤 다시 시도해주세요.'
 
 // 관리 화면의 문구라 파일을 나눠 둔다. 여기에 바로 적으면 모든 방문자가 받는 주 묶음에 들어간다.
 export { ADMIN_SYNC_UNKNOWN_MESSAGE, ADMIN_WITHDRAW_UNKNOWN_MESSAGE } from './adminTimeoutMessage.js'
@@ -51,10 +54,33 @@ export { ADMIN_SYNC_UNKNOWN_MESSAGE, ADMIN_WITHDRAW_UNKNOWN_MESSAGE } from './ad
 export const isTimeoutError = (error) =>
   !error?.response && (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT')
 
+// 보낼 때 오프라인이었던 요청이 이 시간 안에 실패했을 때만 서버에 닿지 않은 것으로 본다.
+// 실제로 오프라인이면 파일 크기와 관계없이 곧바로 실패한다. Chrome 에서 23.6MB 명단을 올려 재니 CPU 를 6배 느리게 해도 8ms 를 넘지 않았다.
+// 브라우저가 연결 상태를 잘못 알렸으면 서버가 일을 끝낸 뒤 응답만 잃을 수 있다. Nginx 가 60초에 끊은 504 도 CORS 헤더가 없어 네트워크 오류로 보인다.
+export const OFFLINE_FAILURE_LIMIT_MS = 1000
+
+// 보낼 때 이미 오프라인이어서 서버에 닿지 않은 요청인지 본다.
+// 보낼 때의 연결 상태(_sentOffline)와 실패하기까지 걸린 시간(_failedAfterMs)은 createApiClient 가 config 에 적는다.
+// 실패한 뒤에 오프라인인지 보면 보낸 뒤에 끊긴 요청이 섞인다. 그 요청은 서버에서 끝났을 수 있다.
+// 오프라인이면 곧바로 실패한다. 늦게 실패했으면 브라우저가 연결 상태를 잘못 알린 것이라 서버에 닿았을 수 있다.
+// 걸린 시간이 음수면 기다리는 사이 기기의 시계가 뒤로 맞춰진 것이라 얼마나 걸렸는지 모른다.
+export const isOfflineError = (error) =>
+  error?.isAxiosError === true &&
+  !error.response &&
+  !isTimeoutError(error) &&
+  error.config?._sentOffline === true &&
+  error.config._failedAfterMs >= 0 &&
+  error.config._failedAfterMs <= OFFLINE_FAILURE_LIMIT_MS
+
 // 보낸 요청이 서버에서 끝났는지 모르는 오류인지 본다. 시간 초과, 그 밖에 응답 없이 끝난 요청(네트워크 오류), 504 가 해당한다.
 // Nginx 가 60초에 504 로 끊어도 서버는 하던 일을 계속한다. 그 504 에는 CORS 헤더가 없어 브라우저에서는 네트워크 오류로 보인다.
 // 응답이 없어도 결과를 아는 오류(중복 요청 차단, 인증 실패, 로컬 미리보기)는 createApiClient 가 axios 오류가 아닌 Error 로 던진다.
+// 보낼 때 이미 오프라인이었던 요청도 서버에 닿지 않았으므로 결과를 아는 오류다.
 export const isResultUnknownError = (error) =>
   isTimeoutError(error) ||
-  (error?.isAxiosError === true && !error.response) ||
+  (error?.isAxiosError === true && !error.response && !isOfflineError(error)) ||
   error?.response?.status === 504
+
+// FILE, FORM 생성 실패 토스트를 띄워 두는 시간. 결과를 모르면 대시보드에서 확인하라는 안내를 읽을 수 있게 더 오래 둔다.
+// submitFileEvent 와 submitFormEvent 는 요청에서 난 오류를 cause 에 담아 던진다.
+export const getCreateErrorToastMs = (error) => (isResultUnknownError(error?.cause) ? 5000 : 2000)

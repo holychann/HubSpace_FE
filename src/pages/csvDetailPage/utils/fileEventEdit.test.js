@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { REPLACE_TIMEOUT_MESSAGE } from '../../../apis/requestTimeout.js'
+import {
+  OFFLINE_MESSAGE,
+  REPLACE_TIMEOUT_MESSAGE,
+  TIMEOUT_MESSAGE,
+} from '../../../apis/requestTimeout.js'
 import {
   EMPTY_SEARCH_VALUE,
   getBlockedReason,
@@ -10,6 +14,7 @@ import {
   getWorkOverlayCopy,
   isTitleAlreadySaved,
   saveFileEventEdits,
+  submitFileReplace,
   toSearchValue,
   toSubmitError,
 } from './fileEventEdit.js'
@@ -357,4 +362,160 @@ test('파일 교체가 시간 초과되면 요청이 정한 문구를 쓰고 최
   const networkError = { isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' }
   assert.match(toSubmitError(networkError, { isFileChanged: true }).message, /파일이 변경되었는지 확인할 수 없습니다/)
   assert.match(toSubmitError(timeout, { isFileChanged: false }).message, /이름이 수정되었는지 확인할 수 없습니다/)
+})
+
+// 명단 교체 요청을 보내고, 목록 캐시를 비운 횟수를 함께 돌려준다.
+const replaceWith = (send) => {
+  const calls = { invalidate: 0 }
+  const promise = submitFileReplace({
+    send,
+    invalidateCache: () => {
+      calls.invalidate += 1
+    },
+  })
+  return { promise, calls }
+}
+
+const axiosError = (message, fields) => Object.assign(new Error(message), { isAxiosError: true, ...fields })
+const rejectedBy = (status, errorCode, errorMessage) =>
+  axiosError(errorMessage, {
+    response: { status, data: { success: false, error: { errorCode, errorMessage } } },
+  })
+const offlineError = () =>
+  axiosError('Network Error', { code: 'ERR_NETWORK', config: { _sentOffline: true, _failedAfterMs: 10 } })
+const FILE_UNKNOWN_MESSAGE =
+  '서버 응답을 받지 못해 파일이 변경되었는지 확인할 수 없습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.'
+
+test('명단 교체가 끝나면 응답의 data 를 돌려주고 목록 캐시를 한 번 비운다', async () => {
+  const { promise, calls } = replaceWith(async () => ({ success: true, data: { count: 10 } }))
+  assert.deepEqual(await promise, { count: 10 })
+  assert.equal(calls.invalidate, 1)
+})
+
+test('명단 교체의 success: false 응답은 서버 문구로 실패하고 목록 캐시를 비우지 않는다', async () => {
+  const { promise, calls } = replaceWith(async () => ({
+    success: false,
+    error: { errorMessage: '종료된 페이지입니다.' },
+  }))
+  await assert.rejects(promise, { message: '종료된 페이지입니다.' })
+  assert.equal(calls.invalidate, 0)
+})
+
+// invalidate 는 목록 캐시를 비우는 횟수, needsRefresh 는 '최신 정보 불러오기'를 보일지다.
+for (const { name, error, invalidate, needsRefresh, message } of [
+  {
+    name: '시간 초과',
+    error: axiosError(REPLACE_TIMEOUT_MESSAGE, { code: 'ECONNABORTED' }),
+    invalidate: 1,
+    needsRefresh: true,
+    message: REPLACE_TIMEOUT_MESSAGE,
+  },
+  {
+    name: '응답 없는 실패',
+    error: axiosError('Network Error', { code: 'ERR_NETWORK', config: { _sentOffline: false, _failedAfterMs: 10 } }),
+    invalidate: 1,
+    needsRefresh: true,
+    message: FILE_UNKNOWN_MESSAGE,
+  },
+  {
+    name: '504',
+    error: axiosError('Request failed with status code 504', {
+      response: { status: 504, data: '<html>504 Gateway Time-out</html>' },
+    }),
+    invalidate: 1,
+    needsRefresh: true,
+    message: FILE_UNKNOWN_MESSAGE,
+  },
+  {
+    name: '보낼 때 오프라인',
+    error: offlineError(),
+    invalidate: 0,
+    needsRefresh: false,
+    message: OFFLINE_MESSAGE,
+  },
+  {
+    name: '400',
+    error: rejectedBy(400, 'EVENT-400', '2행: 값이 3개입니다.'),
+    invalidate: 0,
+    needsRefresh: false,
+    message: '2행: 값이 3개입니다.',
+  },
+  {
+    // 다른 명단 교체가 먼저 끝났다. 이 요청은 저장되지 않았지만 화면의 정보는 옛것이다.
+    name: '409',
+    error: rejectedBy(409, 'EVENT-409', '다른 명단 교체가 먼저 완료되었습니다.'),
+    invalidate: 0,
+    needsRefresh: true,
+    message: '다른 명단 교체가 먼저 완료되었습니다.',
+  },
+  {
+    name: '요청 수 제한 429',
+    error: rejectedBy(429, 'RATE_LIMITED', '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.'),
+    invalidate: 0,
+    needsRefresh: false,
+    message: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.',
+  },
+]) {
+  test(`명단 교체 실패의 목록 캐시와 안내: ${name}`, async () => {
+    const { promise, calls } = replaceWith(async () => {
+      throw error
+    })
+    await assert.rejects(promise, (thrown) => thrown === error)
+    assert.equal(calls.invalidate, invalidate)
+    assert.deepEqual(toSubmitError(error, { isFileChanged: true }), { needsRefresh, message })
+  })
+}
+
+const TITLE_UNKNOWN_MESSAGE =
+  '서버 응답을 받지 못해 이름이 수정되었는지 확인할 수 없습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.'
+
+// 파일, 폼, 시트 상세정보 화면이 이름만 고칠 때 함께 쓴다.
+for (const { name, error, needsRefresh, message } of [
+  {
+    name: '시간 초과',
+    error: axiosError(TIMEOUT_MESSAGE, { code: 'ECONNABORTED' }),
+    needsRefresh: true,
+    message: TITLE_UNKNOWN_MESSAGE,
+  },
+  {
+    name: '응답 없는 실패',
+    error: axiosError('Network Error', { code: 'ERR_NETWORK' }),
+    needsRefresh: true,
+    message: TITLE_UNKNOWN_MESSAGE,
+  },
+  {
+    name: '504',
+    error: axiosError('Request failed with status code 504', {
+      response: { status: 504, data: '<html>504 Gateway Time-out</html>' },
+    }),
+    needsRefresh: true,
+    message: TITLE_UNKNOWN_MESSAGE,
+  },
+  { name: '보낼 때 오프라인', error: offlineError(), needsRefresh: false, message: OFFLINE_MESSAGE },
+  {
+    name: '400',
+    error: rejectedBy(400, 'EVENT-400', '페이지 이름은 255자까지 쓸 수 있습니다.'),
+    needsRefresh: false,
+    message: '페이지 이름은 255자까지 쓸 수 있습니다.',
+  },
+  {
+    name: '중복 요청 차단',
+    error: new Error('중복 요청 차단됨'),
+    needsRefresh: false,
+    message: '중복 요청 차단됨',
+  },
+]) {
+  test(`이름만 고치지 못했을 때의 안내: ${name}`, () => {
+    assert.deepEqual(toSubmitError(error), { needsRefresh, message })
+  })
+}
+
+test('파일은 바뀌고 이름만 보낼 때 오프라인이었으면 연결을 확인하게 한다', () => {
+  const getMessage = (error) =>
+    toSubmitError(error, { isFileChanged: true, fileAlreadyReplaced: true }).message
+  assert.equal(getMessage(offlineError()), `파일은 변경되었지만 페이지 이름 수정에 실패했습니다. (${OFFLINE_MESSAGE})`)
+  assert.equal(
+    getMessage(axiosError('Network Error', { code: 'ERR_NETWORK' })),
+    '파일은 변경되었지만 페이지 이름 수정에 실패했습니다. 다시 저장해 주세요.',
+  )
 })

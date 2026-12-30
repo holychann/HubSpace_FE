@@ -1,6 +1,6 @@
 // 시트 내용 반영의 결과를 상태로 가르고, 상태마다 카드와 상세정보에 보일 안내를 만든다.
 // 문구는 sheetCopy.js 에 있다. 브라우저 전역에 기대지 않아 node --test 로 검사한다.
-import { isResultUnknownError } from '../apis/requestTimeout.js'
+import { isOfflineError, isResultUnknownError, OFFLINE_MESSAGE } from '../apis/requestTimeout.js'
 import { formatCount, getDuplicateRowsText, getMissingRowsText } from './rowIssueText.js'
 import { formatShortTime } from './serverTime.js'
 import { SHEET_SYNC_COPY as COPY } from './sheetCopy.js'
@@ -122,6 +122,7 @@ const toErrorOutcome = (error) => {
   }
   if (KNOWN_FAILURES.has(code)) return { status: 'failed', ...KNOWN_FAILURES.get(code) }
   if (isResultUnknown(error)) return { status: 'unknown' }
+  if (isOfflineError(error)) return { status: 'failed', message: OFFLINE_MESSAGE, link: null }
   // 내용 오류(EVENT-400)와 처음 보는 4xx 는 서버의 문구를 쓰고, 문구가 없으면 사유를 적지 않는다.
   return { status: 'failed', message, link: null, isPageGone: code === 'EVENT-404' }
 }

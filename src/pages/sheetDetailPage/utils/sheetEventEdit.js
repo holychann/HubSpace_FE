@@ -1,6 +1,10 @@
 // 시트로 만든 페이지의 상세정보 화면의 판단. 이름을 고치는 규칙은 파일 상세정보(fileEventEdit.js)와 같다.
 // 브라우저 전역에 기대지 않아 node --test 로 검증한다.
-import { isResultUnknownError } from '../../../apis/requestTimeout.js'
+import {
+  isOfflineError,
+  isResultUnknownError,
+  OFFLINE_MESSAGE,
+} from '../../../apis/requestTimeout.js'
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection.js'
 import { SHEET_DETAIL_COPY, SHEET_SYNC_COPY } from '../../../utils/sheetCopy.js'
 import { EMPTY_SHEET_SOURCE, leaveMissingTab } from '../../../utils/sheetSource.js'
@@ -271,7 +275,8 @@ export const toSheetSubmitError = (err, { isSheetSaved }) => {
   if (isResultUnknownError(err)) {
     return { needsRefresh: true, message: SHEET_DETAIL_COPY.titleUnknown }
   }
-  return { needsRefresh: false, message: SHEET_DETAIL_COPY.titleFailed(getServerMessage(err)) }
+  const reason = isOfflineError(err) ? OFFLINE_MESSAGE : getServerMessage(err)
+  return { needsRefresh: false, message: SHEET_DETAIL_COPY.titleFailed(reason) }
 }
 
 /**

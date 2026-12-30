@@ -18,7 +18,7 @@ export class AuthUnauthorizedError extends Error {
   }
 }
 
-// 네트워크 오류·타임아웃·5xx 로 갱신하지 못했다. 세션은 유지한다. maintenance 는 서버가 점검 중이라 실패했다는 뜻이다.
+// 네트워크 오류·타임아웃·5xx·429 로 갱신하지 못했다. 세션은 유지한다. maintenance 는 서버가 점검 중이라 실패했다는 뜻이다.
 export class AuthUnavailableError extends Error {
   constructor({ maintenance = false } = {}) {
     super(maintenance ? MAINTENANCE_MESSAGE : '로그인 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.')
@@ -62,7 +62,7 @@ export const createAuthRefresher = ({ session, transport, locks, sleep, now = Da
   const withLock = (task) =>
     locks ? locks.request(AUTH_LOCK_NAME, { mode: 'exclusive' }, task) : task()
 
-  // 401 은 바로 실패, 네트워크 오류·타임아웃·5xx 만 retryDelays 간격으로 다시 시도한다.
+  // 401 은 바로 실패, 네트워크 오류·타임아웃·5xx·429(요청 수 제한)만 retryDelays 간격으로 다시 시도한다.
   const send = async (call, retryDelays) => {
     for (let attempt = 0; ; attempt += 1) {
       const result = await call({ timeoutMs: AUTH_REQUEST_TIMEOUT_MS }).catch(() => null)
@@ -70,12 +70,12 @@ export const createAuthRefresher = ({ session, transport, locks, sleep, now = Da
       if (result?.status === 401) throw new AuthUnauthorizedError()
       // 점검은 몇 초 뒤 다시 보내도 같으므로 바로 알린다.
       if (result?.maintenance) throw new AuthUnavailableError({ maintenance: true })
-      if (result && result.status < 500) {
+      if (result && result.status < 500 && result.status !== 429) {
         const { accessToken } = result
         if (result.status >= 200 && result.status < 300 && typeof accessToken === 'string' && accessToken.length > 0) {
           return accessToken
         }
-        // 다시 보내도 같은 결과일 응답(401 이외의 4xx, 토큰이 없거나 문자열이 아닌 2xx)
+        // 다시 보내도 같은 결과일 응답(401·429 이외의 4xx, 토큰이 없거나 문자열이 아닌 2xx)
         throw new AuthUnavailableError()
       }
       if (attempt >= retryDelays.length) throw new AuthUnavailableError()

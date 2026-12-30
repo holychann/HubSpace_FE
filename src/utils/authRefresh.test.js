@@ -259,7 +259,47 @@ test('refresh 가 401 이면 재시도 없이 세션을 지운다', async () => 
   assert.equal(refresher.getStatus(), 'idle')
 })
 
-test('401 이외의 4xx 는 재시도하지 않지만 세션도 지우지 않는다', async () => {
+test('요청 수 제한(429)도 1초, 3초 뒤 재시도해 성공하면 새 토큰을 쓴다', async () => {
+  const fresh = makeToken(NOW + 60 * MINUTE)
+  const { refresher, session, transport, sleeps } = setup({
+    accessToken: makeToken(NOW - MINUTE),
+    responses: [{ status: 429 }, { status: 429 }, { status: 200, accessToken: fresh }],
+  })
+
+  assert.equal(await refresher.recover(), fresh)
+  assert.equal(transport.calls.length, 3)
+  assert.deepEqual(sleeps, [1000, 3000])
+  assert.equal(session.state.accessToken, fresh)
+  assert.equal(refresher.getStatus(), 'idle')
+})
+
+test('429 가 이어지면 세션을 유지하고 복구 오류 상태가 된다', async () => {
+  const expired = makeToken(NOW - MINUTE)
+  const { refresher, session, transport, sleeps } = setup({
+    accessToken: expired,
+    responses: [{ status: 429 }, { status: 429 }, { status: 429 }],
+  })
+
+  await assert.rejects(refresher.recover(), AuthUnavailableError)
+  assert.equal(transport.calls.length, 3)
+  assert.deepEqual(sleeps, [1000, 3000])
+  assert.equal(session.state.accessToken, expired)
+  assert.equal(session.state.cleared, 0)
+  assert.equal(refresher.getStatus(), 'unavailable')
+})
+
+test('429 뒤에 401 이 오면 더 시도하지 않고 세션을 지운다', async () => {
+  const { refresher, session, transport } = setup({
+    accessToken: makeToken(NOW - MINUTE),
+    responses: [{ status: 429 }, { status: 401 }],
+  })
+
+  await assert.rejects(refresher.recover(), AuthUnauthorizedError)
+  assert.equal(transport.calls.length, 2)
+  assert.equal(session.state.cleared, 1)
+})
+
+test('401 과 429 이외의 4xx 는 재시도하지 않지만 세션도 지우지 않는다', async () => {
   const { refresher, session, transport } = setup({
     accessToken: makeToken(NOW - MINUTE),
     responses: [{ status: 400 }],

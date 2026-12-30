@@ -1,7 +1,7 @@
 // node --test 로 실행한다.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CREATE_TIMEOUT_MESSAGE } from '../../../apis/requestTimeout.js'
+import { CREATE_TIMEOUT_MESSAGE, OFFLINE_MESSAGE } from '../../../apis/requestTimeout.js'
 import { submitFileEvent } from '../../csvCreatePage/utils/fileEventCreate.js'
 import { EMPTY_SHEET_SOURCE, findTabsError } from '../../../utils/sheetSource.js'
 import {
@@ -110,6 +110,11 @@ test('만들기에서_난_다른_오류는_엑셀_만들기와_같은_문구를_
     [reject(serverError(500, 'COMMON-500', '서버 내부 오류입니다.')), '서버 내부 오류입니다.'],
     [reject(bareError), '서버 내부 오류입니다.'],
     [reject(noResponse()), CREATE_TIMEOUT_MESSAGE],
+    [
+      reject(Object.assign(noResponse(), { config: { _sentOffline: true, _failedAfterMs: 10 } })),
+      OFFLINE_MESSAGE,
+    ],
+    [reject(serverError(429, 'RATE_LIMITED', '요청이 너무 많습니다.')), '요청이 너무 많습니다.'],
     [() => Promise.resolve({ success: false }), '조회 페이지 생성에 실패했습니다.'],
   ]
   for (const [send, message] of cases) {

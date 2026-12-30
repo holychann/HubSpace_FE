@@ -3,7 +3,14 @@ import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { createApiClient } from './createApiClient.js'
-import { DEFAULT_TIMEOUT_MS, isResultUnknownError, isTimeoutError, TIMEOUT_MESSAGE } from './requestTimeout.js'
+import {
+  DEFAULT_TIMEOUT_MS,
+  isOfflineError,
+  isResultUnknownError,
+  isTimeoutError,
+  OFFLINE_FAILURE_LIMIT_MS,
+  TIMEOUT_MESSAGE,
+} from './requestTimeout.js'
 import { AuthUnauthorizedError, AuthUnavailableError, createAuthRefresher } from '../utils/authRefresh.js'
 
 // 응답하지 않는 요청을 빨리 끝낼 때만 쓴다. 응답을 받아야 하는 요청에 쓰면 컴퓨터가 바쁠 때 실패할 수 있다.
@@ -56,7 +63,7 @@ beforeEach(() => {
 })
 
 // 세션 갱신은 실제 createAuthRefresher 를 쓰고, 전송만 refreshResults 로 바꾼다.
-const setup = ({ refreshResults = [], onClear } = {}) => {
+const setup = ({ refreshResults = [], onClear, isOffline, now } = {}) => {
   const session = { accessToken: makeToken(), epoch: 'epoch-1', cleared: 0 }
   const refreshCalls = []
   const authFailures = []
@@ -94,6 +101,8 @@ const setup = ({ refreshResults = [], onClear } = {}) => {
     hasAccessToken: () => session.accessToken !== null,
     onAuthFailure: (error) => authFailures.push(error),
     onMaintenance: () => maintenanceReports.push(true),
+    isOffline,
+    now,
   })
   return { api, session, refreshCalls, authFailures, maintenanceReports }
 }
@@ -416,4 +425,83 @@ test('보내지 않았거나 서버가 거절한 생성 요청은 결과를 모�
   await assertResultKnown(create(setup()), /서비스 점검 중입니다/)
 
   await assertResultKnown(create({ api: createApiClient({ baseURL, isLocalPreview: true }) }), /로컬 미리보기 모드/)
+})
+
+test('보낼 때 오프라인이어도 요청은 그대로 보내고, 응답 없이 곧바로 끝나면 닿지 않은 것으로 본다', async () => {
+  const { api } = setup({ isOffline: () => true, now: () => 0 })
+  const create = () => api.post('/v1/events/form', {}, { requireAuth: true })
+  handlers = [{ status: 200, body: { success: true } }, 'drop']
+
+  // 브라우저가 연결 상태를 잘못 알렸어도 쓸 수 있어야 한다.
+  assert.deepEqual(await create(), { success: true })
+  await assert.rejects(create(), (error) => isOfflineError(error) && !isResultUnknownError(error))
+  assert.equal(received.length, 2)
+})
+
+test('보낼 때 오프라인이라고 했어도 곧바로 끝나지 않았으면 결과를 모르는 상태로 본다', async () => {
+  // 보낸 때와 끝난 때
+  const times = [0, OFFLINE_FAILURE_LIMIT_MS + 1]
+  const { api } = setup({ isOffline: () => true, now: () => times.shift() })
+  handlers = ['drop']
+
+  await assert.rejects(
+    api.post('/v1/events/form', {}, { requireAuth: true }),
+    (error) => isResultUnknownError(error) && !isOfflineError(error),
+  )
+})
+
+test('연결 상태와 보낸 시각은 토큰 갱신을 기다린 뒤, 보내기 직전에 적는다', async () => {
+  // 갱신을 기다리는 사이에 연결이 끊기고 10초가 지났다.
+  const context = setup({
+    refreshResults: [{ status: 200, accessToken: makeToken() }],
+    isOffline: () => context.refreshCalls.length > 0,
+    now: () => (context.refreshCalls.length > 0 ? 10 * 1000 : 0),
+  })
+  context.session.accessToken = null
+  handlers = ['drop']
+
+  await assert.rejects(context.api.post('/v1/events/form', {}, { requireAuth: true }), isOfflineError)
+  assert.equal(context.refreshCalls.length, 1)
+})
+
+test('보낸 뒤에 오프라인이 된 요청은 서버에서 끝났을 수 있어 결과를 모르는 상태로 본다', async () => {
+  // 보낼 때 한 번만 묻는다. 끊긴 뒤에 다시 물으면 오프라인이라고 답한다.
+  const answers = [false]
+  const { api } = setup({ isOffline: () => answers.shift() ?? true, now: () => 0 })
+  handlers = ['drop']
+
+  await assert.rejects(
+    api.post('/v1/events/form', {}, { requireAuth: true }),
+    (error) => isResultUnknownError(error) && !isOfflineError(error),
+  )
+})
+
+test('401 뒤 다시 보내는 요청은 다시 보낼 때의 연결 상태와 시각으로 본다', async () => {
+  const answers = [false, true]
+  // 처음 보낸 때, 401 을 받은 때, 다시 보낸 때, 끝난 때
+  const times = [0, 5000, 10000, 10010]
+  const { api } = setup({
+    refreshResults: [{ status: 200, accessToken: makeToken() }],
+    isOffline: () => answers.shift(),
+    now: () => times.shift(),
+  })
+  handlers = [{ status: 401 }, 'drop']
+
+  // 처음 보낸 요청은 서버가 401 로 거절했고, 다시 보낸 요청은 닿지 않았다.
+  await assert.rejects(api.post('/v1/events/form', {}, { requireAuth: true }), isOfflineError)
+  assert.equal(received.length, 2)
+})
+
+test('요청 수 제한 429 는 결과를 아는 오류로 보고, 서버 문구를 넘기며, 갱신하거나 세션을 지우지 않는다', async () => {
+  const context = setup()
+  const token = context.session.accessToken
+  const errorMessage = '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.'
+  handlers = [{ status: 429, body: { success: false, error: { errorCode: 'RATE_LIMITED', errorMessage } } }]
+
+  await assert.rejects(context.api.post('/v1/events/form', {}, { requireAuth: true }), (error) => {
+    assert.equal(error.message, errorMessage)
+    assert.equal(isResultUnknownError(error), false)
+    return true
+  })
+  assertSessionKept(context, token)
 })

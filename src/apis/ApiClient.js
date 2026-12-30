@@ -91,6 +91,7 @@ export const api = createApiClient({
   hasAccessToken: () => getStoredAccessToken() !== null,
   onAuthFailure: handleAuthFailure,
   onMaintenance: maintenanceState.report,
+  isOffline: () => navigator.onLine === false,
   isLocalPreview: isLocalPreviewMode,
 })
 

@@ -1,5 +1,10 @@
 // FILE 이벤트 생성 요청의 응답 판별과 오류 변환. 브라우저 전역에 기대지 않아 node --test 로 검증한다.
-import { CREATE_TIMEOUT_MESSAGE, isResultUnknownError } from '../../../apis/requestTimeout.js'
+import {
+  CREATE_TIMEOUT_MESSAGE,
+  isOfflineError,
+  isResultUnknownError,
+  OFFLINE_MESSAGE,
+} from '../../../apis/requestTimeout.js'
 
 export const FILE_CREATE_FAILED_MESSAGE = '조회 페이지 생성에 실패했습니다.'
 
@@ -45,6 +50,7 @@ export const submitFileEvent = async ({ send, invalidateCache }) => {
       invalidateCache()
       throw new Error(CREATE_TIMEOUT_MESSAGE, { cause: error })
     }
+    if (isOfflineError(error)) throw new Error(OFFLINE_MESSAGE, { cause: error })
 
     const errorPayload = error?.response?.data
     if (isServerErrorPayload(errorPayload)) {

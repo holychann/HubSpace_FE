@@ -17,6 +17,7 @@ import {
   toSheetSyncCooldownUntil,
   toSyncOutcome,
 } from './sheetSync.js'
+import { OFFLINE_MESSAGE } from '../apis/requestTimeout.js'
 import { SHEET_ROW_COPY } from './sheetCopy.js'
 
 const SYNCED = {
@@ -244,6 +245,27 @@ test('응답이_없으면_결과를_모른다', () => {
   for (const error of [timeout, network]) {
     assert.deepEqual(toSyncOutcome(error), { status: 'unknown' })
   }
+})
+
+test('보낼_때_이미_오프라인이었으면_연결을_확인하라는_실패다', () => {
+  const offline = Object.assign(new Error('Network Error'), {
+    isAxiosError: true,
+    code: 'ERR_NETWORK',
+    config: { _sentOffline: true, _failedAfterMs: 10 },
+  })
+  const outcome = toSyncOutcome(offline)
+  assert.equal(outcome.status, 'failed')
+  const notice = getSyncNotice(outcome, EVENT, NOW)
+  assert.deepEqual(getTexts(notice.lines), [OFFLINE_MESSAGE, STILL_SERVING])
+  assert.equal(notice.link, null)
+})
+
+test('요청_수_제한_429_는_서버의_문구를_보이는_실패다', () => {
+  // SHEET-429 만 잠근다.
+  const message = '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.'
+  const outcome = toSyncOutcome(serverError(429, 'RATE_LIMITED', message))
+  assert.equal(outcome.status, 'failed')
+  assert.deepEqual(getTexts(getSyncNotice(outcome, EVENT, NOW).lines), [message, STILL_SERVING])
 })
 
 test('504_면_결과를_모른다', () => {

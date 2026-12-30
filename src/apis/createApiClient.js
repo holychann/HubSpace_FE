@@ -24,6 +24,8 @@ const getServerErrorMessage = (body) => {
  * @param hasAccessToken    저장된 access 토큰이 있는지(만료됐어도 있는 것으로 본다)
  * @param onAuthFailure     토큰을 얻지 못해 요청을 끝낼 때 부른다. 네트워크 오류·시간 초과·5xx 로 실패한 요청에는 부르지 않는다
  * @param onMaintenance     로그인이 필요한 화면의 조회(GET)가 서버 점검으로 실패했을 때 부른다. 저장·생성 요청에는 부르지 않는다(입력하던 화면을 지키려고)
+ * @param isOffline         지금 브라우저가 오프라인인지. 오프라인이어도 요청은 그대로 보낸다
+ * @param now               지금 시각(ms). 요청이 실패하기까지 걸린 시간을 재는 데 쓴다
  * @param isLocalPreview    로컬 미리보기면 로그인이 필요한 요청을 서버로 보내지 않는다
  */
 export const createApiClient = ({
@@ -33,6 +35,8 @@ export const createApiClient = ({
   hasAccessToken = () => true,
   onAuthFailure,
   onMaintenance,
+  isOffline = () => false,
+  now = Date.now,
   isLocalPreview = false,
 }) => {
   const api = axios.create({
@@ -100,6 +104,9 @@ export const createApiClient = ({
         }
       }
 
+      // 보낼 때 이미 오프라인이었는지와 보낸 시각을 적어 둔다(requestTimeout.js 의 isOfflineError 가 쓴다).
+      config._sentOffline = isOffline()
+      config._sentAt = now()
       return config
     },
     (err) => Promise.reject(err),
@@ -115,6 +122,7 @@ export const createApiClient = ({
       const originalRequest = err.config
       if (originalRequest) {
         pendingRequests.delete(originalRequest._requestKey)
+        originalRequest._failedAfterMs = now() - originalRequest._sentAt
       }
 
       // 보호된 요청의 401 에만 갱신을 연결하고, 원래 요청은 한 번만 다시 보낸다.

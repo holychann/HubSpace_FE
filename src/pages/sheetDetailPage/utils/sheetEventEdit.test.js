@@ -1,6 +1,7 @@
 // node --test 로 실행한다.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { OFFLINE_MESSAGE } from '../../../apis/requestTimeout.js'
 import { EMPTY_SHEET_SOURCE, findTabsError } from '../../../utils/sheetSource.js'
 import {
   applySavedSheet,
@@ -459,10 +460,29 @@ test('시트는_저장되고_이름의_답이_없으면_실패로_단정하지_�
     })
   }
   // 이름만 저장했을 때는 파일 상세정보와 같다.
-  assert.equal(
-    toSheetSubmitError(unanswered[0], { isSheetSaved: false }).message,
-    '서버 응답을 받지 못해 이름이 수정되었는지 확인할 수 없습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.',
-  )
+  for (const err of unanswered) {
+    assert.deepEqual(toSheetSubmitError(err, { isSheetSaved: false }), {
+      needsRefresh: true,
+      message:
+        '서버 응답을 받지 못해 이름이 수정되었는지 확인할 수 없습니다. 최신 정보를 불러와 현재 설정을 확인해 주세요.',
+    })
+  }
+})
+
+test('이름을_보낼_때_오프라인이었으면_연결을_확인하게_한다', () => {
+  const offline = {
+    isAxiosError: true,
+    code: 'ERR_NETWORK',
+    config: { _sentOffline: true, _failedAfterMs: 10 },
+  }
+  assert.deepEqual(toSheetSubmitError(offline, { isSheetSaved: true }), {
+    needsRefresh: false,
+    message: `시트는 변경되었지만 페이지 이름 수정에 실패했습니다. (${OFFLINE_MESSAGE})`,
+  })
+  assert.deepEqual(toSheetSubmitError(offline, { isSheetSaved: false }), {
+    needsRefresh: false,
+    message: OFFLINE_MESSAGE,
+  })
 })
 
 test('다시_고른_시트를_저장하지_못했을_때만_떠나면서_안내를_닫는다', () => {

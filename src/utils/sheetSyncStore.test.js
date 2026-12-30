@@ -561,6 +561,26 @@ test('저장에_실패하면_고른_탭의_이름으로_알리고_다시_저장�
   assert.equal(getStatus(), 'conflict')
 })
 
+test('보낼_때_오프라인이었거나_요청_수_제한에_걸리면_2분_잠금_없이_바로_다시_누를_수_있다', async () => {
+  const offline = Object.assign(noResponse(), { config: { _sentOffline: true, _failedAfterMs: 10 } })
+  for (const error of [offline, serverError(429, 'RATE_LIMITED')]) {
+    const { store, storage, syncCalls, relinkCalls, answerSync, answerRelink, getStatus } = setup()
+    store.sync(ID, BEFORE)
+    await answerSync('reject', error)
+    assert.equal(getStatus(), 'failed')
+    assert.equal(storage.store.size, 0)
+    store.sync(ID, BEFORE)
+    assert.equal(syncCalls.length, 2)
+    await answerSync('reject', error)
+
+    store.relink(ID, BEFORE, PAYLOAD, '최종 확인')
+    await answerRelink('reject', error)
+    assert.equal(getStatus(), 'failed')
+    assert.equal(storage.store.size, 0)
+    assert.equal(relinkCalls.length, 1)
+  }
+})
+
 test('저장의_응답이_끊기면_같은_2분_잠금을_건다', async () => {
   const { store, relinkCalls, syncCalls, answerRelink, answerRead, getStatus } = setup()
   const saving = store.relink(ID, BEFORE, PAYLOAD, '최종 확인')

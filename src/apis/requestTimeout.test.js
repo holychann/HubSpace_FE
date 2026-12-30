@@ -9,8 +9,10 @@ import {
   DEFAULT_TIMEOUT_MS,
   FORM_CREATE_TIMEOUT_MS,
   getUploadTimeoutMs,
+  isOfflineError,
   isResultUnknownError,
   isTimeoutError,
+  OFFLINE_FAILURE_LIMIT_MS,
   SEARCH_TIMEOUT_MS,
 } from './requestTimeout.js'
 
@@ -71,4 +73,49 @@ test('504 가 아닌 응답을 받았거나 axios 오류가 아니면 서버에�
   }
   assert.equal(isResultUnknownError(new Error('중복 요청 차단됨')), false)
   assert.equal(isResultUnknownError(undefined), false)
+})
+
+const networkError = (config) => ({ isAxiosError: true, code: 'ERR_NETWORK', config })
+
+test('보낼 때 이미 오프라인이었고 응답 없이 곧바로 끝난 요청은 서버에 닿지 않은 것으로 본다', () => {
+  for (const _failedAfterMs of [0, OFFLINE_FAILURE_LIMIT_MS]) {
+    const error = networkError({ _sentOffline: true, _failedAfterMs })
+    assert.equal(isOfflineError(error), true)
+    assert.equal(isResultUnknownError(error), false)
+  }
+})
+
+test('보낼 때 오프라인이라고 했어도 곧바로 끝나지 않았거나 걸린 시간을 모르면 결과를 모른다', () => {
+  // Nginx 가 60초에 끊은 504 는 CORS 헤더가 없어 응답 없는 실패로 보인다. 브라우저의 제한 시간보다 먼저 온다.
+  for (const _failedAfterMs of [OFFLINE_FAILURE_LIMIT_MS + 1, NGINX_READ_TIMEOUT_MS, undefined]) {
+    const error = networkError({ _sentOffline: true, _failedAfterMs })
+    assert.equal(isOfflineError(error), false)
+    assert.equal(isResultUnknownError(error), true)
+  }
+})
+
+test('기다리는 사이 시계가 뒤로 가서 걸린 시간이 음수면 결과를 모른다', () => {
+  const error = networkError({ _sentOffline: true, _failedAfterMs: -3540000 })
+  assert.equal(isOfflineError(error), false)
+  assert.equal(isResultUnknownError(error), true)
+})
+
+test('보낼 때 온라인이었거나 알 수 없으면 응답 없이 끝난 요청의 결과를 모른다', () => {
+  for (const config of [{ _sentOffline: false, _failedAfterMs: 10 }, {}, undefined]) {
+    const error = networkError(config)
+    assert.equal(isOfflineError(error), false)
+    assert.equal(isResultUnknownError(error), true)
+  }
+})
+
+test('보낼 때 오프라인이라고 했어도 시간 초과까지 갔거나 응답을 받았으면 서버에 닿았을 수 있다', () => {
+  const config = { _sentOffline: true, _failedAfterMs: 10 }
+  const timeout = { isAxiosError: true, code: 'ECONNABORTED', config }
+  const gatewayTimeout = { isAxiosError: true, response: { status: 504 }, config }
+  for (const error of [timeout, gatewayTimeout]) {
+    assert.equal(isOfflineError(error), false)
+    assert.equal(isResultUnknownError(error), true)
+  }
+  assert.equal(isOfflineError({ isAxiosError: true, response: { status: 400 }, config }), false)
+  assert.equal(isOfflineError(undefined), false)
 })

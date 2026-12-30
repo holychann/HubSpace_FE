@@ -4,6 +4,7 @@ import EventInput from '../../../components/eventInput/EventInput'
 import EventButton from '../../../components/eventButton/EventButton'
 import { toast } from 'sonner'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
+import { getCreateErrorToastMs } from '../../../apis/requestTimeout'
 import {
   createFormEvent,
   GOOGLE_PERMISSION_REQUIRED_CODE,
@@ -144,7 +145,7 @@ export default function FormCreatePage() {
       }
 
       const message = err?.message || '조회 페이지 생성에 실패했습니다.'
-      toast.error(message, { duration: 2000 })
+      toast.error(message, { duration: getCreateErrorToastMs(err) })
     } finally {
       if (!created) setIsSubmitting(false)
     }

@@ -64,4 +64,12 @@ test('이름 저장 실패는 서버 문구를 보여주고, 응답을 받지 �
   const lost = toSubmitError({ isAxiosError: true, message: 'Network Error' })
   assert.equal(lost.needsRefresh, true)
   assert.match(lost.message, /이름이 수정되었는지 확인할 수 없습니다/)
+
+  // Nginx 가 끊은 504 도 서버에서는 바뀌었을 수 있다.
+  const gatewayTimeout = {
+    isAxiosError: true,
+    message: 'Request failed with status code 504',
+    response: { status: 504 },
+  }
+  assert.deepEqual(toSubmitError(gatewayTimeout), lost)
 })

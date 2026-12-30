@@ -35,7 +35,9 @@ import {
   convertExcelFile,
   isExcelFileName,
   isUploadFileName,
+  isUploadSize,
   sheetNotice,
+  UPLOAD_SIZE_ERROR,
   UPLOAD_TYPE_ERROR,
 } from '../../../utils/excelFile'
 import { syncCachedEvent } from '../../../utils/eventListCache'
@@ -241,6 +243,8 @@ function CsvEventEditor({ eventId }) {
         throw new Error('파일을 읽을 수 없습니다.')
       }
       const parsed = parseCsvDataset(buffer, file.name)
+      // 행이 너무 많은 명단은 열을 지워도 올릴 수 없으므로, 행 수를 보는 파서를 지난 뒤에 잰다.
+      if (!isUploadSize(dataFile.size)) throw new Error(UPLOAD_SIZE_ERROR)
       if (readRequestRef.current !== requestId) return
 
       setDataset({ ...parsed, file: dataFile, fileName: file.name, fileNote })

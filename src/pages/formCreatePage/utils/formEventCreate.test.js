@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CREATE_TIMEOUT_MESSAGE } from '../../../apis/requestTimeout.js'
+import {
+  CREATE_TIMEOUT_MESSAGE,
+  getCreateErrorToastMs,
+  OFFLINE_MESSAGE,
+} from '../../../apis/requestTimeout.js'
 import { AuthUnauthorizedError } from '../../../utils/authRefresh.js'
 import { submitFormEvent } from './formEventCreate.js'
 
@@ -44,6 +48,7 @@ test('HTTP 200 success: false 응답은 서버 메시지와 errorCode 로 실패
 for (const [status, errorCode, errorMessage] of [
   [400, 'COMMON-400', '조회 항목은 2개 이상 선택해야 합니다.'],
   [500, 'COMMON-500', '서버 내부 오류가 발생했습니다.'],
+  [429, 'RATE_LIMITED', '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.'],
 ]) {
   test(`${status} 응답에 서버 실패 본문이 있으면 서버 메시지와 errorCode 로 실패하고 캐시를 비우지 않는다`, async () => {
     const original = httpError(status, { success: false, error: { errorCode, errorMessage } })
@@ -51,7 +56,13 @@ for (const [status, errorCode, errorMessage] of [
       throw original
     })
 
-    await assert.rejects(promise, { message: errorMessage, errorCode, cause: original })
+    await assert.rejects(promise, (error) => {
+      assert.equal(error.message, errorMessage)
+      assert.equal(error.errorCode, errorCode)
+      assert.equal(error.cause, original)
+      assert.equal(getCreateErrorToastMs(error), 2000)
+      return true
+    })
     assert.equal(calls.invalidate, 0)
   })
 }
@@ -70,10 +81,34 @@ for (const [label, original] of [
     })
 
     // 화면은 오류의 message 를 토스트에 그대로 보인다.
-    await assert.rejects(promise, { message: CREATE_TIMEOUT_MESSAGE, cause: original })
+    await assert.rejects(promise, (error) => {
+      assert.equal(error.message, CREATE_TIMEOUT_MESSAGE)
+      assert.equal(error.cause, original)
+      assert.equal(getCreateErrorToastMs(error), 5000)
+      return true
+    })
     assert.equal(calls.invalidate, 1)
   })
 }
+
+test('보낼 때 이미 오프라인이었으면 만들어지지 않았으므로 연결을 확인하게 하고 캐시를 비우지 않는다', async () => {
+  const original = Object.assign(new Error('Network Error'), {
+    isAxiosError: true,
+    code: 'ERR_NETWORK',
+    config: { _sentOffline: true, _failedAfterMs: 10 },
+  })
+  const { promise, calls } = run(async () => {
+    throw original
+  })
+
+  await assert.rejects(promise, (error) => {
+    assert.equal(error.message, OFFLINE_MESSAGE)
+    assert.equal(error.cause, original)
+    assert.equal(getCreateErrorToastMs(error), 2000)
+    return true
+  })
+  assert.equal(calls.invalidate, 0)
+})
 
 for (const [label, original] of [
   ['중복 요청 차단', new Error('중복 요청 차단됨')],

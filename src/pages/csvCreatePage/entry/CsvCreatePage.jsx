@@ -9,6 +9,7 @@ import ConfirmModal from '../../../components/confirmModal/ConfirmModal'
 import FileDropOverlay from '../../../components/fileDropOverlay/FileDropOverlay'
 import { toast } from 'sonner'
 import { useNavigate, useOutletContext } from 'react-router-dom'
+import { getCreateErrorToastMs } from '../../../apis/requestTimeout'
 import { createFileEvent } from '../apis/createFileEvent'
 import { getFileCreateErrorMessage } from '../utils/fileEventCreate'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
@@ -20,7 +21,9 @@ import {
   convertExcelFile,
   isExcelFileName,
   isUploadFileName,
+  isUploadSize,
   sheetNotice,
+  UPLOAD_SIZE_ERROR,
   UPLOAD_TYPE_ERROR,
 } from '../../../utils/excelFile'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
@@ -140,6 +143,8 @@ export default function CsvCreatePage() {
         throw new Error('파일을 읽을 수 없습니다.')
       }
       const parsed = parseCsvDataset(buffer, file.name)
+      // 행이 너무 많은 명단은 열을 지워도 올릴 수 없으므로, 행 수를 보는 파서를 지난 뒤에 잰다.
+      if (!isUploadSize(dataFile.size)) throw new Error(UPLOAD_SIZE_ERROR)
       if (readRequestRef.current !== requestId) return
 
       setDataset({ ...parsed, file: dataFile, fileName: file.name, fileNote })
@@ -208,7 +213,7 @@ export default function CsvCreatePage() {
     } catch (err) {
       // 오버레이만 닫고 입력값은 그대로 두어 바로 다시 시도할 수 있게 한다.
       setLoadingStatus('idle')
-      toast.error(getFileCreateErrorMessage(err), { duration: 2000 })
+      toast.error(getFileCreateErrorMessage(err), { duration: getCreateErrorToastMs(err) })
     } finally {
       if (!created) setIsSubmitting(false)
     }

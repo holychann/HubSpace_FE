@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CREATE_TIMEOUT_MESSAGE } from '../../../apis/requestTimeout.js'
+import {
+  CREATE_TIMEOUT_MESSAGE,
+  getCreateErrorToastMs,
+  OFFLINE_MESSAGE,
+} from '../../../apis/requestTimeout.js'
 import { AuthUnauthorizedError } from '../../../utils/authRefresh.js'
 import {
   FILE_CREATE_FAILED_MESSAGE,
@@ -105,6 +109,7 @@ test('5xx 응답 본문 { success: false, error } 도 서버 메시지와 errorC
 
   await assert.rejects(promise, (error) => {
     assert.equal(error.message, '서버 내부 오류가 발생했습니다.')
+    assert.equal(getCreateErrorToastMs(error), 2000)
     assert.equal(error.errorCode, 'COMMON-500')
     assert.equal(error.cause, original)
     return true
@@ -253,11 +258,49 @@ for (const [label, original] of [
     await assert.rejects(promise, (error) => {
       assert.equal(getFileCreateErrorMessage(error), CREATE_TIMEOUT_MESSAGE)
       assert.equal(error.cause, original)
+      assert.equal(getCreateErrorToastMs(error), 5000)
       return true
     })
     assert.equal(calls.invalidate, 1)
   })
 }
+
+test('보낼 때 이미 오프라인이었으면 만들어지지 않았으므로 연결을 확인하게 하고 캐시를 비우지 않는다', async () => {
+  const original = Object.assign(new Error('Network Error'), {
+    isAxiosError: true,
+    code: 'ERR_NETWORK',
+    config: { _sentOffline: true, _failedAfterMs: 10 },
+  })
+  const { promise, calls } = run(async () => {
+    throw original
+  })
+
+  await assert.rejects(promise, (error) => {
+    assert.equal(getFileCreateErrorMessage(error), OFFLINE_MESSAGE)
+    assert.equal(error.cause, original)
+    assert.equal(getCreateErrorToastMs(error), 2000)
+    return true
+  })
+  assert.equal(calls.invalidate, 0)
+})
+
+test('요청 수 제한 429 는 서버 문구로 실패하고 캐시를 비우지 않는다', async () => {
+  const errorMessage = '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.'
+  const original = Object.assign(
+    httpError(429, { success: false, error: { errorCode: 'RATE_LIMITED', errorMessage } }),
+    { isAxiosError: true },
+  )
+  const { promise, calls } = run(async () => {
+    throw original
+  })
+
+  await assert.rejects(promise, (error) => {
+    assert.equal(getFileCreateErrorMessage(error), errorMessage)
+    assert.equal(getCreateErrorToastMs(error), 2000)
+    return true
+  })
+  assert.equal(calls.invalidate, 0)
+})
 
 test('중복 요청 차단은 원본 오류를 그대로 전파하고 캐시를 비우지 않는다', async () => {
   const original = new Error('중복 요청 차단됨')
@@ -266,6 +309,7 @@ test('중복 요청 차단은 원본 오류를 그대로 전파하고 캐시를 
   })
 
   await assert.rejects(promise, (error) => error === original)
+  assert.equal(getCreateErrorToastMs(original), 2000)
   assert.equal(calls.invalidate, 0)
 })
 

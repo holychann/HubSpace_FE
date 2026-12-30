@@ -16,9 +16,20 @@ export const UPLOAD_ACCEPT = '.xlsx,.xls'
 export const UPLOAD_TYPE_ERROR =
   '엑셀 파일(.xlsx, .xls)만 첨부할 수 있습니다. CSV·TSV 파일은 엑셀에서 열어 Excel 통합 문서(.xlsx)로 저장해 주세요.'
 
+// 올릴 수 있는 크기. 사용자의 엑셀이 아니라 바꾼 CSV(서버에 보내는 파일)를 잰다.
+// 서버는 요청 전체를 25MB 까지 받는다(Nginx 두 곳의 client_max_body_size, Spring multipart 두 값). 넘으면 브라우저가 까닭을 읽지 못하고 실패한다.
+// 요청에는 파일 말고도 페이지 이름, 고른 항목 이름(최대 6개), multipart 경계가 들어가므로 1MB 를 남긴다.
+// 엑셀 셀은 32,767자까지라 항목 이름 6개가 모두 가장 긴 한글이어도 0.6MB 를 넘지 않는다.
+export const MAX_UPLOAD_BYTES = 24 * 1024 * 1024
+
+export const UPLOAD_SIZE_ERROR =
+  '명단의 내용이 너무 많아 올릴 수 없습니다. 조회에 쓰지 않는 열을 지우고 다시 첨부해 주세요.'
+
 export const isExcelFileName = (name) => EXCEL_FILE_NAME.test(name)
 
 export const isUploadFileName = (name) => UPLOAD_FILE_NAME.test(name)
+
+export const isUploadSize = (bytes) => bytes <= MAX_UPLOAD_BYTES
 
 /** 데이터가 있는 시트가 둘 이상이면 어느 시트를 읽었는지 알리는 문구, 아니면 null */
 export const sheetNotice = ({ sheetName, dataSheetNames }) =>

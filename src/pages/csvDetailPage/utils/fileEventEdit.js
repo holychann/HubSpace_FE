@@ -1,4 +1,9 @@
-import { isTimeoutError } from '../../../apis/requestTimeout.js'
+import {
+  isOfflineError,
+  isResultUnknownError,
+  isTimeoutError,
+  OFFLINE_MESSAGE,
+} from '../../../apis/requestTimeout.js'
 import { MAX_DISPLAY_COLUMNS } from '../../../utils/csvColumnSelection.js'
 
 export const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
@@ -116,16 +121,18 @@ export const getRefreshToastMessage = ({ isTitleSaved }) =>
 export const getServerMessage = (err) =>
   err?.response?.data?.error?.errorMessage || err?.response?.data?.message
 
-// 409 와 응답 없는 실패는 저장 여부를 단정할 수 없으므로 최신 정보를 다시 불러오게 한다.
+// 409 와 응답 없는 실패, 504 는 저장 여부를 단정할 수 없으므로 최신 정보를 다시 불러오게 한다.
+// 보낼 때 이미 오프라인이었으면 바뀌지 않은 것이 확실하므로 다시 불러오게 하지 않는다.
 export const toSubmitError = (err, { isFileChanged = false, fileAlreadyReplaced = false } = {}) => {
   const serverMessage = getServerMessage(err)
 
   if (fileAlreadyReplaced) {
+    const reason = isOfflineError(err) ? OFFLINE_MESSAGE : serverMessage
     return {
       needsRefresh: false,
       partialFileReplaced: true,
-      message: serverMessage
-        ? `파일은 변경되었지만 페이지 이름 수정에 실패했습니다. (${serverMessage})`
+      message: reason
+        ? `파일은 변경되었지만 페이지 이름 수정에 실패했습니다. (${reason})`
         : '파일은 변경되었지만 페이지 이름 수정에 실패했습니다. 다시 저장해 주세요.',
     }
   }
@@ -139,7 +146,9 @@ export const toSubmitError = (err, { isFileChanged = false, fileAlreadyReplaced 
     }
   }
 
-  if (err?.isAxiosError && !err.response) {
+  if (isOfflineError(err)) return { needsRefresh: false, message: OFFLINE_MESSAGE }
+
+  if (isResultUnknownError(err)) {
     // 파일 교체의 시간 초과 문구는 replaceFileDataset 이 정한다.
     if (isFileChanged && isTimeoutError(err)) return { needsRefresh: true, message: err.message }
     return {
@@ -157,6 +166,22 @@ export const toSubmitError = (err, { isFileChanged = false, fileAlreadyReplaced 
       err?.message ||
       (isFileChanged ? '파일 변경에 실패했습니다.' : '페이지 이름 수정에 실패했습니다.'),
   }
+}
+
+// 명단 교체 요청을 보내고 결과를 가른다. send 는 서버 응답 본문을 돌려주는 전송 함수, invalidateCache 는 대시보드 목록 캐시를 비우는 함수다.
+export const submitFileReplace = async ({ send, invalidateCache }) => {
+  const res = await send().catch((error) => {
+    // 결과를 몰라도 서버에서는 바뀌었을 수 있다. 이후 대시보드로 이동했을 때 옛 행 수가 남지 않게 목록 캐시를 비운다.
+    if (isResultUnknownError(error)) invalidateCache()
+    throw error
+  })
+
+  if (res?.success !== true) {
+    throw new Error(res?.error?.errorMessage || '파일 변경에 실패했습니다.')
+  }
+
+  invalidateCache()
+  return res.data
 }
 
 // 파일 교체는 검증·충돌 가능성이 높으므로 먼저 실행하고, 성공한 뒤 이름 수정을 호출한다.
