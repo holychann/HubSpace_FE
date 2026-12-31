@@ -34,15 +34,6 @@
   color: var(--color-disabled);
 }
 
-.csvFileUpload__title--step {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background-color: rgba(45, 59, 134, 0.08);
-  color: #2d3b86;
-  font-size: 11px;
-  font-weight: var(--font-medium);
-}
-
 .csvFileUpload__title--notice {
   font-size: 12px;
   font-weight: var(--font-light);
@@ -327,10 +318,6 @@
     line-height: 1.4;
   }
 
-  .csvFileUpload__title--step {
-    line-height: 1.35;
-  }
-
   .csvFileUpload__info {
     line-height: 1.55;
   }
@@ -408,7 +395,6 @@
   color: var(--home-dark-text);
 }
 
-[data-theme='dark'] .csvFileUpload__title--step,
 [data-theme='dark'] .csvFileUpload__fileIcon {
   background-color: rgb(173 185 244 / 0.1);
   color: var(--home-dark-icon);

@@ -125,6 +125,7 @@ export const GOOGLE_PERMISSION_LINK = 'Google 권한 허용하기'
 // 시트와 탭 고르기(2-01~2-28, 3-02~3-13)
 export const SHEET_SOURCE_COPY = {
   title: 'Google 시트',
+  // 다시 고르기에서 연결된 시트를 열 수 없을 때만 제목 옆에 둔다
   pickSheetFirst: '먼저 시트를 골라주세요',
   // 데스크톱은 제목 옆, 모바일은 탭 목록의 제목
   pickTab: '조회에 쓸 탭을 골라주세요',
@@ -226,7 +227,7 @@ export const SHEET_CREATE_COPY = {
   pageTitle: '새 조회 페이지 생성 - SHEET',
   // 권한을 허용하고 돌아왔을 때. 폼 만들기 문구의 첫 문장이다
   permissionConfirmed: 'Google 권한 설정을 확인했습니다.',
-  // 위쪽 안내 '확인해주세요'의 항목. CreateNotice 의 items 로 넘긴다.
+  // '페이지 생성' 버튼 위 안내 '확인해주세요'의 항목. CreateNotice 의 items 로 넘긴다.
   // 시안(2-29, 2-30)의 6개를 3개로 줄였다. 확정(2026-12-30)
   noticeItems: [
     {

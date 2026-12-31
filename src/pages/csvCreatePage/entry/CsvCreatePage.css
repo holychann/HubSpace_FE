@@ -57,10 +57,6 @@
   display: block;
 }
 
-.csvCreate-notice {
-  margin-bottom: 40px;
-}
-
 .csvCreate-inputDivider {
   display: flex;
   align-items: center;
@@ -125,7 +121,7 @@
 }
 
 /* ================= Details ================= */
-/* 파일이나 시트의 명단을 읽은 뒤에 나타나는 조회 항목, 미리보기, 생성 버튼 */
+/* 파일이나 시트의 명단을 읽은 뒤에 나타나는 조회 항목, 미리보기, '확인해주세요', 생성 버튼 */
 @keyframes csvCreateDetailsIn {
   from {
     opacity: 0;
@@ -139,6 +135,12 @@
   }
 }
 
+/* ================= Notice ================= */
+/* 위의 미리보기(CsvPreview.css)와 아래 버튼까지의 간격을 같게 둔다. */
+.csvCreate-notice {
+  margin-bottom: 36px;
+}
+
 /* ================= Create Button ================= */
 .csvCreate-action {
   display: flex;
@@ -149,6 +151,10 @@
   .csvCreate-container {
     padding-left: 24px;
     padding-right: 24px;
+  }
+
+  .csvCreate-notice {
+    margin-bottom: 28px;
   }
 }
 
@@ -170,10 +176,6 @@
   .csvCreate-preview {
     margin-bottom: 24px;
     border-radius: 12px;
-  }
-
-  .csvCreate-notice {
-    margin-bottom: 28px;
   }
 
   .csvCreate-guide {

@@ -61,14 +61,7 @@ export default function CsvFileUpload({
       <div className='csvFileUpload__header'>
         <div className={titleClassName}>
           <div className='csvFileUpload__title--title'>데이터 파일</div>
-          {optional ? (
-            <div className='csvFileUpload__title--optional'>선택</div>
-          ) : (
-            !hasFile &&
-            !isReading && (
-              <div className='csvFileUpload__title--step'>먼저 파일을 첨부해주세요</div>
-            )
-          )}
+          {optional && <div className='csvFileUpload__title--optional'>선택</div>}
         </div>
 
         {/*<div className='csvFileUpload__info'>엑셀 파일만 업로드 가능합니다.</div>*/}

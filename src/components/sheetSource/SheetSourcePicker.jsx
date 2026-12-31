@@ -197,11 +197,13 @@ export default function SheetSourcePicker({
 
   const isNoticed = notice !== null && NOTICED_ERRORS.includes(error?.kind)
   const shownError = isNoticed ? null : error
-  // 고른 시트가 없거나, 연결된 시트를 열 수 없어 이름만 남았다.
-  const needsSheet = !spreadsheetId || (isNoticed && error.kind === 'notFound')
+  // 연결된 시트를 열 수 없어 이름만 남았다.
+  const isSheetLost = isNoticed && error.kind === 'notFound'
+  const needsSheet = !spreadsheetId || isSheetLost
 
+  // 시트를 처음 고르는 화면은 이 칸이 마지막이고 '시트 선택' 버튼이 할 일을 알리므로 따로 적지 않는다.
   let step = null
-  if (needsSheet) step = SHEET_SOURCE_COPY.pickSheetFirst
+  if (isSheetLost) step = SHEET_SOURCE_COPY.pickSheetFirst
   else if (hasTabRow && !tab) step = SHEET_SOURCE_COPY.pickTab
 
   return (

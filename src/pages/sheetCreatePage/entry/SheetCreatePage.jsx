@@ -214,10 +214,6 @@ export default function SheetCreatePage() {
           </Suspense>
         </section>
 
-        <div className='csvCreate-notice'>
-          <CreateNotice title='확인해주세요' items={SHEET_CREATE_COPY.noticeItems} />
-        </div>
-
         <div className={`csvCreate-name ${trimmedTitle ? 'csvCreate-name--filled' : ''}`}>
           <EventInput value={eventTitle} onChange={handleTitleChange} />
         </div>
@@ -255,6 +251,11 @@ export default function SheetCreatePage() {
               emptyTitle={previewState.title}
               emptyDescription={previewState.description}
             />
+
+            {/* 만들기 직전에 읽도록 버튼 바로 위에 둔다. */}
+            <div className='csvCreate-notice'>
+              <CreateNotice title='확인해주세요' items={SHEET_CREATE_COPY.noticeItems} />
+            </div>
 
             {failureMessage && (
               <div className='sheetCreate-alert' role='alert'>

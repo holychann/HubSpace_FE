@@ -242,10 +242,6 @@ export default function CsvCreatePage() {
           </Suspense>
         </section>
 
-        <div className='csvCreate-notice'>
-          <CreateNotice title='확인해주세요' items={FILE_NOTICES} />
-        </div>
-
         <h2 className='csvCreate-inputDivider'>File Info</h2>
 
         {/* ================= Event Name ================= */}
@@ -286,6 +282,11 @@ export default function CsvCreatePage() {
               columns={dataset?.headers ?? NO_COLUMNS}
               previewRows={dataset?.previewRows ?? NO_ROWS}
             />
+
+            {/* 만들기 직전에 읽도록 버튼 바로 위에 둔다. */}
+            <div className='csvCreate-notice'>
+              <CreateNotice title='확인해주세요' items={FILE_NOTICES} />
+            </div>
 
             <div className='csvCreate-action'>
               <EventButton
