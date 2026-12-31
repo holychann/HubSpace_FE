@@ -46,6 +46,9 @@ export const REPLACE_TIMEOUT_MESSAGE =
 // 보낼 때 이미 오프라인이어서 서버에 닿지 않은 요청(isOfflineError)에 쓴다.
 export const OFFLINE_MESSAGE =
   '인터넷에 연결되어 있지 않습니다. 연결을 확인한 뒤 다시 시도해주세요.'
+// 그 밖에 응답 없이 끝난 요청(네트워크 오류)에 쓴다. 서버에서는 끝났을 수 있어 실패했다고 적지 않는다.
+export const NO_RESPONSE_MESSAGE =
+  '서버 응답을 받지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.'
 
 // 관리 화면의 문구라 파일을 나눠 둔다. 여기에 바로 적으면 모든 방문자가 받는 주 묶음에 들어간다.
 export { ADMIN_SYNC_UNKNOWN_MESSAGE, ADMIN_WITHDRAW_UNKNOWN_MESSAGE } from './adminTimeoutMessage.js'

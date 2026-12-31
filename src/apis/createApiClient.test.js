@@ -8,7 +8,9 @@ import {
   isOfflineError,
   isResultUnknownError,
   isTimeoutError,
+  NO_RESPONSE_MESSAGE,
   OFFLINE_FAILURE_LIMIT_MS,
+  OFFLINE_MESSAGE,
   TIMEOUT_MESSAGE,
 } from './requestTimeout.js'
 import { AuthUnauthorizedError, AuthUnavailableError, createAuthRefresher } from '../utils/authRefresh.js'
@@ -448,6 +450,20 @@ test('보낼 때 오프라인이라고 했어도 곧바로 끝나지 않았으�
     api.post('/v1/events/form', {}, { requireAuth: true }),
     (error) => isResultUnknownError(error) && !isOfflineError(error),
   )
+})
+
+test('응답 없이 끝난 요청은 axios 의 영어 문구 대신 안내 문구를 err.message 로 넘긴다', async () => {
+  const cases = [
+    { isOffline: true, message: OFFLINE_MESSAGE },
+    { isOffline: false, message: NO_RESPONSE_MESSAGE },
+  ]
+  for (const { isOffline, message } of cases) {
+    const { api } = setup({ isOffline: () => isOffline, now: () => 0 })
+    handlers = ['drop', 'drop']
+
+    await assert.rejects(api.get('/v1/events/1', { requireAuth: true }), { message })
+    await assert.rejects(api.post('/v1/events/1/close', {}, { requireAuth: true }), { message })
+  }
 })
 
 test('연결 상태와 보낸 시각은 토큰 갱신을 기다린 뒤, 보내기 직전에 적는다', async () => {

@@ -1,7 +1,14 @@
 import axios from 'axios'
 import { LOCAL_PREVIEW_READ_ONLY_MESSAGE } from '../mocks/localPreview.js'
 import { isMaintenanceError } from './maintenance.js'
-import { DEFAULT_TIMEOUT_MS, TIMEOUT_MESSAGE } from './requestTimeout.js'
+import {
+  DEFAULT_TIMEOUT_MS,
+  isOfflineError,
+  isTimeoutError,
+  NO_RESPONSE_MESSAGE,
+  OFFLINE_MESSAGE,
+  TIMEOUT_MESSAGE,
+} from './requestTimeout.js'
 
 // 중복 요청 방지와 401 복구를 붙인 axios 인스턴스를 만든다.
 // 환경 변수·세션 저장소에 의존하지 않도록 주입받는다(createApiClient.test.js 참고). 연결은 ApiClient.js 에서 한다.
@@ -16,6 +23,13 @@ const getRequestKey = (config, sessionScope) => {
 const getServerErrorMessage = (body) => {
   const message = body?.success === false ? body.error?.errorMessage : null
   return typeof message === 'string' && message.trim() ? message : null
+}
+
+// 응답 없이 끝난 요청의 문구. 시간 초과의 문구는 timeoutErrorMessage 가 정하고,
+// 보내지 않은 요청(중복 요청 차단, 인증 실패, 로컬 미리보기)은 axios 오류가 아니라 제 문구를 그대로 쓴다.
+const getNoResponseMessage = (error) => {
+  if (error.isAxiosError !== true || error.response || isTimeoutError(error)) return null
+  return isOfflineError(error) ? OFFLINE_MESSAGE : NO_RESPONSE_MESSAGE
 }
 
 /**
@@ -148,8 +162,9 @@ export const createApiClient = ({
 
       // 화면들은 err.message 를 그대로 보여 주므로 서버 문구로 바꿔 넘긴다. 이용이 정지된 회원의 403 이 어느 화면에서든
       // 'Request failed with status code 403' 대신 정지 안내로 보인다. 403 에는 갱신하거나 세션을 지우지 않는다.
-      const serverMessage = getServerErrorMessage(err.response?.data)
-      if (serverMessage) err.message = serverMessage
+      // 응답 없이 끝났으면 'Network Error' 대신 안내 문구를 넘긴다.
+      const message = getServerErrorMessage(err.response?.data) ?? getNoResponseMessage(err)
+      if (message) err.message = message
 
       return Promise.reject(err)
     },
