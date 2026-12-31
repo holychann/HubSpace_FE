@@ -27,6 +27,7 @@ import {
 import { EMPTY_SHEET_SOURCE } from '../../../utils/sheetSource'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { submitFileEvent } from '../../csvCreatePage/utils/fileEventCreate'
+import { useRevealDetails } from '../../csvCreatePage/utils/useRevealDetails'
 import GooglePermissionModal from '../../formCreatePage/component/GooglePermissionModal'
 import { shouldBlockFormCreateLeave } from '../../formCreatePage/utils/formCreateLeave'
 import {
@@ -75,6 +76,7 @@ export default function SheetCreatePage() {
   // 명단을 읽기 전에는 이어서 고를 칸을 숨긴다. 한 번 펼치면 시트나 탭을 바꾸다 실패해도 다시 접지 않는다.
   const [showsDetails, setShowsDetails] = useState(false)
   if (dataset && !showsDetails) setShowsDetails(true)
+  const detailsRef = useRevealDetails(showsDetails)
   const isSubmitting = loadingStatus !== 'idle'
   const isBusy = source.isPicking || source.status !== 'idle' || isSubmitting
   const trimmedTitle = eventTitle.trim()
@@ -227,7 +229,7 @@ export default function SheetCreatePage() {
         />
 
         {showsDetails && (
-          <div className='csvCreate-details'>
+          <div className='csvCreate-details' ref={detailsRef}>
             <CsvColumnSelect
               columns={dataset?.headers ?? NO_COLUMNS}
               searchValue={fields}

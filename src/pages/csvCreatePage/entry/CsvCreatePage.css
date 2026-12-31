@@ -135,6 +135,11 @@
   }
 }
 
+/* 새로 펼친 칸으로 내릴 때 화면 아래에 떠 있는 푸터 위에 멈춘다(useRevealDetails). */
+.csvCreate-details .csvColumnSelect__header {
+  scroll-margin-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
 /* ================= Notice ================= */
 /* 위의 미리보기(CsvPreview.css)와 아래 버튼까지의 간격을 같게 둔다. */
 .csvCreate-notice {

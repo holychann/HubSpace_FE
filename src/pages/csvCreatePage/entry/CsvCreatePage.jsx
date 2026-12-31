@@ -12,6 +12,7 @@ import { useNavigate, useOutletContext } from 'react-router-dom'
 import { getCreateErrorToastMs } from '../../../apis/requestTimeout'
 import { createFileEvent } from '../apis/createFileEvent'
 import { getFileCreateErrorMessage } from '../utils/fileEventCreate'
+import { useRevealDetails } from '../utils/useRevealDetails'
 import CreateNotice from '../../../components/createNotice/CreateNotice'
 import CreateLoadingOverlay from '../../../components/createLoading/CreateLoadingOverlay'
 import { parseCsvDataset } from '../../../utils/csvDatasetParser'
@@ -57,6 +58,7 @@ export default function CsvCreatePage() {
   // 파일을 읽기 전에는 이어서 고를 칸을 숨긴다. 한 번 펼치면 파일을 바꾸다 실패해도 다시 접지 않는다.
   const [showsDetails, setShowsDetails] = useState(false)
   if (dataset && !showsDetails) setShowsDetails(true)
+  const detailsRef = useRevealDetails(showsDetails)
   const [fileError, setFileError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isReading, setIsReading] = useState(false)
@@ -262,7 +264,7 @@ export default function CsvCreatePage() {
         />
 
         {showsDetails && (
-          <div className='csvCreate-details'>
+          <div className='csvCreate-details' ref={detailsRef}>
             {/* ================= Form Fields ================= */}
             <CsvColumnSelect
               columns={dataset?.headers ?? NO_COLUMNS}
