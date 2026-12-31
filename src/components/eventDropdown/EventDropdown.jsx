@@ -73,7 +73,7 @@ export default function EventDropdown({
             <div className='eventDropdown__list'>
               <button
                 type='button'
-                className='eventDropdown__item'
+                className='eventDropdown__item eventDropdown__item--empty'
                 onClick={() => selectColumn(index, '선택')}
               >
                 선택
@@ -85,7 +85,9 @@ export default function EventDropdown({
                   <button
                     type='button'
                     key={idx}
-                    className='eventDropdown__item'
+                    className={`eventDropdown__item ${
+                      col === val ? 'eventDropdown__item--selected' : ''
+                    }`}
                     onClick={() => selectColumn(index, col)}
                   >
                     {col}

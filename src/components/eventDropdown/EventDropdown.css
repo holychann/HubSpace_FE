@@ -78,6 +78,7 @@
   width: 100%;
   max-height: 200px;
   background-color: var(--color-white);
+  border: 1px solid var(--color-border);
   border-radius: 5px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   overflow-y: auto;
@@ -97,6 +98,18 @@
 
 .eventDropdown__item:hover {
   background-color: #e9f3ff;
+}
+
+/* 고르지 않은 상태로 되돌리는 '선택'. 실제 항목과 구분되게 닫힌 칸의 미선택 글자와 같은 색으로 흐리게 둔다. */
+.eventDropdown__item--empty {
+  color: var(--color-input);
+}
+
+/* 고른 항목. '조회 결과에 표시할 정보' 목록(CsvColumnSelect.css)과 같은 색을 쓴다. */
+.eventDropdown__item--selected {
+  background-color: #e9f3ff;
+  color: #2d3b86;
+  font-weight: var(--font-medium);
 }
 
 /* 다크 테마(이벤트 생성 화면). 펼친 목록은 카드보다 한 단계 밝은 면. 색은 palette.css 의 --home-dark-* 다. */
@@ -133,10 +146,20 @@
 }
 
 [data-theme='dark'] .eventDropdown__list {
+  border-color: var(--home-dark-border-soft);
   background-color: var(--home-dark-raised);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
 }
 
 [data-theme='dark'] .eventDropdown__item:hover {
   background-color: rgb(173 185 244 / 0.1);
+}
+
+[data-theme='dark'] .eventDropdown__item--empty {
+  color: var(--home-dark-placeholder);
+}
+
+[data-theme='dark'] .eventDropdown__item--selected {
+  background-color: rgb(173 185 244 / 0.14);
+  color: var(--home-dark-icon);
 }

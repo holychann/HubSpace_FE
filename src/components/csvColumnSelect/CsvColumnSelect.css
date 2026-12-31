@@ -145,7 +145,6 @@
 
 .csvColumnSelect-display__toggle:focus-visible,
 .csvColumnSelect-display__checkbox:focus-visible,
-.csvColumnSelect-display__action:focus-visible,
 .csvColumnSelect-display__chip:focus-visible {
   outline: 2px solid var(--color-select-open-border);
   outline-offset: 2px;
@@ -170,9 +169,10 @@
   transform: rotate(180deg);
 }
 
+/* '정보 1, 2, 3' 목록(EventDropdown.css)처럼 토글에 붙인다. 아래에 칩이 있어 100% 대신 토글 높이만큼 내린다. */
 .csvColumnSelect-display__content {
   position: absolute;
-  top: 51px;
+  top: 40px;
   left: 0;
   width: 100%;
   background-color: var(--color-white);
@@ -234,38 +234,6 @@
   font-size: 12px;
   color: var(--color-input);
   text-align: center;
-}
-
-.csvColumnSelect-display__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 10px;
-  border-top: 1px solid var(--color-border);
-}
-
-.csvColumnSelect-display__action {
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 4px;
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.csvColumnSelect-display__action--clear {
-  background-color: var(--color-white);
-  color: var(--color-text-additional);
-}
-
-.csvColumnSelect-display__action--clear:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.csvColumnSelect-display__action--done {
-  background-color: #2d3b86;
-  color: var(--color-white);
 }
 
 .csvColumnSelect-display__chips {
@@ -421,7 +389,7 @@
   }
 
   .csvColumnSelect-display__content {
-    top: 59px;
+    top: 48px;
   }
 
   .csvColumnSelect-display__item span {
@@ -431,15 +399,6 @@
 
   .csvColumnSelect-display__checkbox {
     flex-shrink: 0;
-  }
-
-  .csvColumnSelect-display__actions {
-    align-items: stretch;
-  }
-
-  .csvColumnSelect-display__action {
-    flex: 1;
-    min-height: 44px;
   }
 
   .csvColumnSelect-display__chip {
@@ -486,8 +445,7 @@
 
 [data-theme='dark'] .csvColumnSelect__info,
 [data-theme='dark'] .csvColumnSelect-display__title--selected,
-[data-theme='dark'] .csvColumnSelect-display__condition,
-[data-theme='dark'] .csvColumnSelect-display__action--clear {
+[data-theme='dark'] .csvColumnSelect-display__condition {
   color: var(--home-dark-text-secondary);
 }
 
@@ -507,7 +465,6 @@
 
 [data-theme='dark'] .csvColumnSelect-display__toggle:focus-visible,
 [data-theme='dark'] .csvColumnSelect-display__checkbox:focus-visible,
-[data-theme='dark'] .csvColumnSelect-display__action:focus-visible,
 [data-theme='dark'] .csvColumnSelect-display__chip:focus-visible {
   outline-color: var(--home-dark-border-open);
 }
@@ -536,19 +493,6 @@
 
 [data-theme='dark'] .csvColumnSelect-display__checkbox {
   accent-color: var(--home-dark-accent);
-}
-
-[data-theme='dark'] .csvColumnSelect-display__actions {
-  border-top-color: var(--home-dark-border);
-}
-
-[data-theme='dark'] .csvColumnSelect-display__action--clear {
-  background-color: transparent;
-}
-
-[data-theme='dark'] .csvColumnSelect-display__action--done {
-  background-color: var(--home-dark-accent);
-  color: var(--home-dark-on-accent);
 }
 
 /* 고른 표시 정보 칩: 파일(파랑) 면에 연보라 글자. 지우기 아이콘 선도 글자색을 따른다. */

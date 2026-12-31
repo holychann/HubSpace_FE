@@ -48,7 +48,7 @@ export default function CsvColumnSelect({
   const isDisabled = disabled || columns.length === 0
   const isDisplayOpen = openedColumns === columns && !isDisabled
   const closeDisplay = useCallback(() => setOpenedColumns(null), [])
-  const { containerRef, toggleRef, closeAndFocusToggle } = useDismissableList(isDisplayOpen, closeDisplay)
+  const { containerRef, toggleRef } = useDismissableList(isDisplayOpen, closeDisplay)
   // 파일이 없으면 이전 선택값을 보여주지 않는다. 다음 파일을 읽을 때 페이지가 기준으로 다시 쓴다.
   const shownSearch = columns.length ? searchValue : EMPTY_SEARCH_VALUE
   const shownDisplay = columns.length ? displayValue : []
@@ -185,23 +185,6 @@ export default function CsvColumnSelect({
                     </label>
                   )
                 })}
-              </div>
-              <div className='csvColumnSelect-display__actions'>
-                <button
-                  type='button'
-                  className='csvColumnSelect-display__action csvColumnSelect-display__action--clear'
-                  onClick={() => onDisplayChange([])}
-                  disabled={shownDisplay.length === 0}
-                >
-                  전체 해제
-                </button>
-                <button
-                  type='button'
-                  className='csvColumnSelect-display__action csvColumnSelect-display__action--done'
-                  onClick={closeAndFocusToggle}
-                >
-                  선택 완료
-                </button>
               </div>
             </div>
           )}
