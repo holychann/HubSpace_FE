@@ -43,8 +43,11 @@
 }
 
 @media (hover: hover) {
+  /* 바탕을 칠하면 버튼처럼 보여서, 시트 고르기의 글자 버튼처럼 밑줄만 긋는다. */
   .searchPlaceholder__textButton:hover:not(:disabled) {
-    background-color: var(--color-box-conditional);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
 }
 
@@ -335,7 +338,6 @@
 }
 
 @media (hover: hover) {
-  [data-theme='dark'] .searchPlaceholder__textButton:hover:not(:disabled),
   [data-theme='dark'] .searchPlaceholder__chip:hover:not(.searchPlaceholder__chip--disabled) {
     background-color: var(--home-dark-raised);
   }
