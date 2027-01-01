@@ -5,7 +5,7 @@ import Skeleton from '../../../components/skeleton/Skeleton'
 // 항목과 순서, 클래스는 FILE(CsvDetailPage)·FORM(FormDetailPage) 의 실제 카드와 같아, 정보가 들어와도 카드 크기가 거의 바뀌지 않는다.
 // SHEET(SheetDetailPage)는 시트 이름을 아래 칸에서 보여 주어 FILE 에서 '현재 파일' 행만 없다.
 // examples 는 조회 항목과 입력 예시(SearchColumnsRow)의 [항목 칩, 예시] 폭이다. 항목 수는 불러와야 알 수 있어 가장 적은 2개로 둔다.
-// type 은 값 옆에 글자보다 높은 버튼이 있는 행(연필, 폼 링크)이다. 모바일에서 그 행의 높이를 실제와 맞추는 데 쓴다.
+// type 은 값이 글자보다 높은 버튼인 행(페이지 이름, 폼 링크)이다. 모바일에서 그 행의 높이를 실제와 맞추는 데 쓴다.
 const EXAMPLES = [
   [42, 96],
   [42, 132],
@@ -47,15 +47,13 @@ export default function CurrentSettingsSkeleton({ eventType = 'FILE' }) {
           >
             <dt className='csvDetail-summary__label'>{label}</dt>
             {examples ? (
-              <dd className='csvDetail-summary__value csvDetail-summary__value--examples'>
-                <div className='csvDetail-summary__examples'>
-                  {examples.map(([chipWidth, exampleWidth], index) => (
-                    <Fragment key={index}>
-                      <Skeleton width={chipWidth} height={22} radius={3} />
-                      <Skeleton width={exampleWidth} height={12} />
-                    </Fragment>
-                  ))}
-                </div>
+              <dd className='csvDetail-summary__value csvDetail-summary__examples'>
+                {examples.map(([chipWidth, exampleWidth], index) => (
+                  <Fragment key={index}>
+                    <Skeleton width={chipWidth} height={22} radius={3} />
+                    <Skeleton width={exampleWidth} height={12} />
+                  </Fragment>
+                ))}
               </dd>
             ) : chips ? (
               <dd className='csvDetail-summary__value csvDetail-summary__chips'>

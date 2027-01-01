@@ -367,9 +367,9 @@ export default function SheetEventEditor({ event, onEventChange }) {
   const handleSubmitClick = () => {
     if (!canSubmit) return
 
-    // 이름이나 예시를 고치다가 확인을 누르지 않고 바로 저장을 눌렀을 때도 적은 것을 저장한다.
+    // 이름이나 예시를 고치던 중에 바로 저장을 눌렀을 때도 적은 것을 저장한다.
     if (isEditingTitle) confirmTitle()
-    if (placeholderEdit.isEditing) placeholderEdit.confirm()
+    placeholderEdit.confirm()
     if (requiresConfirm) setIsConfirmOpen(true)
     else submitChanges()
   }

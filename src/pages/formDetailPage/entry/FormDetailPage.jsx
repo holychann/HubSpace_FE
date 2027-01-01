@@ -182,7 +182,7 @@ function FormEventEditor({ eventId }) {
   const handleSubmit = async () => {
     if (!canSubmit || isSubmittingRef.current) return
 
-    // 이름이나 예시를 고치다가 확인 버튼을 누르지 않고 바로 저장을 눌렀을 때도 현재 입력값을 반영한다.
+    // 이름이나 예시를 고치던 중에 바로 저장을 눌렀을 때도 적은 것을 저장한다.
     const targetTitle = effectiveTitle
     setEditedTitle(isTitleChanged ? targetTitle : null)
     setIsEditingTitle(false)

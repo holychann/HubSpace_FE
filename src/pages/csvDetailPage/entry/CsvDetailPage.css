@@ -54,15 +54,6 @@
   gap: 14px;
 }
 
-/* 불러오는 동안의 카드(CurrentSettingsSkeleton)도 조회 항목 행을 실제 카드(예시 2줄과 편집 버튼)와 같은 높이로 둔다. */
-.csvDetail-summary__list--loading .csvDetail-summary__value--examples {
-  min-height: 84px;
-}
-
-.csvDetail-summary__list--loading .csvDetail-summary__examples {
-  align-items: center;
-}
-
 .csvDetail-summary__row {
   display: grid;
   grid-template-columns: 160px minmax(0, 1fr);
@@ -88,21 +79,14 @@
   color: #2d3b86;
 }
 
-.csvDetail-summary__value--id,
-.csvDetail-summary__value--title {
+.csvDetail-summary__value--id {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-.csvDetail-summary__titleText {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.csvDetail-summary__copy,
-.csvDetail-summary__editBtn {
+.csvDetail-summary__copy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -115,114 +99,112 @@
   transition: background-color 0.15s ease;
 }
 
-/* 연필 아이콘은 ID 복사 아이콘과 같은 선 색으로 맞춘다. */
-.csvDetail-summary__editBtn path {
-  stroke: var(--color-text-additional);
-}
-
-.csvDetail-summary__editBtn:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
 @media (hover: hover) {
-  .csvDetail-summary__copy:hover,
-  .csvDetail-summary__editBtn:hover:not(:disabled) {
+  .csvDetail-summary__copy:hover {
     background-color: var(--color-box-conditional);
   }
 }
 
-.csvDetail-summary__value--editing {
+/* ================= 누르면 고치는 글 (InlineEdit) ================= */
+/* 보기와 고치는 중의 높이, 안쪽 여백, 글자를 같게 두어 누를 때 글과 아래 내용이 움직이지 않는다.
+   왼쪽 여백만큼 밖으로 내어 바탕이 없을 때의 글이 다른 행의 값과 나란하다. */
+.csvDetail-inlineEdit {
+  --inline-edit-width: 340px;
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.csvDetail-summary__titleInput {
-  flex: 1;
-  min-width: 0;
-  max-width: 440px;
-  height: 38px;
-  padding: 0 12px;
   box-sizing: border-box;
-  border: 1.5px solid #2d3b86;
-  border-radius: 8px;
-  background-color: var(--color-white);
-  color: var(--color-text);
-  font-size: 14px;
-  font-weight: var(--font-medium);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.csvDetail-summary__titleInput::placeholder {
-  color: var(--color-input);
-  font-weight: var(--font-regular);
-}
-
-.csvDetail-summary__titleInput:focus {
-  outline: none;
-  border-color: #2d3b86;
-  box-shadow: 0 0 0 3px rgba(45, 59, 134, 0.14);
-}
-
-.csvDetail-summary__titleInput:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.csvDetail-summary__titleActions {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 6px;
-}
-
-.csvDetail-summary__titleConfirm,
-.csvDetail-summary__titleCancel {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 38px;
-  padding: 0 14px;
-  box-sizing: border-box;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: var(--font-medium);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    opacity 0.15s ease;
-}
-
-.csvDetail-summary__titleConfirm {
-  border: 0;
-  background-color: var(--color-text);
-  color: var(--color-white);
-}
-
-.csvDetail-summary__titleCancel {
-  border: 1px solid var(--color-border);
-  background-color: var(--color-white);
+  width: fit-content;
+  max-width: calc(100% + 10px);
+  min-height: 32px;
+  margin-left: -10px;
+  padding: 6px 10px;
+  border-radius: 7px;
   color: var(--color-text-additional);
+  font-size: 14px;
+  font-weight: var(--font-regular);
+  line-height: 20px;
+  text-align: left;
+  transition: background-color 0.15s ease;
 }
 
-.csvDetail-summary__titleConfirm:disabled,
-.csvDetail-summary__titleCancel:disabled {
+/* 이름은 카드의 다른 값과 같은 글자다. 위아래 2px 을 밖으로 내어 행 높이를 28px 로 지킨다. */
+.csvDetail-inlineEdit--title {
+  --inline-edit-width: 440px;
+  margin-top: -2px;
+  margin-bottom: -2px;
+  color: var(--color-text);
+  font-weight: var(--font-medium);
+}
+
+.csvDetail-inlineEdit--empty {
+  color: #667196;
+}
+
+.csvDetail-inlineEdit__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.csvDetail-inlineEdit--example .csvDetail-inlineEdit__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvDetail-inlineEdit svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+/* 연필 그림(detail-input.svg)은 선 색이 정해져 있어 덮어쓴다. */
+.csvDetail-inlineEdit path {
+  stroke: #8a93ad;
+}
+
+.csvDetail-inlineEdit:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
 }
 
 @media (hover: hover) {
-  .csvDetail-summary__titleConfirm:hover:not(:disabled) {
-    box-shadow: 0 2px 6px rgba(5, 0, 100, 0.16);
+  .csvDetail-inlineEdit:not(.csvDetail-inlineEdit--editing, :disabled):hover {
+    background-color: #f6f7fb;
   }
+}
 
-  .csvDetail-summary__titleCancel:hover:not(:disabled) {
-    background-color: var(--color-box-conditional);
-  }
+/* 고치는 중에는 테두리와 버튼 없이 바탕만 깐다. 바탕과 커서가 초점 표시를 겸한다. */
+.csvDetail-inlineEdit--editing {
+  width: var(--inline-edit-width);
+  padding-top: 0;
+  padding-bottom: 0;
+  background-color: #f3f5fa;
+}
+
+.csvDetail-inlineEdit__input {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  caret-color: #2d3b86;
+  font: inherit;
+}
+
+.csvDetail-inlineEdit__input:focus {
+  outline: none;
+}
+
+.csvDetail-inlineEdit__input::placeholder {
+  color: var(--color-input);
+  font-weight: var(--font-regular);
+  opacity: 1;
+}
+
+.csvDetail-inlineEdit .searchPlaceholder__count:not(.searchPlaceholder__count--full) {
+  color: #667196;
 }
 
 .csvDetail-summary__chips {
@@ -255,20 +237,14 @@
   color: var(--color-disabled);
 }
 
-/* 조회 항목과 입력 예시(SearchColumnsRow). 값이 여러 줄이라 행 이름을 첫 줄에 맞춘다.
-   판, 입력칸, 편집 버튼의 모양은 SearchPlaceholder.css 에 있다. */
+/* 조회 항목과 입력 예시(SearchColumnsRow). 값이 여러 줄이라 행 이름을 첫 줄에 맞춘다. */
 .csvDetail-summary__row--examples {
   align-items: start;
 }
 
 @media (min-width: 768px) {
   .csvDetail-summary__row--examples .csvDetail-summary__label {
-    line-height: 22px;
-  }
-
-  /* 고치는 중에는 행 이름을 판의 제목 줄에 맞춘다. */
-  .csvDetail-summary__row--editingExamples .csvDetail-summary__label {
-    line-height: 46px;
+    line-height: 32px;
   }
 }
 
@@ -276,8 +252,9 @@
 .csvDetail-summary__examples {
   display: grid;
   grid-template-columns: fit-content(60%) minmax(0, 1fr);
-  align-items: start;
-  gap: 6px 12px;
+  grid-auto-rows: 32px;
+  align-items: center;
+  gap: 2px 16px;
 }
 
 .csvDetail-summary__examples .csvDetail-summary__chip {
@@ -286,46 +263,18 @@
   line-height: 12px;
 }
 
+/* 고칠 수 없는 동안의 예시. 고칠 수 있을 때와 같은 자리에 둔다. */
 .csvDetail-summary__exampleText {
+  overflow: hidden;
   color: var(--color-text-additional);
-  font-size: 13px;
   font-weight: var(--font-regular);
-  line-height: 22px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.csvDetail-summary__exampleNone {
+.csvDetail-summary__exampleText--none {
   color: #667196;
-  font-size: 13px;
-  font-weight: var(--font-regular);
-  line-height: 22px;
-}
-
-.csvDetail-summary__exampleEdit {
-  margin-top: 6px;
-}
-
-.csvDetail-summary__examplePanel {
-  max-width: 400px;
-}
-
-.csvDetail-summary__exampleField + .csvDetail-summary__exampleField {
-  margin-top: 14px;
-}
-
-.csvDetail-summary__exampleLabel {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-/* 글자 수는 커서가 있는 항목에만 보인다. */
-.csvDetail-summary__exampleField:not(:focus-within) .searchPlaceholder__count {
-  display: none;
-}
-
-.csvDetail-summary__exampleActions {
-  margin: 12px 0 10px;
 }
 
 /* ================= Loading / Blocked ================= */
@@ -496,9 +445,7 @@
 }
 
 .csvDetail-summary__copy:focus-visible,
-.csvDetail-summary__editBtn:focus-visible,
-.csvDetail-summary__titleConfirm:focus-visible,
-.csvDetail-summary__titleCancel:focus-visible,
+button.csvDetail-inlineEdit:focus-visible,
 .csvDetail-alert__refresh:focus-visible,
 .csvDetail-secondaryButton:focus-visible {
   outline: 2px solid #2d3b86;
@@ -546,17 +493,15 @@
     grid-auto-rows: auto;
   }
 
-  /* 불러오는 동안에도 연필 버튼(36px)·폼 링크(28px) 행을 실제 카드와 같은 높이로 둔다. */
+  /* 불러오는 동안에도 페이지 이름(36px)·폼 링크(28px) 행을 실제 카드와 같은 높이로 둔다. */
   .csvDetail-summary__list--loading .csvDetail-summary__value--title {
+    display: flex;
+    align-items: center;
     min-height: 36px;
   }
 
   .csvDetail-summary__list--loading .csvDetail-summary__value--form {
     min-height: 28px;
-  }
-
-  .csvDetail-summary__list--loading .csvDetail-summary__value--examples {
-    min-height: 96px;
   }
 
   .csvDetail-summary__row {
@@ -568,50 +513,30 @@
     display: none;
   }
 
-  .csvDetail-summary__editBtn {
-    width: 36px;
-    height: 36px;
+  .csvDetail-inlineEdit {
+    min-height: 40px;
   }
 
-  .csvDetail-summary__value--editing {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .csvDetail-summary__titleInput {
-    /* 세로로 쌓이는 배치에서 flex: 1 이 높이를 줄이지 않게 한다. */
-    flex: none;
+  /* 16px 보다 작으면 iOS Safari 가 화면을 확대한다. */
+  .csvDetail-inlineEdit--editing {
     width: 100%;
+    font-size: 16px;
+  }
+
+  /* 이름은 칩 없이 칸의 왼쪽 끝에서 시작하므로 바탕을 양쪽으로 같게 낸다. */
+  .csvDetail-inlineEdit--title.csvDetail-inlineEdit--editing {
+    width: calc(100% + 20px);
     max-width: none;
-    height: 48px;
   }
 
-  .csvDetail-summary__titleActions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .csvDetail-summary__titleConfirm,
-  .csvDetail-summary__titleCancel {
-    width: 100%;
-    height: 44px;
+  /* 좁은 칸에서는 적는 글이 글자 수에 가려지지 않게 글만 둔다. */
+  .csvDetail-inlineEdit .searchPlaceholder__count {
+    display: none;
   }
 
   .csvDetail-summary__examples {
-    row-gap: 8px;
-  }
-
-  .csvDetail-summary__exampleEdit {
-    margin-top: 0;
-  }
-
-  .csvDetail-summary__examplePanel {
-    max-width: none;
-  }
-
-  .csvDetail-summary__exampleActions {
-    margin-bottom: 4px;
+    grid-auto-rows: 44px;
+    gap: 0 14px;
   }
 
   .csvDetail-status {
@@ -674,50 +599,47 @@
 }
 
 @media (hover: hover) {
-  [data-theme='dark'] .csvDetail-summary__copy:hover,
-  [data-theme='dark'] .csvDetail-summary__editBtn:hover:not(:disabled) {
+  [data-theme='dark'] .csvDetail-summary__copy:hover {
     background-color: var(--home-dark-raised);
   }
 
-  [data-theme='dark'] .csvDetail-summary__titleConfirm:hover:not(:disabled) {
-    box-shadow: 0 2px 8px rgb(173 185 244 / 0.24);
-  }
-
-  [data-theme='dark'] .csvDetail-summary__titleCancel:hover:not(:disabled) {
-    background-color: var(--home-dark-raised);
+  [data-theme='dark'] .csvDetail-inlineEdit:not(.csvDetail-inlineEdit--editing, :disabled):hover {
+    background-color: rgb(39 51 74 / 0.5);
   }
 }
 
 /* 복사·연필 아이콘은 선 색이 SVG 에 박혀 있어 path 를 덮어쓴다. */
-[data-theme='dark'] .csvDetail-summary__copy path,
-[data-theme='dark'] .csvDetail-summary__editBtn path {
+[data-theme='dark'] .csvDetail-summary__copy path {
   stroke: var(--home-dark-text-secondary);
 }
 
-[data-theme='dark'] .csvDetail-summary__titleInput {
-  border-color: var(--home-dark-accent);
-  background-color: var(--home-dark-control);
+[data-theme='dark'] .csvDetail-inlineEdit path {
+  stroke: var(--home-dark-placeholder);
+}
+
+[data-theme='dark'] .csvDetail-inlineEdit {
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .csvDetail-inlineEdit--title {
   color: var(--home-dark-text);
 }
 
-[data-theme='dark'] .csvDetail-summary__titleInput::placeholder {
+[data-theme='dark'] .csvDetail-inlineEdit--empty,
+[data-theme='dark'] .csvDetail-inlineEdit .searchPlaceholder__count:not(.searchPlaceholder__count--full) {
+  color: var(--home-dark-text-muted);
+}
+
+[data-theme='dark'] .csvDetail-inlineEdit--editing {
+  background-color: var(--home-dark-raised);
+}
+
+[data-theme='dark'] .csvDetail-inlineEdit__input {
+  caret-color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .csvDetail-inlineEdit__input::placeholder {
   color: var(--home-dark-placeholder);
-}
-
-[data-theme='dark'] .csvDetail-summary__titleInput:focus {
-  border-color: var(--home-dark-accent);
-  box-shadow: 0 0 0 3px rgb(173 185 244 / 0.18);
-}
-
-[data-theme='dark'] .csvDetail-summary__titleConfirm {
-  background-color: var(--home-dark-accent);
-  color: var(--home-dark-on-accent);
-}
-
-[data-theme='dark'] .csvDetail-summary__titleCancel {
-  border-color: var(--home-dark-border);
-  background-color: transparent;
-  color: var(--home-dark-text-secondary);
 }
 
 /* 조회용 칩은 생성 화면의 선택 칩과 같은 색이다. 표시용 칩과는 면 색이 거의 같아 글자색으로 구분된다. */
@@ -739,7 +661,7 @@
   color: var(--home-dark-text-secondary);
 }
 
-[data-theme='dark'] .csvDetail-summary__exampleNone {
+[data-theme='dark'] .csvDetail-summary__exampleText--none {
   color: var(--home-dark-text-muted);
 }
 
@@ -794,9 +716,7 @@
 }
 
 [data-theme='dark'] .csvDetail-summary__copy:focus-visible,
-[data-theme='dark'] .csvDetail-summary__editBtn:focus-visible,
-[data-theme='dark'] .csvDetail-summary__titleConfirm:focus-visible,
-[data-theme='dark'] .csvDetail-summary__titleCancel:focus-visible,
+[data-theme='dark'] button.csvDetail-inlineEdit:focus-visible,
 [data-theme='dark'] .csvDetail-alert__refresh:focus-visible,
 [data-theme='dark'] .csvDetail-secondaryButton:focus-visible,
 [data-theme='dark'] .csvDetail-status .eventButton-button:focus-visible {

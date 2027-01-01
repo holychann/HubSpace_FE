@@ -4,7 +4,14 @@ import { fitSearchPlaceholder } from '../../utils/searchPlaceholders'
 
 // 입력 예시를 적는 칸. 20자를 넘는 글과 저장할 수 없는 문자는 넣는 자리에서 다듬는다.
 // focusOnMount: 나타나면서 바로 적을 수 있게 초점을 받는다. 커서는 글 끝에 둔다.
-export default function PlaceholderInput({ value, onChange, focusOnMount = false, ...inputProps }) {
+export default function PlaceholderInput({
+  value,
+  onChange,
+  focusOnMount = false,
+  className = 'searchPlaceholder__input',
+  placeholder = '예시를 적어 주세요',
+  ...inputProps
+}) {
   const inputRef = useRef(null)
 
   useLayoutEffect(() => {
@@ -35,8 +42,8 @@ export default function PlaceholderInput({ value, onChange, focusOnMount = false
       {...inputProps}
       ref={inputRef}
       type='text'
-      className='searchPlaceholder__input'
-      placeholder='예시를 적어 주세요'
+      className={className}
+      placeholder={placeholder}
       autoComplete='off'
       value={value}
       onChange={handleChange}

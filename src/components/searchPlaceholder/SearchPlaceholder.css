@@ -1,4 +1,4 @@
-/* 조회 항목별 입력 예시(Figma '확정 시안' 1048:3663). 항목을 고르는 칸 아래의 버튼, 판, 칩과 상세정보에서 고치는 판이 함께 쓴다.
+/* 조회 항목별 입력 예시(Figma '확정 시안' 1048:3663). 항목을 고르는 칸 아래의 버튼, 판, 칩이 쓴다.
    칸 아래로 28px 자리를 늘 비워 두어, 버튼이 칩으로 바뀌거나 판이 떠도 아래 내용이 움직이지 않는다. */
 .searchPlaceholder {
   position: relative;
@@ -8,7 +8,7 @@
   margin-top: 6px;
 }
 
-/* ================= 추가·편집 버튼 ================= */
+/* ================= 추가 버튼 ================= */
 /* 그림의 왼쪽 끝을 위 칸의 왼쪽 끝에 맞춘다. */
 .searchPlaceholder__textButton {
   display: inline-flex;
@@ -31,8 +31,7 @@
   height: 12px;
 }
 
-/* 연필 그림(detail-input.svg)은 선 색이 정해져 있어 글자색을 따르게 한다. 더하기 그림은 원래 글자색을 따른다. */
-.searchPlaceholder__textButton path,
+/* 연필과 지우기 그림은 선 색이 정해져 있어 글자색을 따르게 한다. 더하기 그림은 원래 글자색을 따른다. */
 .searchPlaceholder__pencil path,
 .searchPlaceholder__remove path {
   stroke: currentColor;
