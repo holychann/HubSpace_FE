@@ -178,6 +178,11 @@
   font-size: 16px;
 }
 
+/* 운영자가 적은 입력 예시는 20자까지라 좁은 폰에서 칸을 넘을 수 있다. ::placeholder 에 주면 크롬이 따르지 않는다. */
+.user-detail__input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
 .user-detail__submitButton {
   display: flex;
   align-items: center;

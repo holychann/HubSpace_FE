@@ -153,6 +153,7 @@ test('시트 페이지는 목록에 없는 경우까지 모두 상세와 공개 
 
     const summary = await getLocalPreviewPublicGet(`/v1/events/${listed.id}/summary`)
     assert.deepEqual(summary.data.searchColumns, detail.searchColumns)
+    assert.deepEqual(summary.data.searchPlaceholders, detail.searchPlaceholders)
     const found = await getLocalPreviewPublicGet(
       searchUrl(listed.id, { 이름: '조성찬', 학번: '24' }),
     )
@@ -163,7 +164,11 @@ test('시트 페이지는 목록에 없는 경우까지 모두 상세와 공개 
   }
 })
 
-test('시트 페이지도 이름 수정과 종료가 되고 파일 교체는 되지 않는다', async () => {
+test('시트 페이지도 이름과 입력 예시 수정, 종료가 되고 파일 교체는 되지 않는다', async () => {
+  assert.deepEqual(
+    await getLocalPreviewPrivatePatch('/v1/events/preview-sheet-success/search-placeholders'),
+    { success: true },
+  )
   assert.deepEqual(await getLocalPreviewPrivatePatch('/v1/events/preview-sheet-success/title'), {
     success: true,
   })
@@ -513,6 +518,22 @@ test('시트를 다시 고르면 새 시트와 항목이 목록과 상세에 반
     ({ id }) => id === 'preview-sheet-tab-missing',
   )
   assert.equal(listed.fileName, data.fileName)
+})
+
+test('다시 고르기는 보낸 입력 예시로 통째로 바꾸고, 보내지 않으면 그대로 둔다', async () => {
+  const save = async (searchPlaceholders) => {
+    await relink('not-found', {
+      spreadsheetId: 'preview-spreadsheet-issues',
+      sheetId: 0,
+      searchColumns: ['학번'],
+      searchPlaceholders,
+      displayColumns: ['납부 여부'],
+    })
+    return (await getDetail('preview-sheet-not-found')).searchPlaceholders
+  }
+  assert.deepEqual(await save({ 학번: '숫자만' }), { 학번: '숫자만' })
+  assert.deepEqual(await save(undefined), { 학번: '숫자만' })
+  assert.deepEqual(await save({}), {})
 })
 
 test('다시 골라 저장한 답의 확인할 행은 페이지가 아니라 고른 시트를 따른다', async () => {

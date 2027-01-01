@@ -10,17 +10,25 @@ import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { Icon } from '../../../components/icon/Icon'
 import CurrentSettingsSkeleton from '../../csvDetailPage/component/CurrentSettingsSkeleton'
 import EventTitleRow from '../../csvDetailPage/component/EventTitleRow'
+import SearchColumnsRow from '../../csvDetailPage/component/SearchColumnsRow'
 import { fetchAdminEventDetail } from '../../csvDetailPage/apis/fetchAdminEventDetail'
 import { updateEventTitle } from '../../csvDetailPage/apis/updateEventTitle'
+import { updateSearchPlaceholders } from '../../csvDetailPage/apis/updateSearchPlaceholders'
 import { getSettingTexts } from '../../csvDetailPage/utils/adminEventDetail'
 import {
   getEditState,
   getRefreshToastMessage,
+  getSuccessToastMessage,
+  getWorkOverlayCopy,
+  isPlaceholdersAlreadySaved,
   isTitleAlreadySaved,
+  saveTitleAndPlaceholders,
   toSubmitError,
 } from '../../csvDetailPage/utils/fileEventEdit'
+import { usePlaceholderEdit } from '../../csvDetailPage/utils/usePlaceholderEdit'
 import { toSafeHttpUrl } from '../../dashBoardPage/utils/formatStrings'
 import { syncCachedEvent } from '../../../utils/eventListCache'
+import { toSearchPlaceholders } from '../../../utils/searchPlaceholders'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { getFormBlockedReason } from '../utils/formEventEdit'
 
@@ -41,6 +49,7 @@ function FormEventEditor({ eventId }) {
   const [editedTitle, setEditedTitle] = useState(null)
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleInput, setTitleInput] = useState('')
+  const placeholderEdit = usePlaceholderEdit()
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
@@ -62,12 +71,23 @@ function FormEventEditor({ eventId }) {
     }
   }, [eventId])
 
-  // 파일 교체가 없는 화면이라 FILE 화면의 편집 상태 계산에서 이름 부분만 쓴다.
-  const { effectiveTitle, hasChanges, canSubmit, submitHint } = getEditState({
+  // 파일 교체가 없는 화면이라 FILE 화면의 편집 상태 계산에서 이름과 입력 예시 부분만 쓴다.
+  const {
+    effectiveTitle,
+    isTitleChanged,
+    isPlaceholdersChanged,
+    placeholderDraft,
+    effectivePlaceholders,
+    hasChanges,
+    canSubmit,
+    submitHint,
+  } = getEditState({
     event,
     editedTitle,
     isEditingTitle,
     titleInput,
+    editedPlaceholders: placeholderEdit.edited,
+    placeholderInputs: placeholderEdit.inputs,
     isSubmitting,
     isRefreshing,
   })
@@ -77,16 +97,16 @@ function FormEventEditor({ eventId }) {
   const settingTexts = event ? getSettingTexts(event) : null
   const safeFormHref = event ? toSafeHttpUrl(event.formUrl) : null
 
-  // 저장하지 않은 이름이 있으면 다른 화면으로의 이동과 새로고침·탭 닫기를 막는다.
+  // 저장하지 않은 이름이나 입력 예시가 있으면 다른 화면으로의 이동과 새로고침·탭 닫기를 막는다.
   // 저장 성공 직후 대시보드로 이동할 때는 allowLeaveRef 로 풀어 이탈 확인창을 띄우지 않는다.
   // 종료·오류 안내로 바뀐 뒤에는 저장할 수도, 확인창을 띄울 수도 없으므로 막지 않는다.
   const { blocker, allowLeaveRef } = useLeaveGuard(hasChanges && !blockedReason && !loadError)
 
-  // 최신 정보를 기다리는 동안에도 이름을 바꿀 수 있어, 응답이 온 시점의 초안을 읽는다.
+  // 최신 정보를 기다리는 동안에도 이름과 예시를 바꿀 수 있어, 응답이 온 시점의 초안을 읽는다.
   const draftRef = useRef(null)
   useEffect(() => {
-    draftRef.current = { editedTitle, isEditingTitle, titleInput }
-  }, [editedTitle, isEditingTitle, titleInput])
+    draftRef.current = { editedTitle, isEditingTitle, titleInput, placeholderDraft }
+  })
 
   const handleRetryLoad = async () => {
     setLoadError(null)
@@ -97,22 +117,25 @@ function FormEventEditor({ eventId }) {
     }
   }
 
-  // 수정 중인 이름은 그대로 두고 서버의 현재 설정 요약만 갱신한다.
+  // 수정 중인 이름과 예시는 그대로 두고 서버의 현재 설정 요약만 갱신한다.
   const handleRefresh = async () => {
     if (isRefreshing) return
 
     setIsRefreshing(true)
     try {
       const nextEvent = await fetchAdminEventDetail(eventId)
-      const isTitleSaved = isTitleAlreadySaved({ event, nextEvent, ...draftRef.current })
+      const draft = { event, nextEvent, ...draftRef.current }
+      const isTitleSaved = isTitleAlreadySaved(draft)
+      const isPlaceholdersSaved = isPlaceholdersAlreadySaved(draft)
       syncCachedEvent(nextEvent)
       setEvent(nextEvent)
       setEditedTitle((current) =>
         isTitleSaved || current === nextEvent.eventTitle ? null : current,
       )
       if (isTitleSaved) setIsEditingTitle(false)
+      if (isPlaceholdersSaved) placeholderEdit.reset()
       setSubmitError(null)
-      toast.success(getRefreshToastMessage({ isTitleSaved }))
+      toast.success(getRefreshToastMessage({ isTitleSaved, isPlaceholdersSaved }))
     } catch (err) {
       toast.error(err?.message || '최신 정보를 불러오지 못했습니다.', { duration: 2000 })
     } finally {
@@ -139,6 +162,11 @@ function FormEventEditor({ eventId }) {
     setTitleInput(displayedTitle)
   }
 
+  const handleConfirmPlaceholders = () => {
+    placeholderEdit.confirm()
+    setSubmitError((current) => (current?.needsRefresh ? current : null))
+  }
+
   const copyText = (text, successMessage) => {
     navigator.clipboard
       .writeText(text)
@@ -154,24 +182,45 @@ function FormEventEditor({ eventId }) {
   const handleSubmit = async () => {
     if (!canSubmit || isSubmittingRef.current) return
 
-    // 인라인 이름 입력 중에 확인 버튼을 누르지 않고 바로 저장을 눌렀을 때도 현재 입력값을 반영한다.
+    // 이름이나 예시를 고치다가 확인 버튼을 누르지 않고 바로 저장을 눌렀을 때도 현재 입력값을 반영한다.
     const targetTitle = effectiveTitle
-    setEditedTitle(targetTitle)
+    setEditedTitle(isTitleChanged ? targetTitle : null)
     setIsEditingTitle(false)
+    placeholderEdit.confirm()
 
     isSubmittingRef.current = true
     setIsSubmitting(true)
     setSubmitError(null)
 
     try {
-      await runWork({ message: '페이지 이름을 바꾸고 있어요', detail: targetTitle }, () =>
-        updateEventTitle({ eventId: event.id, eventTitle: targetTitle }),
+      await runWork(
+        getWorkOverlayCopy({
+          isTitleChanged,
+          isPlaceholdersChanged,
+          eventTitle: event.eventTitle,
+          targetTitle,
+        }),
+        () =>
+          saveTitleAndPlaceholders({
+            eventId: event.id,
+            isTitleChanged,
+            targetTitle,
+            updateTitle: updateEventTitle,
+            isPlaceholdersChanged,
+            searchPlaceholders: toSearchPlaceholders(event.searchColumns, effectivePlaceholders),
+            updatePlaceholders: updateSearchPlaceholders,
+          }),
       )
 
       allowLeaveRef.current = true
-      toast.success('페이지 이름이 수정되었습니다!')
+      toast.success(getSuccessToastMessage({ isTitleChanged, isPlaceholdersChanged }))
       navigate('/dashboard')
     } catch (err) {
+      // 이름은 저장됐으므로 다시 저장하면 입력 예시만 보낸다.
+      if (err?.titleAlreadySaved) {
+        setEvent((current) => ({ ...current, eventTitle: targetTitle }))
+        setEditedTitle(null)
+      }
       setSubmitError(toSubmitError(err))
       isSubmittingRef.current = false
       setIsSubmitting(false)
@@ -258,16 +307,13 @@ function FormEventEditor({ eventId }) {
                 </dd>
               </div>
             )}
-            <div className='csvDetail-summary__row'>
-              <dt className='csvDetail-summary__label'>조회에 사용할 정보</dt>
-              <dd className='csvDetail-summary__value csvDetail-summary__chips'>
-                {event.searchColumns.map((column) => (
-                  <span key={column} className='csvDetail-summary__chip'>
-                    {column}
-                  </span>
-                ))}
-              </dd>
-            </div>
+            <SearchColumnsRow
+              columns={event.searchColumns}
+              placeholders={effectivePlaceholders}
+              edit={placeholderEdit}
+              onConfirm={handleConfirmPlaceholders}
+              disabled={isSubmitting}
+            />
             {safeFormHref && (
               <div className='csvDetail-summary__row'>
                 <dt className='csvDetail-summary__label'>연결된 폼</dt>

@@ -1,22 +1,44 @@
 .eventDropdown-multi {
   display: flex;
-  gap: 10%;
+  gap: 28px;
 }
 
+/* 아래의 예시 칩이 길어도 칸 폭이 늘지 않게 min-width 를 0 으로 둔다. */
 .eventDropdown {
-  position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  gap: 11px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .eventDropdown--disabled {
-  opacity: 0.6;
   pointer-events: none;
 }
 
+/* 예시 칩과 버튼은 잠긴 모양이 따로 있어 칸 전체를 흐리게 하지 않는다. */
+.eventDropdown--disabled .eventDropdown__label,
+.eventDropdown--disabled .eventDropdown__control {
+  opacity: 0.6;
+}
+
+.eventDropdown__control {
+  position: relative;
+}
+
+/* 1024~1119px 은 칸이 좁아 떠 있는 예시 판만 260px 까지 넓힌다. 마지막 칸은 카드 밖으로 나가지 않게 오른쪽 끝에 맞춘다. */
+@media (min-width: 1024px) and (max-width: 1119px) {
+  .eventDropdown .searchPlaceholder--floating .searchPlaceholder__panel {
+    min-width: 260px;
+  }
+
+  .eventDropdown:last-child .searchPlaceholder--floating .searchPlaceholder__panel {
+    right: 0;
+    left: auto;
+  }
+}
+
 .eventDropdown__label {
+  margin-bottom: 11px;
   font-size: 14px;
   font-weight: var(--font-regular);
   color: var(--color-text);

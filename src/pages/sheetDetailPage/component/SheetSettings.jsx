@@ -20,9 +20,10 @@ const Chips = ({ columns, className = '' }) =>
 
 /**
  * '현재 설정' 칸. 파일 상세정보와 같은 모양이고, 시트 이름은 아래 'Google 시트' 칸이 보여 주므로 '현재 파일' 행이 없다.
- * 스타일은 CsvDetailPage.css 에 있다. children 은 맨 위의 페이지 이름 행(EventTitleRow)이다.
+ * 스타일은 CsvDetailPage.css 에 있다. children 은 맨 위의 페이지 이름 행(EventTitleRow),
+ * searchColumnsRow 는 조회 항목과 입력 예시 행(SearchColumnsRow)이다.
  */
-export default function SheetSettings({ event, children }) {
+export default function SheetSettings({ event, searchColumnsRow, children }) {
   const { createdDate, count, viewCount, expiration } = getSettingTexts(event)
 
   const handleCopyId = () => {
@@ -62,9 +63,7 @@ export default function SheetSettings({ event, children }) {
             {expiration.date}
           </SettingRow>
         )}
-        <SettingRow label='조회에 사용할 정보' className='csvDetail-summary__chips'>
-          <Chips columns={event.searchColumns} />
-        </SettingRow>
+        {searchColumnsRow}
         <SettingRow label='조회 결과에 표시할 정보' className='csvDetail-summary__chips'>
           {event.displayColumns.length > 0 ? (
             <Chips columns={event.displayColumns} className='csvDetail-summary__chip--display' />

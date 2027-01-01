@@ -12,31 +12,38 @@ import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { invalidateEventListCache, syncCachedEvent } from '../../../utils/eventListCache'
 import { requestGoogleConsent, useGoogleConsentReturn } from '../../../utils/googleConsent'
 import { readGoogleConsentDraft } from '../../../utils/googleConsentStorage'
+import { omitSearchPlaceholders, toSearchPlaceholders } from '../../../utils/searchPlaceholders'
 import { SHEET_DETAIL_COPY, SHEET_SOURCE_COPY } from '../../../utils/sheetCopy'
 import { readSheetRows, readSheetTabs } from '../../../utils/sheetRequests'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { fetchSheetEventDetail } from '../../csvDetailPage/apis/fetchAdminEventDetail'
 import { updateEventTitle } from '../../csvDetailPage/apis/updateEventTitle'
+import { updateSearchPlaceholders } from '../../csvDetailPage/apis/updateSearchPlaceholders'
 import EventTitleRow from '../../csvDetailPage/component/EventTitleRow'
+import SearchColumnsRow from '../../csvDetailPage/component/SearchColumnsRow'
 import {
   getRefreshToastMessage,
   getSuccessToastMessage,
+  isPlaceholdersAlreadySaved,
   isTitleAlreadySaved,
+  saveTitleAndPlaceholders,
 } from '../../csvDetailPage/utils/fileEventEdit'
+import { usePlaceholderEdit } from '../../csvDetailPage/utils/usePlaceholderEdit'
 import { shouldBlockFormCreateLeave } from '../../formCreatePage/utils/formCreateLeave'
 import {
   applySavedSheet,
   applySyncedSheet,
   getConfirmCopy,
-  getSheetEditPlan,
   getSheetEditState,
   getSheetWorkCopy,
+  isSelectionSaved,
   keepNewerEvent,
   keepSelection,
   openSheetSource,
   readConnectedSheet,
   shouldDismissSaveResult,
   toColumnSelection,
+  toSavedPlaceholders,
   toSheetSubmitError,
 } from '../utils/sheetEventEdit'
 import SheetRelinkFields from './SheetRelinkFields'
@@ -44,14 +51,16 @@ import SheetSettings from './SheetSettings'
 
 const REFRESH_ERROR_MESSAGE = '최신 정보를 불러오지 못했습니다.'
 
-// Google 권한 화면에 다녀왔으면 떠나기 전에 고치던 이름을 되살린다. 시트와 항목은 다시 고른다.
+// Google 권한 화면에 다녀왔으면 떠나기 전에 고치던 이름과 입력 예시를 되살린다. 시트와 항목은 다시 고른다.
 const getSavedTitle = (path, eventTitle) => {
   const savedTitle = readGoogleConsentDraft(path)?.eventTitle
   return typeof savedTitle === 'string' && savedTitle !== eventTitle ? savedTitle : null
 }
+const getSavedPlaceholders = (path) =>
+  toSavedPlaceholders(readGoogleConsentDraft(path)?.searchPlaceholders)
 
 /**
- * 시트로 만든 페이지의 이름, 시트, 조회 항목을 고치고 시트 내용을 반영한다.
+ * 시트로 만든 페이지의 이름, 시트, 조회 항목, 입력 예시를 고치고 시트 내용을 반영한다.
  * @param event 상세 조회의 페이지
  * @param {(update: (prev) => object) => void} onEventChange 저장하거나 반영해 바뀐 값을 옮긴다. 바뀌지 않는 함수여야 한다
  */
@@ -59,12 +68,17 @@ export default function SheetEventEditor({ event, onEventChange }) {
   const navigate = useNavigate()
   const path = `/editsheet/${event.id}`
   const { isSyncing, canSave, sheet, isIssuesUnknown, isConflict, buttonId, relink, dismiss } =
-    useSheetSync(event)
+    useSheetSync(event, {
+      // 다시 저장할 수 있게 되기 전에 그려 두어야, 그사이 다른 곳에서 고친 예시를 옛 값으로 되돌리지 않는다.
+      onEventRead: (readEvent) =>
+        flushSync(() => onEventChange((prev) => keepNewerEvent(prev, readEvent))),
+    })
 
   // 이름을 고치는 상태는 파일 상세정보와 같다. editedTitle 이 null 이면 서버의 이름을 따른다.
   const [editedTitle, setEditedTitle] = useState(() => getSavedTitle(path, event.eventTitle))
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleInput, setTitleInput] = useState('')
+  const placeholderEdit = usePlaceholderEdit(() => getSavedPlaceholders(path))
 
   // 다시 고르는 시트와 탭, 명단(SheetSourcePicker 의 value). 다시 고르는 중이 아니면 null 이다.
   const [picked, setPicked] = useState(null)
@@ -94,6 +108,9 @@ export default function SheetEventEditor({ event, onEventChange }) {
     requiresConfirm,
     payload,
     validSearch,
+    isPlaceholdersChanged,
+    placeholderDraft,
+    effectivePlaceholders,
     hasChanges,
     canSubmit,
     submitHint,
@@ -106,19 +123,26 @@ export default function SheetEventEditor({ event, onEventChange }) {
     editedTitle,
     isEditingTitle,
     titleInput,
+    editedPlaceholders: placeholderEdit.edited,
+    placeholderInputs: placeholderEdit.inputs,
     isSubmitting,
     isRefreshing,
   })
 
-  // 답을 기다리는 사이에도 이름과 시트를 바꿀 수 있어 답이 온 때의 값을 읽는다. 화면을 떠났으면 null 이다.
+  // 답을 기다리는 사이에도 이름과 시트, 예시를 바꿀 수 있어 답이 온 때의 값을 읽는다. 화면을 떠났으면 null 이다.
   const draftRef = useRef(null)
   useEffect(() => {
     draftRef.current = {
       editedTitle,
       isEditingTitle,
       titleInput,
+      placeholderDraft,
       picked,
-      columns: { searchColumns: validSearch, displayColumns: selection.displayValue },
+      columns: {
+        searchColumns: validSearch,
+        displayColumns: selection.displayValue,
+        placeholders: selection.placeholders,
+      },
       isSheetChanged,
       isSaveTried,
     }
@@ -131,6 +155,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
   const { blocker, allowLeaveRef } = useLeaveGuard(hasChanges, shouldBlockFormCreateLeave)
   useGoogleConsentReturn(path)
 
+  const resetPlaceholders = useEffectEvent(placeholderEdit.reset)
   // 반영한 결과를 화면이 가진 값으로 옮긴다. 그릴 때만 합치면 다음 반영을 시작할 때 옛 인원과 시각으로 돌아간다.
   useEffect(() => {
     if (!sheet || sheet.sheetSyncedAt <= event.sheetSyncedAt) return
@@ -143,20 +168,22 @@ export default function SheetEventEditor({ event, onEventChange }) {
         onEventChange((prev) => keepNewerEvent(prev, nextEvent))
         const draft = draftRef.current
         if (!draft?.isSaveTried) return
-        const plan = getSheetEditPlan({
-          event: nextEvent,
-          picked: draft.picked,
-          selection: draft.columns,
-        })
-        if (plan.isChanged) return
-        flushSync(() => setPicked(null))
+        // 다시 고르기를 이미 그만두었으면 견줄 것이 없다. 그 뒤에 위 카드에서 고친 예시는 지우지 않는다.
+        const { picked: draftPicked, columns } = draft
+        if (draftPicked) {
+          if (!isSelectionSaved({ nextEvent, picked: draftPicked, selection: columns })) return
+          flushSync(() => {
+            setPicked(null)
+            resetPlaceholders()
+          })
+        }
         // 저장 버튼 위의 안내가 함께 사라지며 그 안에 있던 포커스를 잃는다.
         if (document.activeElement === document.body) document.getElementById(buttonId)?.focus()
       })
       .catch(() => setSubmitError({ message: REFRESH_ERROR_MESSAGE, needsRefresh: true }))
   }, [sheet, isIssuesUnknown, event.id, event.sheetSyncedAt, onEventChange, buttonId])
 
-  // 이름과 고르던 것은 그대로 두고 서버의 지금 값만 다시 읽는다. 새 값이 보이면 true 를 돌려준다.
+  // 이름과 예시, 고르던 것은 그대로 두고 서버의 지금 값만 다시 읽는다. 새 값이 보이면 true 를 돌려준다.
   const handleRefresh = async () => {
     if (isRefreshing) return false
 
@@ -166,13 +193,15 @@ export default function SheetEventEditor({ event, onEventChange }) {
       fetchSheetEventDetail.expire()
       const nextEvent = await fetchSheetEventDetail(event.id)
       const draft = draftRef.current
-      const isTitleSaved = isTitleAlreadySaved({
+      const edits = {
         ...draft,
         event,
         nextEvent,
         // 시트도 바꾸던 중이면 저장할 것이 남아 있다.
         dataset: draft?.isSheetChanged ? draft.picked : null,
-      })
+      }
+      const isTitleSaved = isTitleAlreadySaved(edits)
+      const isPlaceholdersSaved = isPlaceholdersAlreadySaved(edits)
       syncCachedEvent(nextEvent)
       invalidateEventListCache()
       onEventChange((prev) => keepNewerEvent(prev, nextEvent))
@@ -180,9 +209,19 @@ export default function SheetEventEditor({ event, onEventChange }) {
         isTitleSaved || current === nextEvent.eventTitle ? null : current,
       )
       if (isTitleSaved) setIsEditingTitle(false)
+      if (isPlaceholdersSaved) {
+        // 저장된 항목의 고친 예시를 남겨 두면 뒤에 다른 곳에서 고친 예시를 되돌린다.
+        // 고르지 않아 보내지 않은 항목의 것은 다시 고를 때 보이게 남긴다.
+        const { searchColumns } = nextEvent
+        placeholderEdit.dropSaved(searchColumns)
+        setPickedColumns((prev) => ({
+          ...prev,
+          placeholders: omitSearchPlaceholders(searchColumns, prev.placeholders),
+        }))
+      }
       setSubmitError(null)
       // 저장할 것이 없으면 바뀐 값이 보이는 것으로 충분하다.
-      if (hasChanges) toast.success(getRefreshToastMessage({ isTitleSaved }))
+      if (hasChanges) toast.success(getRefreshToastMessage({ isTitleSaved, isPlaceholdersSaved }))
       return true
     } catch (err) {
       toast.error(err?.message || REFRESH_ERROR_MESSAGE, { duration: 2000 })
@@ -193,9 +232,15 @@ export default function SheetEventEditor({ event, onEventChange }) {
   }
 
   const handleGrantPermission = () => {
-    // 이름은 적어 두었다가 돌아오면 되살리므로, Google 권한 화면으로 떠날 때 브라우저 확인창을 띄우지 않는다.
+    // 이름과 예시는 적어 두었다가 돌아오면 되살리므로, Google 권한 화면으로 떠날 때 브라우저 확인창을 띄우지 않는다.
     allowLeaveRef.current = true
-    requestGoogleConsent(isTitleChanged ? { eventTitle: effectiveTitle } : {}, path)
+    requestGoogleConsent(
+      {
+        ...(isTitleChanged && { eventTitle: effectiveTitle }),
+        searchPlaceholders: placeholderDraft,
+      },
+      path,
+    )
   }
 
   const handleStartEditTitle = () => {
@@ -222,7 +267,9 @@ export default function SheetEventEditor({ event, onEventChange }) {
   // 누른 버튼이 사라지므로 같은 자리의 반대 버튼으로 포커스를 옮긴다.
   const openRelink = () => {
     flushSync(() => {
-      setPickedColumns(toColumnSelection(event))
+      // 이제 예시는 항목을 고르는 칸에서 고친다. 위 카드에서 고치던 예시도 확인한 것으로 보고 이어받는다.
+      placeholderEdit.confirm()
+      setPickedColumns(toColumnSelection(event, { placeholderDraft }))
       setIsSaveTried(false)
       readConnected()
     })
@@ -245,6 +292,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
   }
 
   // 시트를 먼저 저장하고, 끝난 뒤에 이름을 저장한다(saveFileEventEdits 와 같은 순서). 시트가 저장되지 않으면 이름은 보내지 않는다.
+  // 입력 예시는 시트를 저장하면 함께 가고, 시트가 그대로면 이름 다음에 따로 보낸다.
   // 시트를 저장한 결과는 반영과 같은 안내(SheetSyncNotice)가 알린다.
   const submitChanges = async () => {
     setIsConfirmOpen(false)
@@ -259,6 +307,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
         getSheetWorkCopy({
           isSheetSaved,
           isTitleChanged,
+          isPlaceholdersChanged,
           eventTitle: event.eventTitle,
           targetTitle,
         }),
@@ -269,14 +318,29 @@ export default function SheetEventEditor({ event, onEventChange }) {
             if (!outcome?.sheet) return false
             onEventChange((prev) => applySavedSheet(prev, payload, outcome.sheet))
             setPicked(null)
+            placeholderEdit.reset()
           }
-          if (isTitleChanged) await updateEventTitle({ eventId: event.id, eventTitle: targetTitle })
+          await saveTitleAndPlaceholders({
+            eventId: event.id,
+            isTitleChanged,
+            targetTitle,
+            updateTitle: updateEventTitle,
+            isPlaceholdersChanged,
+            searchPlaceholders: toSearchPlaceholders(event.searchColumns, effectivePlaceholders),
+            updatePlaceholders: updateSearchPlaceholders,
+          })
           return true
         },
       )
 
-      if (isSaved && isTitleChanged) {
-        toast.success(getSuccessToastMessage({ isTitleChanged, isFileChanged: isSheetSaved }))
+      if (isSaved && (isTitleChanged || isPlaceholdersChanged)) {
+        toast.success(
+          getSuccessToastMessage({
+            isTitleChanged,
+            isFileChanged: isSheetSaved,
+            isPlaceholdersChanged,
+          }),
+        )
         if (!isSheetSaved) {
           allowLeaveRef.current = true
           navigate('/dashboard')
@@ -286,6 +350,11 @@ export default function SheetEventEditor({ event, onEventChange }) {
         setEditedTitle(null)
       }
     } catch (err) {
+      // 이름은 저장됐으므로 다시 저장하면 입력 예시만 보낸다.
+      if (err?.titleAlreadySaved) {
+        onEventChange((prev) => ({ ...prev, eventTitle: targetTitle }))
+        setEditedTitle(null)
+      }
       setSubmitError(toSheetSubmitError(err, { isSheetSaved }))
     } finally {
       fetchSheetEventDetail.expire()
@@ -298,8 +367,9 @@ export default function SheetEventEditor({ event, onEventChange }) {
   const handleSubmitClick = () => {
     if (!canSubmit) return
 
-    // 이름을 고치다가 확인을 누르지 않고 바로 저장을 눌렀을 때도 적은 이름을 저장한다.
+    // 이름이나 예시를 고치다가 확인을 누르지 않고 바로 저장을 눌렀을 때도 적은 것을 저장한다.
     if (isEditingTitle) confirmTitle()
+    if (placeholderEdit.isEditing) placeholderEdit.confirm()
     if (requiresConfirm) setIsConfirmOpen(true)
     else submitChanges()
   }
@@ -316,7 +386,20 @@ export default function SheetEventEditor({ event, onEventChange }) {
 
   return (
     <>
-      <SheetSettings event={event}>
+      <SheetSettings
+        event={event}
+        searchColumnsRow={
+          // 다시 고르는 동안에는 서버에 저장된 예시만 보여 준다.
+          <SearchColumnsRow
+            columns={event.searchColumns}
+            placeholders={picked ? event.searchPlaceholders : effectivePlaceholders}
+            edit={placeholderEdit}
+            onConfirm={placeholderEdit.confirm}
+            canEdit={picked === null}
+            disabled={isSubmitting}
+          />
+        }
+      >
         <EventTitleRow
           title={editedTitle ?? event.eventTitle}
           isEditing={isEditingTitle}
@@ -359,6 +442,7 @@ export default function SheetEventEditor({ event, onEventChange }) {
           onPickedChange={setPicked}
           selection={selection}
           onSelectionChange={updateSelection}
+          searchPlaceholders={effectivePlaceholders}
           onReloadConnected={readConnected}
           onGrantPermission={handleGrantPermission}
           onCancel={cancelRelink}

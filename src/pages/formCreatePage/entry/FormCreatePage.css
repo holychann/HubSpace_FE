@@ -139,6 +139,7 @@
 .formCreate-field__infoBox {
   display: flex;
   flex-direction: column;
+  gap: 5px;
   margin-top: 6px;
   padding: 12px 16px;
   border-radius: 8px;
@@ -158,17 +159,19 @@
 
 .formCreate-fieldInputRow {
   display: flex;
-  gap: 10%;
+  gap: 28px;
 }
 
+/* 아래의 예시 칩이 길어도 칸 폭이 늘지 않게 min-width 를 0 으로 둔다. */
 .formCreate-fieldInput {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  gap: 11px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .formCreate-fieldInput__label {
+  margin-bottom: 11px;
   font-size: 14px;
   font-weight: var(--font-regular);
   color: var(--color-text);
@@ -335,7 +338,10 @@
   .formCreate-fieldInput {
     flex: none;
     width: 100%;
-    gap: 8px;
+  }
+
+  .formCreate-fieldInput__label {
+    margin-bottom: 8px;
   }
 
   .formCreate-fieldInput__input {

@@ -12,6 +12,7 @@ const fileData = {
   eventType: 'FILE',
   searchColumns: ['이름', '학번'],
   displayColumns: ['합격 여부'],
+  searchPlaceholders: { 학번: '예) 2024123456' },
   createdAt: '2026-12-14T01:30:00',
   count: 1032,
   viewCount: 12345,
@@ -46,6 +47,7 @@ test('FILE 상세 응답에서 화면이 쓰는 값만 꺼낸다', () => {
     viewCount: 12345,
     searchColumns: ['이름', '학번'],
     displayColumns: ['합격 여부'],
+    searchPlaceholders: { 학번: '예) 2024123456' },
     fileName: '2026 1학기 장학금 선발 결과.xlsx',
     formUrl: null,
     activeUntil: '2027-01-13T01:30:00',
@@ -55,6 +57,14 @@ test('FILE 상세 응답에서 화면이 쓰는 값만 꺼낸다', () => {
     sheetSyncedAt: null,
     sheetSyncCooldownUntil: null,
   })
+})
+
+test('입력 예시가 없으면 빈 객체로 둔다', () => {
+  // undefined 는 입력 예시를 주지 않는 이전 서버다.
+  for (const searchPlaceholders of [{}, undefined]) {
+    const detail = toAdminEventDetail(respond({ ...fileData, searchPlaceholders }))
+    assert.deepEqual(detail.searchPlaceholders, {}, String(searchPlaceholders))
+  }
 })
 
 test('시트로 만든 페이지는 네 필드를 그대로 돌려주고, 없으면 sheetSpreadsheetId 가 null 이다', () => {

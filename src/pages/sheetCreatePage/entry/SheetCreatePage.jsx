@@ -19,6 +19,7 @@ import { findUnsearchableRows } from '../../../utils/csvUnsearchableRows'
 import { invalidateEventListCache } from '../../../utils/eventListCache'
 import { requestGoogleConsent, useGoogleConsentReturn } from '../../../utils/googleConsent'
 import { readGoogleConsentDraft } from '../../../utils/googleConsentStorage'
+import { NO_SEARCH_PLACEHOLDERS } from '../../../utils/searchPlaceholders'
 import {
   SHEET_CREATE_COPY,
   SHEET_PERMISSION_COPY,
@@ -42,8 +43,13 @@ import {
 const SheetCreateGuide = lazy(() => import('../component/SheetCreateGuide'))
 
 const SHEET_CREATE_PATH = '/newsheet'
-// dataset: 이 항목들을 고른 명단
-const EMPTY_SELECTION = { dataset: null, fields: ['선택', '선택', '선택'], columns: [] }
+// dataset: 이 항목들을 고른 명단, placeholders: 조회 항목 이름 → 입력 예시
+const EMPTY_SELECTION = {
+  dataset: null,
+  fields: ['선택', '선택', '선택'],
+  columns: [],
+  placeholders: NO_SEARCH_PLACEHOLDERS,
+}
 // 명단이 없을 때 넘기는 빈 값. 렌더마다 새 배열을 만들지 않는다.
 const NO_COLUMNS = []
 const NO_ROWS = []
@@ -82,7 +88,8 @@ export default function SheetCreatePage() {
   const trimmedTitle = eventTitle.trim()
 
   // 명단이 바뀌면 앞 명단에서 고른 항목은 버린다.
-  const { fields, columns } = selection.dataset === dataset ? selection : EMPTY_SELECTION
+  const { fields, columns, placeholders } =
+    selection.dataset === dataset ? selection : EMPTY_SELECTION
   const updateSelection = (patch) => {
     setCreateFailure(null)
     setSelection((prev) => ({
@@ -175,6 +182,7 @@ export default function SheetCreatePage() {
               source,
               searchColumns: validFields,
               displayColumns: columns,
+              searchPlaceholders: placeholders,
             }),
           ),
         invalidateCache: invalidateEventListCache,
@@ -236,6 +244,10 @@ export default function SheetCreatePage() {
               onSearchChange={(next) => updateSelection({ fields: next })}
               displayValue={columns}
               onDisplayChange={(next) => updateSelection({ columns: next })}
+              searchPlaceholders={placeholders}
+              onSearchPlaceholderChange={(column, text) =>
+                updateSelection({ placeholders: { ...placeholders, [column]: text } })
+              }
               duplicateKeyGroups={duplicateKeyGroups}
               unsearchableRows={unsearchableRows}
             />

@@ -1,0 +1,383 @@
+/* 조회 항목별 입력 예시(Figma '확정 시안' 1048:3663). 항목을 고르는 칸 아래의 버튼, 판, 칩과 상세정보에서 고치는 판이 함께 쓴다.
+   칸 아래로 28px 자리를 늘 비워 두어, 버튼이 칩으로 바뀌거나 판이 떠도 아래 내용이 움직이지 않는다. */
+.searchPlaceholder {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin-top: 6px;
+}
+
+/* ================= 추가·편집 버튼 ================= */
+/* 그림의 왼쪽 끝을 위 칸의 왼쪽 끝에 맞춘다. */
+.searchPlaceholder__textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: #2d3b86;
+  font-size: 13px;
+  font-weight: var(--font-medium);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.searchPlaceholder__textButton svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+/* 연필 그림(detail-input.svg)은 선 색이 정해져 있어 글자색을 따르게 한다. 더하기 그림은 원래 글자색을 따른다. */
+.searchPlaceholder__textButton path,
+.searchPlaceholder__pencil path,
+.searchPlaceholder__remove path {
+  stroke: currentColor;
+}
+
+.searchPlaceholder__textButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .searchPlaceholder__textButton:hover:not(:disabled) {
+    background-color: var(--color-box-conditional);
+  }
+}
+
+/* ================= 예시 칩 ================= */
+.searchPlaceholder__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 28px;
+  padding-right: 2px;
+  border-radius: 5px;
+  background-color: #e9f3ff;
+  color: #2d3b86;
+  animation: searchPlaceholderChipIn 120ms ease-out;
+}
+
+.searchPlaceholder__chip--disabled {
+  opacity: 0.6;
+}
+
+.searchPlaceholder__chip--disabled button {
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .searchPlaceholder__chip:hover:not(.searchPlaceholder__chip--disabled) {
+    background-color: #dce9ff;
+  }
+}
+
+.searchPlaceholder__edit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding-left: 8px;
+  border-radius: 5px;
+  color: inherit;
+  text-align: left;
+}
+
+.searchPlaceholder__lead {
+  flex: none;
+  margin-right: 6px;
+  font-size: 12px;
+  font-weight: var(--font-medium);
+  line-height: 18px;
+}
+
+.searchPlaceholder__value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-additional);
+  font-size: 13px;
+  font-weight: var(--font-regular);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.searchPlaceholder__pencil {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 2px;
+}
+
+.searchPlaceholder__pencil svg {
+  width: 12px;
+  height: 12px;
+}
+
+.searchPlaceholder__remove {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: inherit;
+}
+
+.searchPlaceholder__remove svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* 두 버튼이 붙어 있어 초점 테두리를 안쪽에 그린다. 바깥에 두면 서로 겹친다. */
+.searchPlaceholder__edit:focus-visible,
+.searchPlaceholder__remove:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ================= 판 ================= */
+.searchPlaceholder__panel {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  background-color: var(--color-button-csv-bg);
+  animation: searchPlaceholderPanelIn 160ms ease-out;
+}
+
+.searchPlaceholder__panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.searchPlaceholder__panelTitle {
+  color: #2d3b86;
+  font-weight: var(--font-medium);
+}
+
+.searchPlaceholder__count {
+  flex: none;
+  color: var(--color-text-additional);
+  font-size: 12px;
+  font-weight: var(--font-regular);
+  line-height: 18px;
+}
+
+.searchPlaceholder__count--full {
+  color: #2d3b86;
+  font-weight: var(--font-medium);
+}
+
+.searchPlaceholder__label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: var(--font-regular);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* 신청자에게 흐린 글씨로 보일 글이라 적는 동안에도 흐리게 둔다. 실제 조회 화면의 색은 운영자가 읽기에 너무 옅다. */
+.searchPlaceholder__input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 13.5px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-white);
+  color: #667196;
+  caret-color: #2d3b86;
+  font-size: 15px;
+  font-weight: var(--font-regular);
+  line-height: 22px;
+}
+
+/* 테두리가 초점 표시를 겸한다. 굵어지는 만큼 여백을 줄여 글이 옆으로 움직이지 않는다. */
+.searchPlaceholder__input:focus {
+  padding: 0 13px;
+  border: 1.5px solid #2d3b86;
+}
+
+.searchPlaceholder__input::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+.searchPlaceholder__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.searchPlaceholder__note {
+  margin: 8px 0 0;
+  color: var(--color-text-additional);
+  font-size: 12px;
+  font-weight: var(--font-regular);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+/* 넓은 화면에서는 판이 바로 아래 제목과 안내 상자를 온전히 덮는다. 높이가 달라지면 글자가 반쯤 가려지므로 한 줄씩 두어 156px 을 지킨다.
+   드롭다운 목록(z-index: 10)은 판 위에 온다. */
+@media (min-width: 1024px) {
+  .searchPlaceholder--floating .searchPlaceholder__panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .searchPlaceholder--floating .searchPlaceholder__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .searchPlaceholder--floating .searchPlaceholder__note {
+    display: flex;
+    white-space: pre;
+  }
+
+  .searchPlaceholder--floating .searchPlaceholder__note span {
+    flex: none;
+  }
+
+  .searchPlaceholder--floating .searchPlaceholder__note .searchPlaceholder__noteText {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 767px) {
+  .searchPlaceholder {
+    min-height: 44px;
+    margin-top: 0;
+  }
+
+  .searchPlaceholder__textButton {
+    height: 44px;
+    font-size: 14px;
+  }
+
+  /* 칩은 28px 그대로 두고 누르는 넓이만 세로 44px 로 늘린다. 지우기는 가로도 44px 이라 칩 오른쪽으로 18px 나간다. */
+  .searchPlaceholder__edit::before,
+  .searchPlaceholder__remove::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    height: 44px;
+  }
+
+  .searchPlaceholder__edit::before {
+    top: -8px;
+    right: 0;
+  }
+
+  .searchPlaceholder__remove::before {
+    top: -10px;
+    width: 44px;
+  }
+
+  .searchPlaceholder .searchPlaceholder__panel {
+    margin-top: 8px;
+  }
+
+  /* 16px 보다 작으면 iOS Safari 가 화면을 확대한다. */
+  .searchPlaceholder__input {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
+@keyframes searchPlaceholderPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes searchPlaceholderChipIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searchPlaceholder__chip,
+  .searchPlaceholder__panel {
+    animation: none;
+  }
+}
+
+/* 다크 테마. 색은 palette.css 의 --home-dark-* 다. */
+[data-theme='dark'] .searchPlaceholder__textButton,
+[data-theme='dark'] .searchPlaceholder__panelTitle,
+[data-theme='dark'] .searchPlaceholder__count--full {
+  color: var(--home-dark-icon);
+}
+
+/* 표시할 정보 칩(--home-dark-file-bg)과 구별되게 한 단계 밝은 파랑을 쓴다. */
+[data-theme='dark'] .searchPlaceholder__chip {
+  background-color: var(--home-dark-card-file-bg);
+  color: var(--home-dark-icon);
+}
+
+@media (hover: hover) {
+  [data-theme='dark'] .searchPlaceholder__textButton:hover:not(:disabled),
+  [data-theme='dark'] .searchPlaceholder__chip:hover:not(.searchPlaceholder__chip--disabled) {
+    background-color: var(--home-dark-raised);
+  }
+}
+
+[data-theme='dark'] .searchPlaceholder__value,
+[data-theme='dark'] .searchPlaceholder__count:not(.searchPlaceholder__count--full),
+[data-theme='dark'] .searchPlaceholder__note {
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .searchPlaceholder__panel {
+  background-color: var(--home-dark-card-file-bg);
+}
+
+[data-theme='dark'] .searchPlaceholder__label {
+  color: var(--home-dark-text);
+}
+
+/* 커서가 없는 칸의 테두리는 다크 조회 화면의 입력칸(UserDetailPage.css)과 같은 값이다. */
+[data-theme='dark'] .searchPlaceholder__input {
+  border-color: rgb(72 88 118 / 0.75);
+  background-color: var(--home-dark-control);
+  color: var(--home-dark-text-muted);
+  caret-color: var(--home-dark-accent);
+}
+
+[data-theme='dark'] .searchPlaceholder__input:focus {
+  border-color: var(--home-dark-accent);
+}
+
+@media (min-width: 1024px) {
+  [data-theme='dark'] .searchPlaceholder--floating .searchPlaceholder__panel {
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  }
+}

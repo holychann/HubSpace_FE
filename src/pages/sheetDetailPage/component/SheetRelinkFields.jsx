@@ -28,8 +28,9 @@ const toNoticeBlock = (notice) =>
  * @param event 지금 저장된 페이지. 고른 것과 견주어 다시 골라야 하는 까닭을 알린다
  * @param picked SheetSourcePicker 의 value
  * @param {(update: (prev) => object) => void} onPickedChange SheetSourcePicker 의 onChange
- * @param {{ searchValue: string[], displayValue: string[] }} selection 고른 항목
+ * @param {{ searchValue: string[], displayValue: string[], placeholders: object }} selection 고른 항목과 고친 입력 예시
  * @param {(patch: object) => void} onSelectionChange
+ * @param {object} searchPlaceholders 칸에 보일 입력 예시. 서버의 예시에 고친 것을 덮어 쓴 값이다
  * @param {() => void} onReloadConnected 연결된 시트의 탭 목록을 읽지 못해 '다시 읽기'를 눌렀을 때
  */
 export default function SheetRelinkFields({
@@ -38,6 +39,7 @@ export default function SheetRelinkFields({
   onPickedChange,
   selection,
   onSelectionChange,
+  searchPlaceholders,
   onReloadConnected,
   onGrantPermission,
   onCancel,
@@ -46,7 +48,7 @@ export default function SheetRelinkFields({
   disabled,
 }) {
   const { dataset, spreadsheetId, spreadsheetName, tab, error } = picked
-  const { searchValue, displayValue } = selection
+  const { searchValue, displayValue, placeholders } = selection
   // 권한 안내 창을 닫은 오류. 같은 오류로는 다시 열지 않는다.
   const [dismissedError, setDismissedError] = useState(null)
 
@@ -92,6 +94,10 @@ export default function SheetRelinkFields({
         onSearchChange={(next) => onSelectionChange({ searchValue: next })}
         displayValue={displayValue}
         onDisplayChange={(next) => onSelectionChange({ displayValue: next })}
+        searchPlaceholders={searchPlaceholders}
+        onSearchPlaceholderChange={(column, text) =>
+          onSelectionChange({ placeholders: { ...placeholders, [column]: text } })
+        }
         disabled={disabled}
         duplicateKeyGroups={duplicateKeyGroups}
         unsearchableRows={unsearchableRows}

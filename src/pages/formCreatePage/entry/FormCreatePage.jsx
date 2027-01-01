@@ -2,6 +2,7 @@ import './FormCreatePage.css'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import EventInput from '../../../components/eventInput/EventInput'
 import EventButton from '../../../components/eventButton/EventButton'
+import SearchPlaceholderField from '../../../components/searchPlaceholder/SearchPlaceholderField'
 import { toast } from 'sonner'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { getCreateErrorToastMs } from '../../../apis/requestTimeout'
@@ -17,6 +18,7 @@ import {
   consumeGoogleConsentDraft,
   saveGoogleConsentRequest,
 } from '../../../utils/googleConsentStorage'
+import { toSearchPlaceholders } from '../../../utils/searchPlaceholders'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { shouldBlockFormCreateLeave } from '../utils/formCreateLeave'
 
@@ -35,9 +37,15 @@ const FORM_NOTICES = [
   },
 ]
 
+// 저장소에서 꺼낸 값을 정보 1~3 의 글로 맞춘다. 저장소 값은 누구나 고칠 수 있어 글자가 아니면 비운다.
+const toFieldTexts = (values) =>
+  [...values.map((value) => (typeof value === 'string' ? value : '')), '', '', ''].slice(0, 3)
+
 export default function FormCreatePage() {
   const [eventTitle, setEventTitle] = useState('')
   const [selectedFields, setSelectedFields] = useState(['', '', ''])
+  // 정보 1~3 의 입력 예시. 이름을 고치거나 지웠다 다시 적어도 남도록 이름이 아니라 칸 순서로 둔다.
+  const [fieldPlaceholders, setFieldPlaceholders] = useState(['', '', ''])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false)
   // 생성 중 막: 'idle'(없음) → 'creating'(요청 중) → 'created'(완성 장면 재생 후 이동)
@@ -59,11 +67,12 @@ export default function FormCreatePage() {
       }
 
       if (Array.isArray(savedDraft.selectedFields)) {
-        const restoredFields = savedDraft.selectedFields
-          .slice(0, 3)
-          .map((field) => (typeof field === 'string' ? field : ''))
+        setSelectedFields(toFieldTexts(savedDraft.selectedFields))
+      }
 
-        setSelectedFields([...restoredFields, '', '', ''].slice(0, 3))
+      // 입력 예시가 생기기 전에 저장한 값에는 없다.
+      if (Array.isArray(savedDraft.fieldPlaceholders)) {
+        setFieldPlaceholders(toFieldTexts(savedDraft.fieldPlaceholders))
       }
     }
 
@@ -99,6 +108,10 @@ export default function FormCreatePage() {
     setSelectedFields(nextFields)
   }
 
+  const handlePlaceholderChange = (index, value) => {
+    setFieldPlaceholders((prev) => prev.map((text, i) => (i === index ? value : text)))
+  }
+
   // 입력값을 검사한 뒤 바로 생성 요청을 보낸다. 실패하면 입력값을 유지해 바로 다시 시도할 수 있게 한다.
   const handleCreateForm = async () => {
     if (isSubmitting) return
@@ -119,6 +132,12 @@ export default function FormCreatePage() {
       const response = await createFormEvent({
         eventTitle: trimmedTitle,
         searchColumns: validFields,
+        searchPlaceholders: toSearchPlaceholders(
+          validFields,
+          Object.fromEntries(
+            selectedFields.map((field, index) => [field.trim(), fieldPlaceholders[index]]),
+          ),
+        ),
       })
       // 응답의 eventId 는 JS 숫자로 다 담기지 않는 큰 값이라 끝자리가 달라진다. 카드는 폼 주소로 찾는다.
       const createdFormUrl = response?.data?.formUrl
@@ -152,7 +171,7 @@ export default function FormCreatePage() {
   }
 
   const handlePermissionConfirm = () => {
-    saveGoogleConsentRequest({ eventTitle, selectedFields })
+    saveGoogleConsentRequest({ eventTitle, selectedFields, fieldPlaceholders })
     // 입력값은 방금 저장했고 돌아오면 되살리므로, Google 권한 화면으로 떠날 때 브라우저 확인창을 띄우지 않는다.
     allowLeaveRef.current = true
     window.location.href = `${import.meta.env.VITE_SERVER_DOMAIN}/oauth2/authorization/google?reauthorize=true`
@@ -210,6 +229,9 @@ export default function FormCreatePage() {
               <div className='formCreate-field__info'>
                 여기 적은 항목이 신청서의 필수 질문이 돼요. 신청자는 조회할 때 같은 값을 입력해요.
               </div>
+              <div className='formCreate-field__info'>
+                입력 예시는 신청자의 조회 화면 입력칸에 보여요.
+              </div>
             </div>
 
             <div className='formCreate-field__field'>
@@ -233,6 +255,15 @@ export default function FormCreatePage() {
                         onChange={(e) => handleFieldChange(index, e.target.value)}
                       />
                     </div>
+                    {/* 바로 아래에 '페이지 생성' 버튼이 있어 판을 띄우지 않고 끼워 넣는다. */}
+                    {selectedFields[index].trim() && (
+                      <SearchPlaceholderField
+                        column={selectedFields[index].trim()}
+                        value={fieldPlaceholders[index]}
+                        onChange={(text) => handlePlaceholderChange(index, text)}
+                        disabled={isSubmitting}
+                      />
+                    )}
                   </div>
                 ))}
               </div>

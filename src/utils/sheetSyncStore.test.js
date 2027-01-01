@@ -339,6 +339,59 @@ test('시각을_읽지_못하면_결과를_모르는_채로_둔다', async () =>
   assert.equal(getStatus(), 'reenabled')
 })
 
+// 확인하며 읽은 상세와 그때의 상태
+const watchReads = (store) => {
+  const reads = []
+  const unsubscribe = store.subscribeRead((event) => reads.push([store.getState(ID).status, event]))
+  return { reads, unsubscribe }
+}
+
+test('시각이_그대로면_읽은_상세를_저장을_켜기_전에_넘긴다', async () => {
+  // 다른 기기가 입력 예시만 고치면 반영 시각은 그대로다.
+  const nextEvent = { ...EVENT, searchPlaceholders: { 학번: '다른 기기에서 고침' } }
+  const { store, answerRead, advance } = await setupUnknown(65)
+  const { reads, unsubscribe } = watchReads(store)
+
+  // 2분이 지나기 전의 확인
+  store.check(ID)
+  await answerRead('resolve', EVENT)
+  assert.equal(store.getState(ID).status, 'unchanged')
+  assert.deepEqual(reads, [['checking', EVENT]])
+
+  // 2분 뒤에 저절로 하는 확인
+  await advance(55 * 1000)
+  await answerRead('resolve', nextEvent)
+  assert.deepEqual(reads.slice(1), [['checking', nextEvent]])
+  // 대시보드도 보는 상태에는 상세를 담지 않는다.
+  assert.deepEqual(store.getState(ID), { status: 'reenabled' })
+
+  unsubscribe()
+  store.sync(ID, BEFORE)
+  assert.equal(reads.length, 2)
+})
+
+test('시각이_바뀌었거나_읽지_못했거나_세션이_바뀌었으면_읽은_상세를_넘기지_않는다', async () => {
+  // 시각이 바뀌었으면 화면이 고른 것과 견주어 다시 고르기를 닫을지 정해야 한다.
+  for (const [method, value] of [
+    ['resolve', { ...EVENT, ...SHEET }],
+    ['resolve', { id: ID, count: 250 }],
+    ['reject', noResponse()],
+  ]) {
+    const { store, answerRead } = await setupUnknown()
+    const { reads } = watchReads(store)
+    store.check(ID)
+    await answerRead(method, value)
+    assert.deepEqual(reads, [])
+  }
+
+  const { store, session, answerRead } = await setupUnknown()
+  const { reads } = watchReads(store)
+  store.check(ID)
+  session.id = 'session-b'
+  await answerRead('resolve', EVENT)
+  assert.deepEqual(reads, [])
+})
+
 test('2분이_지나기_전에_보낸_읽기로는_버튼을_켜지_않는다', async () => {
   for (const [method, value] of [
     ['resolve', EVENT],

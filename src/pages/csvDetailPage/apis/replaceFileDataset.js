@@ -4,12 +4,21 @@ import { invalidateEventListCache } from '../../../utils/eventListCache'
 import { submitFileReplace } from '../utils/fileEventEdit'
 
 // FILE 이벤트 명단 교체. 실패는 HTTP 상태 코드(400/403/404/409)와 error.errorMessage 로 온다.
-export const replaceFileDataset = async ({ eventId, file, searchColumns, displayColumns }) => {
+// searchPlaceholders 를 빼면 서버가 저장된 예시를 그대로 두므로, 지운 예시가 남지 않게 비었어도 항상 보낸다.
+export const replaceFileDataset = async ({
+  eventId,
+  file,
+  searchColumns,
+  displayColumns,
+  searchPlaceholders,
+}) => {
   const formData = new FormData()
   formData.append('file', file)
   formData.append(
     'request',
-    new Blob([JSON.stringify({ searchColumns, displayColumns })], { type: 'application/json' }),
+    new Blob([JSON.stringify({ searchColumns, displayColumns, searchPlaceholders })], {
+      type: 'application/json',
+    }),
   )
 
   return submitFileReplace({

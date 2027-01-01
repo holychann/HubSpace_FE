@@ -5,10 +5,11 @@ import { submitFormEvent } from '../utils/formEventCreate'
 
 export const GOOGLE_PERMISSION_REQUIRED_CODE = 'GOOGLE-403'
 
-export const createFormEvent = async ({ eventTitle, searchColumns }) => {
+export const createFormEvent = async ({ eventTitle, searchColumns, searchPlaceholders }) => {
   const payload = {
     eventTitle,
     searchColumns,
+    searchPlaceholders,
     eventType: 'FORM',
   }
 

@@ -9,6 +9,7 @@ import LoadingSpinner from '../../../components/loadingSpinner/LoadingSpinner'
 import LookupLayout from '../../../components/lookupLayout/LookupLayout'
 import UserDetailContent from '../component/UserDetailContent'
 import { createEventDetailState, getReusableEventDetail } from '../utils/eventDetailReuse'
+import { createUserSearchData } from '../utils/userSearchData'
 import {
   formatLookupDocumentTitle,
   getUserFieldPlaceholder,
@@ -97,14 +98,9 @@ function UserDetailLoading() {
 
 function UserDetailForm({ eventDetail, eventId, navigate, restoredUserSearchData }) {
   const isNavigatingRef = useRef(false)
-  const [userFormData, setUserFormData] = useState(() => {
-    const initialFormData = {}
-    eventDetail.searchColumns.forEach((columnName) => {
-      const restoredValue = restoredUserSearchData?.[columnName]
-      initialFormData[columnName] = typeof restoredValue === 'string' ? restoredValue : ''
-    })
-    return initialFormData
-  })
+  const [userFormData, setUserFormData] = useState(() =>
+    createUserSearchData(eventDetail.searchColumns, restoredUserSearchData),
+  )
 
   // input 값 변경 시 실행 함수
   const handlerUserInput = (e) => {

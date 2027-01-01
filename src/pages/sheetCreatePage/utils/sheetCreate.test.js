@@ -41,6 +41,8 @@ test('생성_요청에_고른_값을_담는다', () => {
     source,
     searchColumns: ['이름', '학번'],
     displayColumns: ['납부 여부'],
+    // 골랐다가 다른 항목으로 바꾼 '전화번호'의 예시도 화면은 들고 있다.
+    searchPlaceholders: { 학번: '예) 2024123456 ', 전화번호: '하이픈 없이' },
   })
   assert.deepEqual(request, {
     eventTitle: '학생회비 납부 여부 조회',
@@ -48,6 +50,7 @@ test('생성_요청에_고른_값을_담는다', () => {
     sheetId: 0,
     searchColumns: ['이름', '학번'],
     displayColumns: ['납부 여부'],
+    searchPlaceholders: { 학번: '예) 2024123456' },
   })
   // 엑셀 만들기처럼 표시 항목을 고르지 않았으면 null 을 보낸다.
   const withoutDisplay = toSheetCreateRequest({
@@ -55,8 +58,10 @@ test('생성_요청에_고른_값을_담는다', () => {
     source,
     searchColumns: [],
     displayColumns: [],
+    searchPlaceholders: {},
   })
   assert.equal(withoutDisplay.displayColumns, null)
+  assert.deepEqual(withoutDisplay.searchPlaceholders, {})
 })
 
 // 만들기의 오류는 엑셀 만들기와 같은 submitFileEvent 를 거쳐 온다.

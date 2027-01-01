@@ -25,6 +25,23 @@ test('샘플 파일과 폼의 공개 조회 화면에 검색 항목을 제공한
   }
 })
 
+test('입력 예시가 있는 페이지와 없는 페이지가 모두 있고 상세와 공개 조회의 예시가 같다', async () => {
+  const placeholders = []
+  for (const id of ['preview-file-002', 'preview-file-004', 'preview-form-001', 'preview-form-005']) {
+    const { data } = await getLocalPreviewPrivateGet(`/v1/events/${id}`)
+    const summary = await getLocalPreviewPublicGet(`/v1/events/${id}/summary`)
+    assert.deepEqual(summary.data.searchPlaceholders, data.searchPlaceholders, id)
+    assert.ok(Object.keys(data.searchPlaceholders).every((column) => data.searchColumns.includes(column)), id)
+    placeholders.push(data)
+
+    summary.data.searchPlaceholders.이름 = '바꾼 예시'
+    const again = await getLocalPreviewPublicGet(`/v1/events/${id}/summary`)
+    assert.deepEqual(again.data.searchPlaceholders, data.searchPlaceholders, id)
+  }
+  const counts = placeholders.map(({ searchPlaceholders }) => Object.keys(searchPlaceholders).length)
+  assert.deepEqual(counts, [1, 3, 1, 0])
+})
+
 test('이름과 학번이 일치하면 파일 결과의 표시 항목을 돌려준다', async () => {
   const result = await getLocalPreviewPublicGet(searchUrl('preview-file-002', { 이름: '조성찬', 학번: '24' }))
   assert.equal(result.isSuccess, true)
@@ -208,7 +225,10 @@ test('로컬 미리보기에서 이벤트 생성은 서버 데이터를 바꾸�
   })
 })
 
-test('로컬 미리보기에서 샘플 이벤트 이름 수정과 활성 파일 이벤트 교체는 성공을 돌려준다', async () => {
+test('로컬 미리보기에서 샘플 이벤트의 이름과 입력 예시 수정, 활성 파일 이벤트 교체는 성공을 돌려준다', async () => {
+  for (const id of ['preview-file-002', 'preview-form-001']) {
+    assert.deepEqual(await getLocalPreviewPrivatePatch(`/v1/events/${id}/search-placeholders`), { success: true })
+  }
   assert.deepEqual(await getLocalPreviewPrivatePatch('/v1/events/preview-file-002/title'), { success: true })
   assert.deepEqual(await getLocalPreviewPrivatePatch('/v1/events/preview-form-001/title'), { success: true })
   assert.deepEqual(await getLocalPreviewPrivatePut('/v1/events/preview-file-002/file'), {

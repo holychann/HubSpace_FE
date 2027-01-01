@@ -462,9 +462,11 @@ const getPrivateEvent = (sheetCase) => {
   return { ...event, sheetSyncRetryAfterSeconds: remaining > 0 ? Math.ceil(remaining) : null }
 }
 
+// 입력 예시는 success 에만 있다.
 const getColumns = ({ name }) =>
   changedColumns.get(name) ?? {
     searchColumns: ['이름', '학번'],
+    searchPlaceholders: name === 'success' ? { 학번: '예) 2024123456' } : {},
     displayColumns: ['납부 여부', '납부일', '납부 금액'],
   }
 
@@ -523,7 +525,10 @@ const sync = (sheetCase) => {
   throw createPreviewError(sheetCase.failure)
 }
 
-const relink = (sheetCase, { spreadsheetId, sheetId, searchColumns, displayColumns }) => {
+const relink = (
+  sheetCase,
+  { spreadsheetId, sheetId, searchColumns, searchPlaceholders, displayColumns },
+) => {
   const { spreadsheetName, tabTitle, rows } = readTab(spreadsheetId, sheetId)
   // 먼저 끝난 다른 반영이 반영 시각만 바꿔 두었다. 고른 시트로는 바뀌지 않는다.
   if (sheetCase.failure?.status === 409) save(sheetCase, {})
@@ -533,7 +538,12 @@ const relink = (sheetCase, { spreadsheetId, sheetId, searchColumns, displayColum
   const { saveFailure, issues = NO_ISSUES } = findSheet(spreadsheetId)
   if (saveFailure) throw createPreviewError(saveFailure)
 
-  changedColumns.set(sheetCase.name, { searchColumns, displayColumns })
+  changedColumns.set(sheetCase.name, {
+    searchColumns,
+    // 서버처럼 보내지 않았으면 저장된 예시를 그대로 둔다.
+    searchPlaceholders: searchPlaceholders ?? getColumns(sheetCase).searchPlaceholders,
+    displayColumns,
+  })
   // 서버처럼 조회 항목이 하나라도 빈 행은 저장하지 않는다.
   const searchIndexes = searchColumns.map((column) => rows[0].indexOf(column))
   const change = {
@@ -606,7 +616,9 @@ export const postSheetPreview = (url, data, { delayMs }) => {
 
 export const patchSheetPreview = (url) => {
   const { sheetCase, action } = parsePageUrl(url)
-  return sheetCase && action === 'title' ? Promise.resolve({ success: true }) : notFound(url)
+  return sheetCase && (action === 'title' || action === 'search-placeholders')
+    ? Promise.resolve({ success: true })
+    : notFound(url)
 }
 
 export const putSheetPreview = (url, data, { delayMs }) => {
@@ -620,14 +632,19 @@ export const getPublicSheetPreview = (url) => {
   if (!sheetCase) return notFound(url)
 
   const event = getEvent(sheetCase)
-  const { searchColumns, displayColumns } = getColumns(sheetCase)
+  const { searchColumns, searchPlaceholders, displayColumns } = getColumns(sheetCase)
   if (action === 'isActive') {
     return Promise.resolve({ success: true, data: { eventId: event.id, isActive: true } })
   }
   if (action === 'summary') {
     return Promise.resolve({
       success: true,
-      data: { ...event, eventId: event.id, searchColumns: [...searchColumns] },
+      data: {
+        ...event,
+        eventId: event.id,
+        searchColumns: [...searchColumns],
+        searchPlaceholders: { ...searchPlaceholders },
+      },
     })
   }
   if (action !== 'search') return notFound(url)

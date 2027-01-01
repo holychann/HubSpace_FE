@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { OFFLINE_MESSAGE } from '../../../apis/requestTimeout.js'
+import { omitSearchPlaceholders, toSearchPlaceholders } from '../../../utils/searchPlaceholders.js'
 import { EMPTY_SHEET_SOURCE, findTabsError } from '../../../utils/sheetSource.js'
 import {
   applySavedSheet,
@@ -13,12 +14,14 @@ import {
   getSheetEditState,
   getSheetWorkCopy,
   getSourceNotice,
+  isSelectionSaved,
   keepNewerEvent,
   keepSelection,
   openSheetSource,
   readConnectedSheet,
   shouldDismissSaveResult,
   toColumnSelection,
+  toSavedPlaceholders,
   toSheetSubmitError,
 } from './sheetEventEdit.js'
 
@@ -30,6 +33,7 @@ const EVENT = {
   count: 248,
   searchColumns: ['이름', '학번'],
   displayColumns: ['납부 여부', '납부일'],
+  searchPlaceholders: { 학번: '예) 24' },
   fileName: '2026-2 학생회비 납부 명단',
   sheetSpreadsheetId: 'sheet-a',
   sheetTabId: 0,
@@ -46,7 +50,12 @@ const DATASET = {
   rows: [['조성찬', '24', '010-1234-5678', '납부', '12.03']],
   rowCount: 1,
 }
-const SELECTION = { searchColumns: ['이름', '학번'], displayColumns: ['납부 여부', '납부일'] }
+const SELECTION = {
+  searchColumns: ['이름', '학번'],
+  displayColumns: ['납부 여부', '납부일'],
+  // 고친 예시만 담는다. 고치지 않았으면 비어 있다.
+  placeholders: {},
+}
 // 지금 연결된 시트와 탭을 읽은 상태
 const pick = (patch) => ({
   ...EMPTY_SHEET_SOURCE,
@@ -103,6 +112,15 @@ test('바뀐_것이_없으면_저장할_수_없다', () => {
     getSheetEditPlan({ event: EVENT, picked: pick(), selection: SELECTION }),
     NOTHING,
   )
+  // 예시만 고쳤으면 명단을 다시 읽지 않고 예시만 따로 저장한다.
+  assert.deepEqual(
+    getSheetEditPlan({
+      event: EVENT,
+      picked: pick(),
+      selection: { ...SELECTION, placeholders: { 학번: '숫자만' } },
+    }),
+    NOTHING,
+  )
   // 저장된 탭이 시트에 없어 아직 고르지 않은 때
   const noTab = pick({ tabs: [TABS[1]], tab: null, dataset: null })
   assert.deepEqual(getSheetEditPlan({ event: EVENT, picked: noTab, selection: SELECTION }), NOTHING)
@@ -112,14 +130,27 @@ test('저장_요청에_고른_값을_담는다', () => {
   const { payload } = getSheetEditPlan({
     event: EVENT,
     picked: pick({ ...OTHER_SHEET, tab: TABS[1] }),
-    selection: { searchColumns: ['이름', '전화번호'], displayColumns: ['납부 여부'] },
+    selection: {
+      searchColumns: ['이름', '전화번호'],
+      displayColumns: ['납부 여부'],
+      // 이제 고르지 않은 항목의 예시와 빈 예시는 보내지 않는다. 보내면 서버가 거절한다.
+      placeholders: { 학번: '예) 24', 이름: ' ', 전화번호: ' 숫자만 ' },
+    },
   })
   assert.deepEqual(payload, {
     spreadsheetId: 'sheet-b',
     sheetId: 1,
     searchColumns: ['이름', '전화번호'],
     displayColumns: ['납부 여부'],
+    searchPlaceholders: { 전화번호: '숫자만' },
   })
+  // 예시를 모두 지웠으면 빈 객체를 보낸다. 보내지 않으면 서버가 저장된 예시를 남긴다.
+  const cleared = getSheetEditPlan({
+    event: EVENT,
+    picked: pick(OTHER_SHEET),
+    selection: { ...SELECTION, placeholders: { 학번: '' } },
+  })
+  assert.deepEqual(cleared.payload.searchPlaceholders, {})
 
   // 표시 항목을 고르지 않았으면 만들기와 같이 null 이다.
   const noDisplay = getSheetEditPlan({
@@ -128,6 +159,8 @@ test('저장_요청에_고른_값을_담는다', () => {
     selection: { ...SELECTION, displayColumns: [] },
   })
   assert.equal(noDisplay.payload.displayColumns, null)
+  // 고치지 않은 예시도 함께 보내야 남는다.
+  assert.deepEqual(noDisplay.payload.searchPlaceholders, EVENT.searchPlaceholders)
 })
 
 test('명단을_읽기_전에는_바꾼_것은_알지만_보낼_것이_없다', () => {
@@ -144,15 +177,17 @@ test('다시_고르기는_연결된_시트와_탭에서_시작한다', () => {
     tab: { sheetId: 0, title: '납부 확인' },
     status: 'tabs',
   })
-  assert.deepEqual(toColumnSelection(EVENT), {
+  // 위 카드에서 고치고 저장하지 않은 예시도 이어서 고친다.
+  assert.deepEqual(toColumnSelection(EVENT, { placeholderDraft: { 학번: '숫자만' } }), {
     dataset: null,
     searchValue: ['이름', '학번', '선택'],
     displayValue: ['납부 여부', '납부일'],
+    placeholders: { 학번: '숫자만' },
   })
 })
 
 test('명단이_바뀌면_같은_이름의_항목만_남긴다', () => {
-  const saved = toColumnSelection(EVENT)
+  const saved = toColumnSelection(EVENT, { placeholderDraft: { 학번: '숫자만' } })
   // 명단을 읽기 전에는 그대로 둔다.
   assert.equal(keepSelection(saved, null), saved)
 
@@ -162,6 +197,8 @@ test('명단이_바뀌면_같은_이름의_항목만_남긴다', () => {
     dataset: other,
     searchValue: ['이름', '선택', '선택'],
     displayValue: ['납부 여부'],
+    // 예시는 빠진 항목의 것도 남겨, 원래 탭으로 돌아와 다시 고르면 그대로 보인다.
+    placeholders: { 학번: '숫자만' },
   })
   // 같은 명단에서는 고르던 자리까지 그대로 둔다.
   const edited = { ...kept, searchValue: ['선택', '학번 8자리', '선택'] }
@@ -187,7 +224,12 @@ test('고른_것이_온전할_때만_저장할_수_있다', () => {
   assert.equal(getState({ picked: pick({ tab: TABS[1], status: 'rows' }) }).canSubmit, false)
   assert.equal(getState({ picked: pick({ tab: TABS[1], isPicking: true }) }).canSubmit, false)
 
-  const oneSearch = { dataset: DATASET, searchValue: ['이름', '선택', '선택'], displayValue: [] }
+  const oneSearch = {
+    ...toColumnSelection(EVENT),
+    dataset: DATASET,
+    searchValue: ['이름', '선택', '선택'],
+    displayValue: [],
+  }
   const short = getState({ selection: oneSearch })
   assert.equal(short.canSubmit, false)
   assert.equal(short.submitHint, '조회에 사용할 정보를 2개 이상 선택해주세요.')
@@ -218,6 +260,91 @@ test('바로_반영된다는_안내는_시트와_탭이_그대로일_때만_보�
     getState({ isEditingTitle: true, titleInput: ' ' }).submitHint,
     '페이지 이름을 입력해주세요.',
   )
+})
+
+// 다시 고르는 칸에서 예시를 고친 상태
+const withPlaceholders = (placeholderDraft) => ({
+  selection: keepSelection(toColumnSelection(EVENT, { placeholderDraft }), DATASET),
+})
+
+test('입력_예시만_고쳐도_저장할_수_있고_시트는_다시_읽지_않는다', () => {
+  // 다시 고르지 않는 평소 화면. 위 카드에서 고친다.
+  const card = getState({ picked: null, placeholderInputs: { 이름: '예) 김리스트' } })
+  assert.equal(card.isPlaceholdersChanged, true)
+  assert.equal(card.canSubmit, true)
+  assert.equal(card.hasChanges, true)
+  assert.equal(card.payload, null)
+
+  // 같은 시트와 항목을 다시 고르면서 예시만 고쳤다.
+  const relink = getState(withPlaceholders({ 학번: '숫자만' }))
+  assert.equal(relink.isPlaceholdersChanged, true)
+  assert.equal(relink.isChanged, false)
+  assert.equal(relink.payload, null)
+  assert.equal(relink.canSubmit, true)
+  assert.equal(relink.requiresConfirm, false)
+  assert.equal(relink.submitHint, null)
+  // 반영의 결과를 모르는 동안에도 이름처럼 저장할 수 있다.
+  assert.equal(getState({ ...withPlaceholders({ 학번: '' }), canSave: false }).canSubmit, true)
+})
+
+test('시트와_예시를_함께_바꾸면_예시는_시트_저장에_함께_간다', () => {
+  const state = getState({ ...OTHER_TAB, ...withPlaceholders({ 학번: '숫자만' }) })
+  assert.equal(state.isPlaceholdersChanged, false)
+  assert.equal(state.canSubmit, true)
+  assert.deepEqual(state.payload.searchPlaceholders, { 학번: '숫자만' })
+})
+
+test('다시_고르는_동안_다른_곳에서_고친_예시는_되돌리지_않고_고친_항목만_덮어_쓴다', () => {
+  // 위 카드에서 이름의 예시를 고치던 중에 다시 고르기를 열었다.
+  const card = getState({ picked: null, placeholderInputs: { 이름: '예) 김리스트' } })
+  const selection = keepSelection(toColumnSelection(EVENT, card), DATASET)
+  const nextEvent = { ...EVENT, searchPlaceholders: { 학번: '다른 탭에서 고침' } }
+  const expected = { 이름: '예) 김리스트', 학번: '다른 탭에서 고침' }
+
+  // 예시만 따로 저장할 때
+  const same = getState({ event: nextEvent, selection })
+  assert.deepEqual(same.effectivePlaceholders, expected)
+  // 시트 저장에 함께 보낼 때
+  const other = getState({ ...OTHER_TAB, event: nextEvent, selection })
+  assert.deepEqual(other.payload.searchPlaceholders, expected)
+
+  // 아무 예시도 고치지 않았으면 저장할 것이 없다.
+  const untouched = keepSelection(toColumnSelection(EVENT, getState({ picked: null })), DATASET)
+  assert.equal(getState({ event: nextEvent, selection: untouched }).isPlaceholdersChanged, false)
+})
+
+test('다시_고르는_동안_지운_예시는_최신_정보를_불러와도_되살아나지_않는다', () => {
+  const nextEvent = { ...EVENT, searchPlaceholders: { 학번: '다른 탭에서 고침' } }
+  const removed = { event: nextEvent, ...withPlaceholders({ 학번: '' }) }
+  const same = getState(removed)
+  assert.equal(same.isPlaceholdersChanged, true)
+  assert.deepEqual(toSearchPlaceholders(EVENT.searchColumns, same.effectivePlaceholders), {})
+  assert.deepEqual(getState({ ...OTHER_TAB, ...removed }).payload.searchPlaceholders, {})
+})
+
+test('저장된_것을_확인해도_고르지_않은_항목에_적어_둔_예시는_남는다', () => {
+  // 전화번호를 골라 예시를 적었다가 뺐고, 이름의 예시만 저장한 답이 끊겼다.
+  const { selection } = withPlaceholders({ 이름: '예) 김리스트', 전화번호: '숫자만' })
+  const saved = { ...EVENT, searchPlaceholders: { 이름: '예) 김리스트', 학번: '예) 24' } }
+  const kept = {
+    ...selection,
+    placeholders: omitSearchPlaceholders(saved.searchColumns, selection.placeholders),
+  }
+  assert.equal(getState({ event: saved, selection: kept }).isPlaceholdersChanged, false)
+
+  const withPhone = { ...kept, searchValue: ['이름', '학번', '전화번호'] }
+  assert.deepEqual(getState({ event: saved, selection: withPhone }).payload.searchPlaceholders, {
+    이름: '예) 김리스트',
+    학번: '예) 24',
+    전화번호: '숫자만',
+  })
+  // 저장된 이름의 예시를 그 뒤에 다른 곳에서 고쳤으면 그것을 따른다.
+  const later = { ...saved, searchPlaceholders: { 이름: '또 고침', 학번: '예) 24' } }
+  assert.deepEqual(getState({ event: later, selection: withPhone }).payload.searchPlaceholders, {
+    이름: '또 고침',
+    학번: '예) 24',
+    전화번호: '숫자만',
+  })
 })
 
 test('이름이나_시트를_고치던_중이면_떠날_때_묻는다', () => {
@@ -377,6 +504,11 @@ test('저장하는_동안의_문구는_시트만_바꿀_때_반영_중과_같다
     message: '페이지 이름을 바꾸고 있어요',
     detail: '새 이름',
   })
+  const onlyPlaceholders = { isSheetSaved: false, isTitleChanged: false, isPlaceholdersChanged: true }
+  assert.deepEqual(getSheetWorkCopy({ ...onlyPlaceholders, ...names }), {
+    message: '입력 예시를 저장하고 있어요',
+    detail: '옛 이름',
+  })
 })
 
 test('저장에_성공하면_연결과_항목과_반영_결과를_함께_옮긴다', () => {
@@ -391,6 +523,7 @@ test('저장에_성공하면_연결과_항목과_반영_결과를_함께_옮긴�
     sheetId: 7,
     searchColumns: ['이름', '학번 8자리'],
     displayColumns: null,
+    searchPlaceholders: { '학번 8자리': '숫자만' },
   }
   // 저장한 뒤의 잠금은 sheetSyncStore 가 새로 건다. 상세를 읽을 때의 잠금은 남기지 않는다.
   const saved = applySavedSheet({ ...EVENT, sheetSyncCooldownUntil: 1 }, payload, sheet)
@@ -401,7 +534,46 @@ test('저장에_성공하면_연결과_항목과_반영_결과를_함께_옮긴�
     sheetTabId: 7,
     searchColumns: ['이름', '학번 8자리'],
     displayColumns: [],
+    searchPlaceholders: { '학번 8자리': '숫자만' },
   })
+})
+
+test('답을_받지_못한_저장이_서버에_되어_있는지_예시까지_견준다', () => {
+  const isSaved = (nextEvent, selection) =>
+    isSelectionSaved({
+      nextEvent: { ...EVENT, sheetTabId: 1, ...nextEvent },
+      ...OTHER_TAB,
+      selection: { ...SELECTION, ...selection },
+    })
+  assert.equal(isSaved(), true)
+  assert.equal(isSaved({ sheetTabId: 0 }), false)
+  // 답을 기다리는 사이에 예시를 더 고쳤다.
+  assert.equal(isSaved({}, { placeholders: { 학번: '숫자만' } }), false)
+  assert.equal(
+    isSaved({ searchPlaceholders: { 학번: '숫자만' } }, { placeholders: { 학번: '숫자만' } }),
+    true,
+  )
+  // 지운 예시는 서버에서도 없어야 저장된 것이다.
+  assert.equal(isSaved({}, { placeholders: { 학번: '' } }), false)
+  assert.equal(isSaved({ searchPlaceholders: {} }, { placeholders: { 학번: '' } }), true)
+  // 고치지 않은 항목이 다른 곳에서 바뀌었어도 이번에 저장한 것은 되어 있다.
+  assert.equal(
+    isSaved(
+      { searchPlaceholders: { 이름: '예) 김리스트', 학번: '다른 탭에서 고침' } },
+      { placeholders: { 이름: '예) 김리스트' } },
+    ),
+    true,
+  )
+  // 고르지 않은 항목에 남은 예시는 보내지 않았으므로 견주지 않는다.
+  assert.equal(isSaved({}, { placeholders: { 납부일: '예' } }), true)
+})
+
+test('권한_화면에서_돌아오면_글자로_된_예시만_되살린다', () => {
+  assert.deepEqual(toSavedPlaceholders({ 학번: '숫자만', 이름: '' }), { 학번: '숫자만', 이름: '' })
+  assert.deepEqual(toSavedPlaceholders({ 학번: 24, 이름: null, 소속: '예' }), { 소속: '예' })
+  for (const value of [undefined, null, '학번', ['학번'], 3]) {
+    assert.deepEqual(toSavedPlaceholders(value), {}, String(value))
+  }
 })
 
 test('반영_결과를_옮길_때_연결은_항목과_함께_다시_읽을_때까지_둔다', () => {

@@ -4,12 +4,20 @@ import { invalidateEventListCache } from '../../../utils/eventListCache'
 import { submitFileEvent } from '../utils/fileEventCreate'
 
 // 로컬 미리보기에서는 apiPostPrivate 가 서버에 보내지 않고 성공을 돌려줘 생성 로딩 화면만 확인할 수 있다.
-export const createFileEvent = async ({ file, eventTitle, count, searchColumns, displayColumns }) => {
+export const createFileEvent = async ({
+  file,
+  eventTitle,
+  count,
+  searchColumns,
+  displayColumns,
+  searchPlaceholders,
+}) => {
   const requestPayload = {
     eventTitle,
     count,
     searchColumns,
     displayColumns: displayColumns ?? null,
+    searchPlaceholders,
     eventType: 'FILE',
   }
 

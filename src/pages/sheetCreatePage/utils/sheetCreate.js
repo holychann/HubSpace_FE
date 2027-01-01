@@ -1,6 +1,7 @@
 // 시트로 만들기의 판단. 시트를 고르고 읽는 일은 SheetSourcePicker 가, 만드는 일은 SheetCreatePage 가 한다.
 // 브라우저 전역에 기대지 않아 node --test 로 검증한다.
 import { getFileCreateErrorMessage } from '../../csvCreatePage/utils/fileEventCreate.js'
+import { toSearchPlaceholders } from '../../../utils/searchPlaceholders.js'
 import { SHEET_PREVIEW_COPY, SHEET_READ_ERROR_COPY } from '../../../utils/sheetCopy.js'
 import { findSheetError, getServerError, leaveMissingTab } from '../../../utils/sheetSource.js'
 
@@ -58,10 +59,17 @@ export const getSheetPreviewState = ({ spreadsheetId, tabs, tab, status, error }
   return { title: SHEET_PREVIEW_COPY.failed.title, description: null }
 }
 
-export const toSheetCreateRequest = ({ eventTitle, source, searchColumns, displayColumns }) => ({
+export const toSheetCreateRequest = ({
+  eventTitle,
+  source,
+  searchColumns,
+  displayColumns,
+  searchPlaceholders,
+}) => ({
   eventTitle,
   spreadsheetId: source.spreadsheetId,
   sheetId: source.tab.sheetId,
   searchColumns,
   displayColumns: displayColumns.length ? displayColumns : null,
+  searchPlaceholders: toSearchPlaceholders(searchColumns, searchPlaceholders),
 })

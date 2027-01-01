@@ -1,6 +1,7 @@
 import { formatDate, isCount, toCountText } from '../../dashBoardPage/utils/formatStrings.js'
 import { getExpiration } from '../../../utils/eventExpiration.js'
 import { toFileNameLabel } from '../../../utils/fileNameLabel.js'
+import { NO_SEARCH_PLACEHOLDERS } from '../../../utils/searchPlaceholders.js'
 import { toSheetSyncCooldownUntil } from '../../../utils/sheetSync.js'
 
 const LOAD_ERROR_MESSAGE = '페이지 정보를 불러오지 못했습니다.'
@@ -22,6 +23,7 @@ export const toAdminEventDetail = (res, now = Date.now()) => {
     viewCount,
     searchColumns,
     displayColumns,
+    searchPlaceholders,
     fileName,
     formUrl,
     activeUntil,
@@ -45,6 +47,8 @@ export const toAdminEventDetail = (res, now = Date.now()) => {
     viewCount: isCount(viewCount) ? viewCount : 0,
     searchColumns,
     displayColumns: Array.isArray(displayColumns) ? displayColumns : [],
+    // 조회 항목 이름 → 신청자의 입력칸에 보여 줄 예시. 예시가 없는 항목은 들어 있지 않다
+    searchPlaceholders: searchPlaceholders ?? NO_SEARCH_PLACEHOLDERS,
     // 서버에 저장된 현재 명단의 원본 파일명(FILE). 알 수 없으면 null
     fileName: toFileNameLabel(fileName),
     // 연결된 Google Form 주소(FORM)

@@ -58,6 +58,7 @@ export const createSheetSyncStore = ({
   setTimer = setTimeout,
 }) => {
   const listeners = new Set()
+  const readListeners = new Set()
   // states 는 페이지 id → 상태, timers 는 페이지 id → 마지막으로 건 타이머다. 앞서 건 타이머는 끝나도 아무 일도 하지 않는다.
   let session = null
 
@@ -201,6 +202,9 @@ export const createSheetSyncStore = ({
     if (getSession() !== startedSession) return
     const sheet = event && toSheet(event)
 
+    // 시각이 그대로여도 입력 예시와 이름은 다른 기기에서 고쳤을 수 있다.
+    if (sheet?.sheetSyncedAt === syncedAtBefore) readListeners.forEach((listener) => listener(event))
+
     if (sheet && sheet.sheetSyncedAt !== syncedAtBefore) {
       clearSyncLock(storage, eventId, startedAt)
       // 시각만으로는 확인할 행이 있었는지 알 수 없다. 언제 끝났는지는 모르므로 서버가 준 남은 시간만큼만 잠근다.
@@ -248,6 +252,14 @@ export const createSheetSyncStore = ({
     subscribe: (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
+    },
+    /**
+     * check 가 읽은 상세를 반영 시각이 그대로일 때 넘긴다. 상태를 바꾸기 전에 부르므로, 다시 저장할 수 있게 될 때는 화면이 새 값을 갖고 있다.
+     * 상태에 담지 않는다. 남겨 두면 화면에 다시 들어왔을 때 새로 읽은 값을 옛 상세로 되돌린다
+     */
+    subscribeRead: (listener) => {
+      readListeners.add(listener)
+      return () => readListeners.delete(listener)
     },
   }
 }

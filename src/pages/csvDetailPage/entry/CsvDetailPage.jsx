@@ -12,9 +12,11 @@ import { runWork } from '../../../components/workOverlay/workOverlayStore'
 import { Icon } from '../../../components/icon/Icon'
 import CurrentSettingsSkeleton from '../component/CurrentSettingsSkeleton'
 import EventTitleRow from '../component/EventTitleRow'
+import SearchColumnsRow from '../component/SearchColumnsRow'
 import { fetchAdminEventDetail } from '../apis/fetchAdminEventDetail'
 import { replaceFileDataset } from '../apis/replaceFileDataset'
 import { updateEventTitle } from '../apis/updateEventTitle'
+import { updateSearchPlaceholders } from '../apis/updateSearchPlaceholders'
 import { getSettingTexts } from '../utils/adminEventDetail'
 import {
   EMPTY_SEARCH_VALUE,
@@ -23,11 +25,13 @@ import {
   getRefreshToastMessage,
   getSuccessToastMessage,
   getWorkOverlayCopy,
+  isPlaceholdersAlreadySaved,
   isTitleAlreadySaved,
   saveFileEventEdits,
-  toSearchValue,
+  toFileSelection,
   toSubmitError,
 } from '../utils/fileEventEdit'
+import { usePlaceholderEdit } from '../utils/usePlaceholderEdit'
 import { parseCsvDataset } from '../../../utils/csvDatasetParser'
 import { findDuplicateLookupKeys } from '../../../utils/csvDuplicateKeys'
 import { findUnsearchableRows } from '../../../utils/csvUnsearchableRows'
@@ -41,8 +45,8 @@ import {
   UPLOAD_TYPE_ERROR,
 } from '../../../utils/excelFile'
 import { syncCachedEvent } from '../../../utils/eventListCache'
-import { keepAvailableColumns } from '../../../utils/csvColumnSelection'
 import { UNKNOWN_FILE_NAME } from '../../../utils/fileNameLabel'
+import { toSearchPlaceholders } from '../../../utils/searchPlaceholders'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { useWindowFileDrop } from '../../../utils/useWindowFileDrop'
 
@@ -66,6 +70,9 @@ function CsvEventEditor({ eventId }) {
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleInput, setTitleInput] = useState('')
 
+  // '현재 설정' 카드에서 고친 입력 예시
+  const placeholderEdit = usePlaceholderEdit()
+
   // 저장 후보. 검증을 통과한 파일만 담는다.
   const [dataset, setDataset] = useState(null)
   const [fileError, setFileError] = useState(null)
@@ -74,6 +81,7 @@ function CsvEventEditor({ eventId }) {
   const readRequestRef = useRef(0)
 
   // 첫 파일을 읽기 전에는 null 이다. 이후에는 사용자가 고른 값이 다음 파일의 기준이 된다.
+  // placeholders 는 고친 입력 예시만 담는다(조회 항목 이름 → 예시). 지운 것은 '' 이고, 고르지 않은 항목의 것도 들어 있다.
   const [selection, setSelection] = useState(null)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -107,6 +115,9 @@ function CsvEventEditor({ eventId }) {
     dataset,
     searchValue,
     displayValue,
+    editedPlaceholders: placeholderEdit.edited,
+    // 새 파일을 고르는 동안에는 새 파일의 칸에서 예시를 고친다.
+    placeholderInputs: dataset ? selection?.placeholders : placeholderEdit.inputs,
     isReading,
     isSubmitting,
     isRefreshing,
@@ -115,6 +126,9 @@ function CsvEventEditor({ eventId }) {
     effectiveTitle,
     isTitleChanged,
     isFileChanged,
+    isPlaceholdersChanged,
+    placeholderDraft,
+    effectivePlaceholders,
     validSearch,
     hasChanges,
     canSubmit,
@@ -155,11 +169,18 @@ function CsvEventEditor({ eventId }) {
   // 종료·오류 안내로 바뀐 뒤에는 저장할 수도, 확인창을 띄울 수도 없으므로 막지 않는다.
   const { blocker, allowLeaveRef } = useLeaveGuard(hasChanges && !blockedReason && !loadError)
 
-  // 최신 정보를 기다리는 동안에도 이름과 파일을 바꿀 수 있어, 응답이 온 시점의 초안을 읽는다.
+  // 최신 정보나 파일 읽기를 기다리는 동안에도 이름과 예시, 파일을 바꿀 수 있어, 끝난 시점의 초안을 읽는다.
   const draftRef = useRef(null)
   useEffect(() => {
-    draftRef.current = { editedTitle, isEditingTitle, titleInput, dataset }
-  }, [editedTitle, isEditingTitle, titleInput, dataset])
+    draftRef.current = {
+      editedTitle,
+      isEditingTitle,
+      titleInput,
+      dataset,
+      placeholderDraft,
+      placeholderInputs: placeholderEdit.inputs,
+    }
+  })
 
   const handleRetryLoad = async () => {
     setLoadError(null)
@@ -177,15 +198,18 @@ function CsvEventEditor({ eventId }) {
     setIsRefreshing(true)
     try {
       const nextEvent = await fetchAdminEventDetail(eventId)
-      const isTitleSaved = isTitleAlreadySaved({ event, nextEvent, ...draftRef.current })
+      const draft = { event, nextEvent, ...draftRef.current }
+      const isTitleSaved = isTitleAlreadySaved(draft)
+      const isPlaceholdersSaved = isPlaceholdersAlreadySaved(draft)
       syncCachedEvent(nextEvent)
       setEvent(nextEvent)
       setEditedTitle((current) =>
         isTitleSaved || current === nextEvent.eventTitle ? null : current,
       )
       if (isTitleSaved) setIsEditingTitle(false)
+      if (isPlaceholdersSaved) placeholderEdit.reset()
       setSubmitError(null)
-      toast.success(getRefreshToastMessage({ isTitleSaved }))
+      toast.success(getRefreshToastMessage({ isTitleSaved, isPlaceholdersSaved }))
     } catch (err) {
       toast.error(err?.message || '최신 정보를 불러오지 못했습니다.', { duration: 2000 })
     } finally {
@@ -210,6 +234,19 @@ function CsvEventEditor({ eventId }) {
   const handleCancelEditTitle = () => {
     setIsEditingTitle(false)
     setTitleInput(editedTitle ?? event?.eventTitle ?? '')
+  }
+
+  const handleConfirmPlaceholders = () => {
+    // 읽지 못한 파일을 다시 올리면 앞서 새 파일에서 적던 예시에서 이어지므로 거기에도 옮긴다.
+    setSelection(
+      (current) =>
+        current && {
+          ...current,
+          placeholders: { ...current.placeholders, ...placeholderEdit.inputs },
+        },
+    )
+    placeholderEdit.confirm()
+    setSubmitError((current) => (current?.needsRefresh ? current : null))
   }
 
   const handleFileSelect = async (file) => {
@@ -248,16 +285,18 @@ function CsvEventEditor({ eventId }) {
       if (readRequestRef.current !== requestId) return
 
       setDataset({ ...parsed, file: dataFile, fileName: file.name, fileNote })
-      setSelection((current) => {
-        const base = current
-          ? {
-              searchColumns: current.searchValue.filter((value) => value !== '선택'),
-              displayColumns: current.displayValue,
-            }
-          : { searchColumns: event.searchColumns, displayColumns: event.displayColumns }
-        const next = keepAvailableColumns(base, parsed.headers)
-        return { searchValue: toSearchValue(next.searchColumns), displayValue: next.displayColumns }
-      })
+      // 이제 예시는 새 파일의 칸에서 고친다. 위 카드에서 고치던 예시도 확인한 것으로 보고 이어받는다.
+      const { placeholderDraft: draft, placeholderInputs } = draftRef.current
+      placeholderEdit.confirm()
+      setSelection((current) =>
+        toFileSelection({
+          event,
+          current,
+          headers: parsed.headers,
+          placeholderDraft: draft,
+          placeholderInputs,
+        }),
+      )
     } catch (err) {
       if (readRequestRef.current !== requestId) return
       setFileError(`${file.name}: ${err.message}`)
@@ -297,6 +336,13 @@ function CsvEventEditor({ eventId }) {
     setSelection((current) => ({ searchValue: EMPTY_SEARCH_VALUE, ...current, displayValue: nextValue }))
   }
 
+  const handleNewPlaceholderChange = (column, text) => {
+    setSelection((current) => ({
+      ...current,
+      placeholders: { ...current?.placeholders, [column]: text },
+    }))
+  }
+
   const handleCopyId = () => {
     navigator.clipboard
       .writeText(event.id)
@@ -330,6 +376,7 @@ function CsvEventEditor({ eventId }) {
         getWorkOverlayCopy({
           isTitleChanged: titleChanged,
           isFileChanged: fileChanged,
+          isPlaceholdersChanged,
           eventTitle: event.eventTitle,
           targetTitle,
         }),
@@ -338,25 +385,37 @@ function CsvEventEditor({ eventId }) {
             eventId: event.id,
             isFileChanged: fileChanged,
             isTitleChanged: titleChanged,
+            isPlaceholdersChanged,
             targetTitle,
             dataset,
             validSearch,
             displayValue,
+            searchPlaceholders: toSearchPlaceholders(
+              fileChanged ? validSearch : event.searchColumns,
+              effectivePlaceholders,
+            ),
             replaceFile: replaceFileDataset,
             updateTitle: updateEventTitle,
+            updatePlaceholders: updateSearchPlaceholders,
           }),
       )
 
       allowLeaveRef.current = true
       toast.success(
-        getSuccessToastMessage({ isTitleChanged: titleChanged, isFileChanged: fileChanged }),
+        getSuccessToastMessage({
+          isTitleChanged: titleChanged,
+          isFileChanged: fileChanged,
+          isPlaceholdersChanged,
+        }),
       )
       navigate('/dashboard')
     } catch (err) {
       if (err?.fileAlreadyReplaced) {
         // 파일 교체는 이미 반영되었으므로 첨부 파일을 비우고 현재 설정을 최신화해 이름만 다시 저장할 수 있게 한다.
+        // 입력 예시는 파일과 함께 저장됐다.
         setDataset(null)
         setSelection(null)
+        placeholderEdit.reset()
         let refreshed = false
         try {
           setEvent(await fetchAdminEventDetail(event.id))
@@ -370,6 +429,11 @@ function CsvEventEditor({ eventId }) {
         })
         setSubmitError({ ...errorState, needsRefresh: !refreshed })
       } else {
+        // 이름은 저장됐으므로 다시 저장하면 입력 예시만 보낸다.
+        if (err?.titleAlreadySaved) {
+          setEvent((current) => ({ ...current, eventTitle: targetTitle }))
+          setEditedTitle(null)
+        }
         setSubmitError(toSubmitError(err, { isFileChanged: fileChanged }))
       }
       isSubmittingRef.current = false
@@ -385,6 +449,7 @@ function CsvEventEditor({ eventId }) {
       setEditedTitle(effectiveTitle === event.eventTitle ? null : effectiveTitle)
       setIsEditingTitle(false)
     }
+    if (placeholderEdit.isEditing) placeholderEdit.confirm()
 
     if (requiresConfirm) {
       setIsConfirmOpen(true)
@@ -488,16 +553,15 @@ function CsvEventEditor({ eventId }) {
                 </dd>
               </div>
             )}
-            <div className='csvDetail-summary__row'>
-              <dt className='csvDetail-summary__label'>조회에 사용할 정보</dt>
-              <dd className='csvDetail-summary__value csvDetail-summary__chips'>
-                {event.searchColumns.map((column) => (
-                  <span key={column} className='csvDetail-summary__chip'>
-                    {column}
-                  </span>
-                ))}
-              </dd>
-            </div>
+            {/* 새 파일을 고르는 동안에는 서버에 저장된 예시만 보여 주고, 새 파일의 예시는 아래에서 고친다. */}
+            <SearchColumnsRow
+              columns={event.searchColumns}
+              placeholders={dataset ? event.searchPlaceholders : effectivePlaceholders}
+              edit={placeholderEdit}
+              onConfirm={handleConfirmPlaceholders}
+              canEdit={dataset === null}
+              disabled={isSubmitting}
+            />
             <div className='csvDetail-summary__row'>
               <dt className='csvDetail-summary__label'>조회 결과에 표시할 정보</dt>
               <dd className='csvDetail-summary__value csvDetail-summary__chips'>
@@ -544,6 +608,8 @@ function CsvEventEditor({ eventId }) {
               onSearchChange={handleSearchChange}
               displayValue={displayValue}
               onDisplayChange={handleDisplayChange}
+              searchPlaceholders={effectivePlaceholders}
+              onSearchPlaceholderChange={handleNewPlaceholderChange}
               disabled={isSubmitting}
               duplicateKeyGroups={duplicateKeyGroups}
               unsearchableRows={unsearchableRows}

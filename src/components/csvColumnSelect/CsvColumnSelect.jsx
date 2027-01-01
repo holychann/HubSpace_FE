@@ -2,12 +2,14 @@ import './CsvColumnSelect.css'
 import { useCallback, useState } from 'react'
 import EventDropdown from '../eventDropdown/EventDropdown'
 import { Icon } from '../icon/Icon'
+import SearchPlaceholderField from '../searchPlaceholder/SearchPlaceholderField'
 // 다크 테마에서 선 색을 바꿀 수 있게 SVG 를 직접 그린다.
 import DisplayColumnRemoveIcon from '../../assets/detail/display-column-remove.svg?react'
 import InfoIcon from '../../assets/create/create-info.svg?react'
 import { MAX_DISPLAY_COLUMNS, toggleDisplayColumn } from '../../utils/csvColumnSelection'
 import { getDuplicateKeyNotice } from '../../utils/csvDuplicateKeys'
 import { getUnsearchableRowNotice } from '../../utils/csvUnsearchableRows'
+import { getSearchPlaceholder } from '../../utils/searchPlaceholders'
 import { useDismissableList } from '../../utils/useDismissableList'
 
 const EMPTY_SEARCH_VALUE = ['선택', '선택', '선택']
@@ -27,6 +29,7 @@ function ColumnHint({ notice, isCaution = false }) {
 
 // CSV 생성·파일 변경 화면이 함께 쓰는 검색(조회) 컬럼·표시 컬럼 선택 섹션.
 // searchValue 는 EventDropdown 형식(3칸, 빈 칸은 '선택')이고 displayValue 는 선택된 컬럼 목록이다.
+// searchPlaceholders: 조회 항목 이름 → 입력 예시. 이름에 붙어 있어 다른 항목으로 바꿨다 되돌리면 예시도 돌아온다. 고르지 않은 항목의 예시도 들어 있다.
 // duplicateKeyGroups: 고른 조회 항목의 값이 서로 같은 행 묶음(findDuplicateLookupKeys 의 결과). 있으면 드롭다운 아래에 알린다.
 // unsearchableRows: 고른 조회 항목이 비어 저장되지 않는 행(findUnsearchableRows 의 결과). 신청자로 보이는 행이 있으면 같은 자리에 알린다.
 // displayNotice: 표시할 정보를 고르는 칸 아래에 주의 색으로 둘 한 문장. 다시 고른 시트나 탭에 없어 빠진 표시 항목을 알릴 때 넘긴다.
@@ -37,6 +40,8 @@ export default function CsvColumnSelect({
   onSearchChange,
   displayValue,
   onDisplayChange,
+  searchPlaceholders,
+  onSearchPlaceholderChange,
   disabled = false,
   duplicateKeyGroups = NO_DUPLICATE_KEY_GROUPS,
   unsearchableRows = null,
@@ -92,6 +97,9 @@ export default function CsvColumnSelect({
           <div className='csvColumnSelect__info'>
             신청자 확인에 사용할 정보를 선택해 주세요.
           </div>
+          <div className='csvColumnSelect__info'>
+            입력 예시는 신청자의 조회 화면 입력칸에 보여요.
+          </div>
           {/*<div className='csvColumnSelect__info--notice'>*/}
           {/*  생성 후 변경 불가*/}
           {/*</div>*/}
@@ -103,6 +111,17 @@ export default function CsvColumnSelect({
             value={shownSearch}
             onChange={handleSearchChange}
             disabled={isDisabled}
+            renderBelow={(column) => (
+              // 명단 안내가 있으면 떠 있는 판이 그 안내를 가리므로 끼워 넣는다.
+              <SearchPlaceholderField
+                key={column}
+                column={column}
+                value={getSearchPlaceholder(searchPlaceholders, column)}
+                onChange={(text) => onSearchPlaceholderChange(column, text)}
+                floats={!unsearchableNotice && !duplicateNotice}
+                disabled={isDisabled}
+              />
+            )}
           />
           {/* 화면 낭독기가 새로 생긴 안내를 읽도록 status 영역은 항상 두고 내용만 바꾼다. */}
           <div role='status' aria-live='polite'>

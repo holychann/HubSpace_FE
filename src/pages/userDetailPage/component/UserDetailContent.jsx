@@ -1,4 +1,5 @@
 import { getLookupDescription, getUserFieldPlaceholder } from '../../userResultPage/utils/UserFieldConfig'
+import { getSearchPlaceholder } from '../../../utils/searchPlaceholders'
 import '../entry/UserDetailPage.css'
 
 export default function UserDetailContent({
@@ -30,7 +31,11 @@ export default function UserDetailContent({
                 id={columnName}
                 name={columnName}
                 className='user-detail__input'
-                placeholder={getUserFieldPlaceholder(columnName)}
+                // 운영자가 적은 입력 예시. 없으면 항목 이름으로 만든 안내를 쓴다.
+                placeholder={
+                  getSearchPlaceholder(eventDetail.searchPlaceholders, columnName) ||
+                  getUserFieldPlaceholder(columnName)
+                }
                 value={values[columnName] ?? ''}
                 onChange={onChange}
                 required

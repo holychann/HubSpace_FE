@@ -54,10 +54,13 @@
   gap: 14px;
 }
 
-/* 불러오는 동안의 카드(CurrentSettingsSkeleton)에는 복사 버튼이 없다. 실제 카드에서는 그 버튼(28px)이
-   모든 줄 높이를 정하므로 같은 높이를 직접 준다. 모바일은 아래 미디어 쿼리에서 auto 로 돌아간다. */
-.csvDetail-summary__list--loading {
-  grid-auto-rows: minmax(28px, 1fr);
+/* 불러오는 동안의 카드(CurrentSettingsSkeleton)도 조회 항목 행을 실제 카드(예시 2줄과 편집 버튼)와 같은 높이로 둔다. */
+.csvDetail-summary__list--loading .csvDetail-summary__value--examples {
+  min-height: 84px;
+}
+
+.csvDetail-summary__list--loading .csvDetail-summary__examples {
+  align-items: center;
 }
 
 .csvDetail-summary__row {
@@ -250,6 +253,91 @@
   font-size: 13px;
   font-weight: var(--font-regular);
   color: var(--color-disabled);
+}
+
+/* 조회 항목과 입력 예시(SearchColumnsRow). 값이 여러 줄이라 행 이름을 첫 줄에 맞춘다.
+   판, 입력칸, 편집 버튼의 모양은 SearchPlaceholder.css 에 있다. */
+.csvDetail-summary__row--examples {
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .csvDetail-summary__row--examples .csvDetail-summary__label {
+    line-height: 22px;
+  }
+
+  /* 고치는 중에는 행 이름을 판의 제목 줄에 맞춘다. */
+  .csvDetail-summary__row--editingExamples .csvDetail-summary__label {
+    line-height: 46px;
+  }
+}
+
+/* 항목 칩의 폭이 달라도 예시의 왼쪽 끝이 맞게 두 열로 둔다. */
+.csvDetail-summary__examples {
+  display: grid;
+  grid-template-columns: fit-content(60%) minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 12px;
+}
+
+.csvDetail-summary__examples .csvDetail-summary__chip {
+  justify-self: start;
+  height: 22px;
+  line-height: 12px;
+}
+
+.csvDetail-summary__exampleText {
+  display: flex;
+  gap: 6px;
+  color: var(--color-text-additional);
+  font-size: 13px;
+  font-weight: var(--font-regular);
+  line-height: 22px;
+}
+
+.csvDetail-summary__exampleValue {
+  min-width: 0;
+}
+
+.csvDetail-summary__exampleLead {
+  flex: none;
+  color: #667196;
+  font-size: 12px;
+}
+
+.csvDetail-summary__exampleNone {
+  color: #667196;
+  font-size: 13px;
+  font-weight: var(--font-regular);
+  line-height: 22px;
+}
+
+.csvDetail-summary__exampleEdit {
+  margin-top: 6px;
+}
+
+.csvDetail-summary__examplePanel {
+  max-width: 400px;
+}
+
+.csvDetail-summary__exampleField + .csvDetail-summary__exampleField {
+  margin-top: 14px;
+}
+
+.csvDetail-summary__exampleLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 글자 수는 커서가 있는 항목에만 보인다. */
+.csvDetail-summary__exampleField:not(:focus-within) .searchPlaceholder__count {
+  display: none;
+}
+
+.csvDetail-summary__exampleActions {
+  margin: 12px 0 10px;
 }
 
 /* ================= Loading / Blocked ================= */
@@ -479,6 +567,10 @@
     min-height: 28px;
   }
 
+  .csvDetail-summary__list--loading .csvDetail-summary__value--examples {
+    min-height: 96px;
+  }
+
   .csvDetail-summary__row {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
@@ -516,6 +608,22 @@
   .csvDetail-summary__titleCancel {
     width: 100%;
     height: 44px;
+  }
+
+  .csvDetail-summary__examples {
+    row-gap: 8px;
+  }
+
+  .csvDetail-summary__exampleEdit {
+    margin-top: 0;
+  }
+
+  .csvDetail-summary__examplePanel {
+    max-width: none;
+  }
+
+  .csvDetail-summary__exampleActions {
+    margin-bottom: 4px;
   }
 
   .csvDetail-status {
@@ -637,6 +745,15 @@
 
 [data-theme='dark'] .csvDetail-summary__none {
   color: var(--home-dark-placeholder);
+}
+
+[data-theme='dark'] .csvDetail-summary__exampleText {
+  color: var(--home-dark-text-secondary);
+}
+
+[data-theme='dark'] .csvDetail-summary__exampleLead,
+[data-theme='dark'] .csvDetail-summary__exampleNone {
+  color: var(--home-dark-text-muted);
 }
 
 [data-theme='dark'] .csvDetail-summary__value--soon {

@@ -220,26 +220,49 @@ const previewClosedEvents = [
 
 // 상세정보 화면 확인용 이벤트 상세. 실제 API 처럼 { success, data } 로 감싼다.
 // 생성일·인원(count)·조회 수·자동 종료 예정 시각(activeUntil)·폼 주소는 위 목록의 값을 그대로 쓴다.
+// 입력 예시(searchPlaceholders)는 일부 항목에만 있는 페이지, 모든 항목에 있는 페이지, 하나도 없는 페이지를 모두 담는다.
 const previewFileDetails = {
   'preview-file-002': {
     searchColumns: ['이름', '학번'],
+    searchPlaceholders: { 학번: '예) 2024123456' },
     displayColumns: ['합격 여부'],
   },
   'preview-file-004': {
     searchColumns: ['이름', '연락처', '소속'],
+    searchPlaceholders: {
+      이름: '예) 김리스트',
+      연락처: '하이픈 없이 숫자만 입력해주세요',
+      소속: '예) 컴퓨터정보공학부',
+    },
     displayColumns: [],
   },
   'preview-file-006': {
     searchColumns: ['이름', '수험번호'],
+    searchPlaceholders: {},
     displayColumns: ['결과', '안내 사항'],
   },
 }
 
 // 폼은 결과 표시 항목을 따로 고르지 않아 서버가 displayColumns 를 null 로 준다.
 const previewFormDetails = {
-  'preview-form-001': { searchColumns: ['이름', '학번'], displayColumns: null, closedAt: null },
-  'preview-form-003': { searchColumns: ['이름', '학번'], displayColumns: null, closedAt: '2026-08-01T09:00:00' },
-  'preview-form-005': { searchColumns: ['이름', '학번'], displayColumns: null, closedAt: null },
+  'preview-form-001': {
+    searchColumns: ['이름', '학번'],
+    searchPlaceholders: { 학번: '예) 2024123456' },
+    displayColumns: null,
+    closedAt: null,
+  },
+  'preview-form-003': {
+    searchColumns: ['이름', '학번'],
+    searchPlaceholders: {},
+    displayColumns: null,
+    closedAt: '2026-08-01T09:00:00',
+  },
+  'preview-form-005': {
+    searchColumns: ['이름', '학번'],
+    searchPlaceholders: {},
+    displayColumns: null,
+    closedAt: null,
+  },
 }
 
 const previewFormAnswers = {
@@ -352,7 +375,7 @@ export const getLocalPreviewPrivatePatch = (url) => {
     return loadSheetPreview().then(({ patchSheetPreview }) => patchSheetPreview(url))
   }
 
-  const match = url.match(/^\/v1\/events\/([^/]+)\/title$/)
+  const match = url.match(/^\/v1\/events\/([^/]+)\/(title|search-placeholders)$/)
   if (match && previewEvents.some((event) => event.id === match[1])) {
     return Promise.resolve({ success: true })
   }
@@ -423,12 +446,15 @@ export const getLocalPreviewPublicGet = (url) => {
     })
   }
 
-  const searchColumns = [
-    ...((previewFileDetails[event.id] ?? previewFormDetails[event.id])?.searchColumns ?? ['이름', '학번']),
-  ]
+  const detail = previewFileDetails[event.id] ?? previewFormDetails[event.id]
+  const searchColumns = [...(detail?.searchColumns ?? ['이름', '학번'])]
   if (endpoint === 'summary') {
     // 실제 서버 응답(SearchColumnsAndEventId)처럼 eventId 를 담는다
-    return Promise.resolve({ success: true, data: { ...event, eventId: event.id, searchColumns } })
+    const searchPlaceholders = { ...detail?.searchPlaceholders }
+    return Promise.resolve({
+      success: true,
+      data: { ...event, eventId: event.id, searchColumns, searchPlaceholders },
+    })
   }
 
   const answers = event.eventType === 'FORM' ? previewFormAnswers : previewFileAnswers[event.id]

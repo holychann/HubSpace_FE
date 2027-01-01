@@ -6,12 +6,14 @@ import {
   OFFLINE_MESSAGE,
 } from '../../../apis/requestTimeout.js'
 import { keepAvailableColumns } from '../../../utils/csvColumnSelection.js'
+import { NO_SEARCH_PLACEHOLDERS, toSearchPlaceholders } from '../../../utils/searchPlaceholders.js'
 import { SHEET_DETAIL_COPY, SHEET_SYNC_COPY } from '../../../utils/sheetCopy.js'
 import { EMPTY_SHEET_SOURCE, leaveMissingTab } from '../../../utils/sheetSource.js'
 import {
   getEditState,
   getServerMessage,
   getWorkOverlayCopy,
+  hasPlaceholdersLeft,
   toSearchValue,
   toSubmitError,
 } from '../../csvDetailPage/utils/fileEventEdit.js'
@@ -57,11 +59,19 @@ export const readConnectedSheet = async ({ event, readTabs, readRows, getPicked,
   }))
 }
 
-/** 다시 고르기를 열 때의 고른 항목. dataset 은 이 항목들을 고른 명단이고, 저장된 항목은 아직 명단과 견주지 않았다. */
-export const toColumnSelection = ({ searchColumns, displayColumns }) => ({
+/**
+ * 다시 고르기를 열 때의 고른 항목. dataset 은 이 항목들을 고른 명단이고, 저장된 항목은 아직 명단과 견주지 않았다.
+ * placeholders 는 고친 예시만 담는다. 서버의 예시까지 옮겨 두면 그사이 다른 곳에서 고친 예시를 옛 값으로 되돌린다.
+ * @param {{ placeholderDraft?: object }} edit getSheetEditState 의 결과. 저장하지 않은 예시를 이어서 고치게 넘긴다
+ */
+export const toColumnSelection = (
+  { searchColumns, displayColumns },
+  { placeholderDraft = NO_SEARCH_PLACEHOLDERS } = {},
+) => ({
   dataset: null,
   searchValue: toSearchValue(searchColumns),
   displayValue: displayColumns,
+  placeholders: placeholderDraft,
 })
 
 const toColumns = ({ searchValue, displayValue }) => ({
@@ -69,14 +79,19 @@ const toColumns = ({ searchValue, displayValue }) => ({
   displayColumns: displayValue,
 })
 
-/** 읽은 명단이 바뀌었으면 1행에 같은 이름으로 있는 항목만 남긴다. */
+/** 읽은 명단이 바뀌었으면 1행에 같은 이름으로 있는 항목만 남긴다. 예시는 이름에 붙어 있어 그대로 두어도 된다. */
 export const keepSelection = (selection, dataset) => {
   if (!dataset || selection.dataset === dataset) return selection
   const { searchColumns, displayColumns } = keepAvailableColumns(
     toColumns(selection),
     dataset.headers,
   )
-  return { dataset, searchValue: toSearchValue(searchColumns), displayValue: displayColumns }
+  return {
+    ...selection,
+    dataset,
+    searchValue: toSearchValue(searchColumns),
+    displayValue: displayColumns,
+  }
 }
 
 const isSheetChanged = (event, picked) => picked.spreadsheetId !== event.sheetSpreadsheetId
@@ -89,14 +104,15 @@ const isSameList = (a, b) => a.length === b.length && a.every((value, index) => 
  * 고른 것이 지금 연결과 무엇이 다른지
  * @param {object} event 상세 조회의 페이지
  * @param {typeof EMPTY_SHEET_SOURCE | null} picked SheetSourcePicker 의 값. 다시 고르는 중이 아니면 null
- * @param {{ searchColumns: string[], displayColumns: string[] }} selection 고른 항목
+ * @param {{ searchColumns: string[], displayColumns: string[], placeholders: object }} selection 고른 항목과 고친 입력 예시.
+ *   예시만 달라진 것은 바뀐 것으로 보지 않는다. 명단을 다시 읽지 않고 예시만 따로 저장한다
  * @returns {{ isChanged: boolean, requiresConfirm: boolean, payload: object | null }}
  *   requiresConfirm 은 시트나 탭이 바뀌어 명단 전체가 교체되는지, payload 는 저장 요청의 본문이다. 명단을 읽기 전에는 null 이다
  */
 export const getSheetEditPlan = ({ event, picked, selection }) => {
   const requiresConfirm = picked !== null && isSourceChanged(event, picked)
   const isRead = Boolean(picked?.dataset)
-  const { searchColumns, displayColumns } = selection
+  const { searchColumns, displayColumns, placeholders } = selection
   const isChanged =
     requiresConfirm ||
     (isRead &&
@@ -115,14 +131,19 @@ export const getSheetEditPlan = ({ event, picked, selection }) => {
             sheetId: picked.tab.sheetId,
             searchColumns,
             displayColumns: displayColumns.length ? displayColumns : null,
+            // 비었어도 보내야 지운 예시가 남지 않는다.
+            searchPlaceholders: toSearchPlaceholders(searchColumns, {
+              ...event.searchPlaceholders,
+              ...placeholders,
+            }),
           }
         : null,
   }
 }
 
 /**
- * 이름과 시트를 함께 본 저장 가능 여부와 버튼 옆 안내
- * @param {{ dataset, searchValue: string[], displayValue: string[] }} selection keepSelection 을 거친 고른 항목
+ * 이름과 시트, 입력 예시를 함께 본 저장 가능 여부와 버튼 옆 안내
+ * @param {{ dataset, searchValue: string[], displayValue: string[], placeholders: object }} selection keepSelection 을 거친 고른 항목
  * @param {boolean} canSave 다시 고른 시트를 저장할 수 있는지. 반영 중이거나 결과를 모르는 동안에는 못 한다.
  *   반영이 끝난 뒤의 30초 잠금은 저장을 막지 않는다
  * @param {boolean} isSyncing 반영하는 중인지
@@ -133,12 +154,19 @@ export const getSheetEditState = ({
   selection,
   canSave,
   isSyncing,
-  ...titleAndProgress
+  placeholderInputs,
+  ...editAndProgress
 }) => {
-  const plan = getSheetEditPlan({ event, picked, selection: toColumns(selection) })
-  const edit = getEditState({
-    ...titleAndProgress,
+  const plan = getSheetEditPlan({
     event,
+    picked,
+    selection: { ...toColumns(selection), placeholders: selection.placeholders },
+  })
+  const edit = getEditState({
+    ...editAndProgress,
+    event,
+    // 다시 고르는 동안에는 항목을 고르는 칸에서 예시를 고친다.
+    placeholderInputs: picked ? selection.placeholders : placeholderInputs,
     dataset: plan.isChanged ? picked : null,
     searchValue: selection.searchValue,
     displayValue: selection.displayValue,
@@ -148,10 +176,12 @@ export const getSheetEditState = ({
 
   let { submitHint } = edit
   if (edit.isTitleValid) {
-    const savesOnlyTitle = edit.isTitleChanged && !plan.isChanged
+    // 명단을 다시 읽지 않는 저장이다.
+    const savesOnlyPageInfo =
+      (edit.isTitleChanged || edit.isPlaceholdersChanged) && !plan.isChanged
     // 고를 항목이 없는 동안에는 항목이 모자란다고 알리지 않는다.
     if (!picked?.dataset) submitHint = null
-    else if (!submitHint && !plan.requiresConfirm && !savesOnlyTitle) {
+    else if (!submitHint && !plan.requiresConfirm && !savesOnlyPageInfo) {
       submitHint = SHEET_DETAIL_COPY.saveGuide
     }
   }
@@ -237,10 +267,10 @@ export const getConfirmCopy = ({ event, picked, isTitleChanged }) => {
 }
 
 /** 저장하는 동안 화면을 막고 보일 문구 */
-export const getSheetWorkCopy = ({ isSheetSaved, isTitleChanged, eventTitle, targetTitle }) =>
+export const getSheetWorkCopy = ({ isSheetSaved, isTitleChanged, eventTitle, ...edits }) =>
   isSheetSaved && !isTitleChanged
     ? { message: SHEET_SYNC_COPY.syncing.title, detail: eventTitle }
-    : getWorkOverlayCopy({ isFileChanged: isSheetSaved, isTitleChanged, eventTitle, targetTitle })
+    : getWorkOverlayCopy({ isFileChanged: isSheetSaved, isTitleChanged, eventTitle, ...edits })
 
 /**
  * 저장에 성공한 뒤의 페이지. payload 는 보낸 본문, sheet 는 반영 결과(sheetSyncStore 의 sheet)다.
@@ -254,6 +284,7 @@ export const applySavedSheet = (event, payload, sheet) => ({
   sheetTabId: payload.sheetId,
   searchColumns: payload.searchColumns,
   displayColumns: payload.displayColumns ?? [],
+  searchPlaceholders: payload.searchPlaceholders,
 })
 
 /**
@@ -268,6 +299,20 @@ export const applySyncedSheet = (event, { count, fileName, sheetTabName, sheetSy
   sheetSyncedAt,
   sheetSyncCooldownUntil: null,
 })
+
+/**
+ * 답을 받지 못한 저장이 서버에는 고른 대로 되어 있는지. nextEvent 는 다시 읽은 페이지다.
+ * 답을 기다리는 사이에 고친 예시가 남아 있으면 아직 저장할 것이 있다.
+ */
+export const isSelectionSaved = ({ nextEvent, picked, selection }) =>
+  !getSheetEditPlan({ event: nextEvent, picked, selection }).isChanged &&
+  !hasPlaceholdersLeft(nextEvent, selection.placeholders)
+
+/** Google 권한 화면에 다녀온 뒤 되살릴, 고치던 예시. 저장소 값은 누구나 고칠 수 있어 글자만 받는다. */
+export const toSavedPlaceholders = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).filter(([, text]) => typeof text === 'string'))
+    : NO_SEARCH_PLACEHOLDERS
 
 /** 저장하지 못한 까닭. isSheetSaved 는 이름보다 먼저 보낸 시트가 저장됐는지다. */
 export const toSheetSubmitError = (err, { isSheetSaved }) => {

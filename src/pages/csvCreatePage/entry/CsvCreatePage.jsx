@@ -27,6 +27,7 @@ import {
   UPLOAD_SIZE_ERROR,
   UPLOAD_TYPE_ERROR,
 } from '../../../utils/excelFile'
+import { NO_SEARCH_PLACEHOLDERS, toSearchPlaceholders } from '../../../utils/searchPlaceholders'
 import { useLeaveGuard } from '../../../utils/useLeaveGuard'
 import { useWindowFileDrop } from '../../../utils/useWindowFileDrop'
 
@@ -74,6 +75,9 @@ export default function CsvCreatePage() {
 
   // 조회 표시 필드
   const [selectedColumns, setSelectedColumns] = useState([])
+
+  // 조회 항목 이름 → 입력 예시
+  const [searchPlaceholders, setSearchPlaceholders] = useState(NO_SEARCH_PLACEHOLDERS)
 
   const navigate = useNavigate()
   // 테마는 AdminLayout 이 Outlet 으로 넘긴다. 그 밖에서 그리면 라이트로 둔다.
@@ -127,6 +131,7 @@ export default function CsvCreatePage() {
     setFileError(null)
     setSelectedFields(EMPTY_SEARCH_VALUE)
     setSelectedColumns([])
+    setSearchPlaceholders(NO_SEARCH_PLACEHOLDERS)
     setIsReading(true)
 
     try {
@@ -205,6 +210,7 @@ export default function CsvCreatePage() {
         count: dataset.rowCount,
         searchColumns: validFields,
         displayColumns: selectedColumns.length ? selectedColumns : null,
+        searchPlaceholders: toSearchPlaceholders(validFields, searchPlaceholders),
       })
 
       // 완성 장면의 "만들어졌어요!"가 완료 토스트를 대신한다.
@@ -272,6 +278,10 @@ export default function CsvCreatePage() {
               onSearchChange={setSelectedFields}
               displayValue={selectedColumns}
               onDisplayChange={setSelectedColumns}
+              searchPlaceholders={searchPlaceholders}
+              onSearchPlaceholderChange={(column, text) =>
+                setSearchPlaceholders((prev) => ({ ...prev, [column]: text }))
+              }
               duplicateKeyGroups={duplicateKeyGroups}
               unsearchableRows={unsearchableRows}
             />

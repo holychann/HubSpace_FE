@@ -52,10 +52,11 @@ export const createSheetEvent = ({
   sheetId,
   searchColumns,
   displayColumns,
+  searchPlaceholders,
 }) =>
   apiPostPrivate(
     '/v1/events/sheet',
-    { eventTitle, spreadsheetId, sheetId, searchColumns, displayColumns },
+    { eventTitle, spreadsheetId, sheetId, searchColumns, displayColumns, searchPlaceholders },
     { timeout: SHEET_WRITE_TIMEOUT_MS, timeoutErrorMessage: CREATE_TIMEOUT_MESSAGE },
   )
 
@@ -70,12 +71,12 @@ export const syncSheet = async (eventId) =>
 // 시트, 탭, 항목을 다시 골라 연결하고 바로 반영한다. 반영 결과를 돌려준다.
 export const relinkSheet = async (
   eventId,
-  { spreadsheetId, sheetId, searchColumns, displayColumns },
+  { spreadsheetId, sheetId, searchColumns, displayColumns, searchPlaceholders },
 ) =>
   getData(
     await apiPutPrivate(
       `/v1/events/${eventId}/sheet`,
-      { spreadsheetId, sheetId, searchColumns, displayColumns },
+      { spreadsheetId, sheetId, searchColumns, displayColumns, searchPlaceholders },
       { timeout: SHEET_WRITE_TIMEOUT_MS },
     ),
   )
