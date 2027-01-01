@@ -112,7 +112,6 @@ export default function SearchPlaceholderField({
           aria-label={`${column} 입력 예시 고치기`}
           aria-describedby={`${id}-value`}
         >
-          <span className='searchPlaceholder__lead'>예시</span>
           <span id={`${id}-value`} className='searchPlaceholder__value'>
             {value}
           </span>

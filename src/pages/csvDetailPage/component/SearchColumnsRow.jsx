@@ -114,10 +114,7 @@ export default function SearchColumnsRow({
                 <Fragment key={column}>
                   <span className='csvDetail-summary__chip'>{column}</span>
                   {value ? (
-                    <span className='csvDetail-summary__exampleText'>
-                      <span className='csvDetail-summary__exampleLead'>예시</span>
-                      <span className='csvDetail-summary__exampleValue'>{value}</span>
-                    </span>
+                    <span className='csvDetail-summary__exampleText'>{value}</span>
                   ) : (
                     <span className='csvDetail-summary__exampleNone'>입력 예시 없음</span>
                   )}

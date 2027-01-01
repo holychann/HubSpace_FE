@@ -88,14 +88,6 @@
   text-align: left;
 }
 
-.searchPlaceholder__lead {
-  flex: none;
-  margin-right: 6px;
-  font-size: 12px;
-  font-weight: var(--font-medium);
-  line-height: 18px;
-}
-
 .searchPlaceholder__value {
   min-width: 0;
   overflow: hidden;

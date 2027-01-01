@@ -287,22 +287,10 @@
 }
 
 .csvDetail-summary__exampleText {
-  display: flex;
-  gap: 6px;
   color: var(--color-text-additional);
   font-size: 13px;
   font-weight: var(--font-regular);
   line-height: 22px;
-}
-
-.csvDetail-summary__exampleValue {
-  min-width: 0;
-}
-
-.csvDetail-summary__exampleLead {
-  flex: none;
-  color: #667196;
-  font-size: 12px;
 }
 
 .csvDetail-summary__exampleNone {
@@ -751,7 +739,6 @@
   color: var(--home-dark-text-secondary);
 }
 
-[data-theme='dark'] .csvDetail-summary__exampleLead,
 [data-theme='dark'] .csvDetail-summary__exampleNone {
   color: var(--home-dark-text-muted);
 }
